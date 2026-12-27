@@ -668,3 +668,94 @@ func TestListGroups_TimePricingPassthrough(t *testing.T) {
 	// 展示单价为标准时段价
 	require.InDelta(t, 0.28e-6, *m.Pricing.InputPrice, 1e-15)
 }
+
+type stubPlazaAccountRepo struct {
+	AccountRepository
+	byGroup map[int64][]Account
+}
+
+func (r *stubPlazaAccountRepo) ListSchedulableByGroupID(_ context.Context, groupID int64) ([]Account, error) {
+	return r.byGroup[groupID], nil
+}
+
+func TestListGroups_FiltersModelsNotInGroupAccountsOrAllowlist(t *testing.T) {
+	channels := []Channel{
+		{
+			ID:       19,
+			Name:     "deepseek反代",
+			Status:   StatusActive,
+			GroupIDs: []int64{80, 81, 82},
+			ModelMapping: map[string]map[string]string{
+				PlatformDeepseek: {"deepseek-flash": "deepseek-v4.1-flash"},
+			},
+			ModelPricing: []ChannelModelPricing{
+				{
+					Platform:    PlatformDeepseek,
+					Models:      []string{"deepseek-v4.1-flash", "deepseek-v4-pro"},
+					BillingMode: BillingModeToken,
+					InputPrice:  testPtrFloat64(1e-6),
+					OutputPrice: testPtrFloat64(4e-6),
+				},
+			},
+		},
+	}
+	groups := []Group{
+		{ID: 80, Name: "DeepSeek - 反代分组", Platform: PlatformDeepseek, RateMultiplier: 0.18},
+		{
+			ID:             81,
+			Name:           "DeepSeek - 白名单分组",
+			Platform:       PlatformDeepseek,
+			RateMultiplier: 0.2,
+			ModelAllowlist: GroupModelAllowlist{Enabled: true, Models: []string{"deepseek-v4-pro"}},
+		},
+		{ID: 82, Name: "DeepSeek - 无账号分组", Platform: PlatformDeepseek, RateMultiplier: 0.3},
+	}
+
+	svc := newPlazaService(channels, groups, nil)
+	svc.SetAccountRepo(&stubPlazaAccountRepo{
+		byGroup: map[int64][]Account{
+			80: {{
+				ID:          1209,
+				Platform:    PlatformDeepseek,
+				Type:        AccountTypeAPIKey,
+				Status:      StatusActive,
+				Schedulable: true,
+				Credentials: map[string]any{
+					"model_mapping": map[string]any{
+						"deepseek-v4.1-flash": "deepseek-v4.1-flash",
+						"deepseek-v4-pro":     "deepseek-v4-pro",
+					},
+				},
+			}},
+			81: {{
+				ID:          1210,
+				Platform:    PlatformDeepseek,
+				Type:        AccountTypeAPIKey,
+				Status:      StatusActive,
+				Schedulable: true,
+				Credentials: map[string]any{
+					"model_mapping": map[string]any{
+						"deepseek-v4.1-flash": "deepseek-v4.1-flash",
+						"deepseek-v4-pro":     "deepseek-v4-pro",
+					},
+				},
+			}},
+			82: nil,
+		},
+	})
+
+	out, err := svc.ListGroups(context.Background())
+	require.NoError(t, err)
+	require.Len(t, out, 2, "无活跃账号的分组 82 不应展示")
+
+	byID := make(map[int64][]string, len(out))
+	for _, g := range out {
+		names := make([]string, 0, len(g.Models))
+		for _, m := range g.Models {
+			names = append(names, m.Name)
+		}
+		byID[g.ID] = names
+	}
+	require.Equal(t, []string{"deepseek-v4-pro", "deepseek-v4.1-flash"}, byID[80], "渠道别名 deepseek-flash 不在分组账号内，不应展示")
+	require.Equal(t, []string{"deepseek-v4-pro"}, byID[81], "开启模型白名单时只展示白名单允许的模型")
+}

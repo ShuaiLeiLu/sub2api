@@ -69,6 +69,7 @@ type PlazaGroup struct {
 type ModelPlazaService struct {
 	channelRepo    ChannelRepository
 	groupRepo      GroupRepository
+	accountRepo    AccountRepository
 	pricingService *PricingService
 	billingService *BillingService
 	resolver       *ModelPricingResolver
@@ -88,6 +89,27 @@ func NewModelPlazaService(
 		pricingService: pricingService,
 		billingService: billingService,
 		resolver:       resolver,
+	}
+}
+
+// ProvideModelPlazaService 创建带账号仓库过滤的模型广场服务（用于 Wire 注入）。
+func ProvideModelPlazaService(
+	channelRepo ChannelRepository,
+	groupRepo GroupRepository,
+	accountRepo AccountRepository,
+	pricingService *PricingService,
+	billingService *BillingService,
+	resolver *ModelPricingResolver,
+) *ModelPlazaService {
+	svc := NewModelPlazaService(channelRepo, groupRepo, pricingService, billingService, resolver)
+	svc.accountRepo = accountRepo
+	return svc
+}
+
+// SetAccountRepo 绑定账号仓库，用于按分组实际可用账号过滤模型广场展示列表。
+func (s *ModelPlazaService) SetAccountRepo(repo AccountRepository) {
+	if s != nil {
+		s.accountRepo = repo
 	}
 }
 
@@ -180,6 +202,9 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 				} else if m.Platform != pg.Platform {
 					continue
 				}
+				if g := groupEnt[gid]; g != nil && !g.ModelAllowlist.Allows(m.Name) {
+					continue
+				}
 				key := modelKey{platform: m.Platform, name: m.Name}
 				if at, seen := idx[key]; seen {
 					// 先见者胜；仅当已存条目无定价而新条目有定价时升级。
@@ -205,13 +230,28 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 		if len(pg.Models) == 0 {
 			continue
 		}
+		g := groupEnt[gid]
+		if s.accountRepo != nil && g != nil {
+			accounts, accErr := s.accountRepo.ListSchedulableByGroupID(ctx, gid)
+			if accErr == nil {
+				filtered := make([]PlazaModel, 0, len(pg.Models))
+				for j := range pg.Models {
+					if plazaGroupAccountsSupportModel(g, accounts, pg.Models[j]) {
+						filtered = append(filtered, pg.Models[j])
+					}
+				}
+				pg.Models = filtered
+			}
+		}
+		if len(pg.Models) == 0 {
+			continue
+		}
 		sort.SliceStable(pg.Models, func(i, j int) bool {
 			if pg.Models[i].Name != pg.Models[j].Name {
 				return pg.Models[i].Name < pg.Models[j].Name
 			}
 			return pg.Models[i].Platform < pg.Models[j].Platform
 		})
-		g := groupEnt[gid]
 		for j := range pg.Models {
 			s.fillDisplayPricing(ctx, &pg.Models[j], g)
 			pg.Models[j].OfficialPricing = s.lookupOfficialPricing(ctx, pg.Models[j].Name, officialMemo)
@@ -226,6 +266,41 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 		return out[i].Name < out[j].Name
 	})
 	return out, nil
+}
+
+// plazaGroupAccountsSupportModel reports whether at least one active, schedulable
+// account in group g can serve model m.
+func plazaGroupAccountsSupportModel(g *Group, accounts []Account, m PlazaModel) bool {
+	if g == nil || len(accounts) == 0 {
+		return false
+	}
+	groupPlat := strings.ToLower(strings.TrimSpace(g.Platform))
+	modPlat := strings.ToLower(strings.TrimSpace(m.Platform))
+	for i := range accounts {
+		acc := &accounts[i]
+		if acc.Status != StatusActive || !acc.Schedulable {
+			continue
+		}
+		accPlat := strings.ToLower(strings.TrimSpace(acc.Platform))
+		switch {
+		case groupPlat == PlatformComposite:
+			if accPlat != modPlat {
+				continue
+			}
+		case groupPlat == PlatformGemini && accPlat == PlatformAntigravity:
+			if !gmMixedGeminiAllowed(m.Name) {
+				continue
+			}
+		default:
+			if accPlat != modPlat {
+				continue
+			}
+		}
+		if acc.IsModelSupported(m.Name) {
+			return true
+		}
+	}
+	return false
 }
 
 // fillDisplayPricing 把模型的展示定价换成实收口径：
