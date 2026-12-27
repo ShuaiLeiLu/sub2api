@@ -398,6 +398,11 @@ func (s *GroupMonitorService) RunProbeSync(ctx context.Context, dryRun, schedule
 			nextModel = pm
 			changed = append(changed, MonitorLockFieldPrimaryModel)
 		}
+		if !isMonitorFieldLocked(existing, MonitorLockFieldInterval) && existing.IntervalSeconds != monitorDefaultAutoSyncIntervalSeconds {
+			iv := monitorDefaultAutoSyncIntervalSeconds
+			upd.IntervalSeconds = &iv
+			changed = append(changed, MonitorLockFieldInterval)
+		}
 
 		item := GroupMonitorProbeSyncItem{
 			MonitorID:    existing.ID,

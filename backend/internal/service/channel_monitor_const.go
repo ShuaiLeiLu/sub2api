@@ -152,7 +152,7 @@ const (
 	MonitorLocalGatewayEndpoint = "internal://gateway"
 
 	// 自动同步新建主动探测监控项时的默认探测周期与抖动。
-	monitorDefaultAutoSyncIntervalSeconds = 60
+	monitorDefaultAutoSyncIntervalSeconds = 3600
 	monitorDefaultAutoSyncJitterSeconds   = 10
 
 	// 管理员按字段修改锁定键（auto_synced 监控被管理员编辑后，锁定已改字段避免被同步覆盖）。

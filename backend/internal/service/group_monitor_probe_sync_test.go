@@ -194,6 +194,7 @@ func TestRunProbeSyncLifecycleAndAdminFieldProtection(t *testing.T) {
 	require.Equal(t, "gpt-5.6-sol", created.PrimaryModel)
 	require.Equal(t, MonitorLocalGatewayEndpoint, created.Endpoint)
 	require.Equal(t, MonitorAPIModeResponses, created.APIMode)
+	require.Equal(t, monitorDefaultAutoSyncIntervalSeconds, created.IntervalSeconds)
 	require.Empty(t, created.LockedFields)
 
 	// 3. Admin edits ONLY PrimaryModel -> Option A locks only "primary_model".
