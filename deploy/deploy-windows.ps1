@@ -12,7 +12,7 @@ param(
     [string]$GhcrUser = "",
     [string]$GhcrToken = "",
     [int]$HealthTimeoutSec = 90,
-    [int]$KeepBackups = 10
+    [int]$KeepBackups = 3
 )
 
 $ErrorActionPreference = "Stop"

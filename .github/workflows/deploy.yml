@@ -99,6 +99,9 @@ jobs:
           sshpass -e scp -P "${DEPLOY_PORT}" \
             -o StrictHostKeyChecking=no \
             -o UserKnownHostsFile=/dev/null \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=40 \
+            -o TCPKeepAlive=yes \
             deploy/deploy-windows.ps1 \
             "${DEPLOY_USER}@${DEPLOY_HOST}:dmit-services/apps/sub2api/deploy.ps1"
 
@@ -131,5 +134,8 @@ jobs:
           sshpass -e ssh -p "${DEPLOY_PORT}" -T \
             -o StrictHostKeyChecking=no \
             -o UserKnownHostsFile=/dev/null \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=40 \
+            -o TCPKeepAlive=yes \
             "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${DEPLOY_CMD}"
