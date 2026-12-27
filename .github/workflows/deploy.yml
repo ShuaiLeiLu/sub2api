@@ -193,11 +193,11 @@ jobs:
             "${TMPDIR}/deploy-auth-${RUN_ID}.tmp" \
             "${DEPLOY_USER}@${DEPLOY_HOST}:dmit-services/apps/sub2api/"
 
-          # 3. Launch detached deploy runner (short ~160-char command line)
+          # 3. Launch detached deploy runner via WMI Win32_Process.Create (runs outside OpenSSH Job Object so it survives SSH exit)
           RUNNER_WIN="C:\\Users\\${DEPLOY_USER}\\dmit-services\\apps\\sub2api\\deploy-runner-${RUN_ID}.ps1"
           sshpass -e ssh -p "${DEPLOY_PORT}" -T "${SSH_OPTS[@]}" \
             "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"Start-Process powershell.exe -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','${RUNNER_WIN}') -WindowStyle Hidden\""
+            "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"\$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \\\"${RUNNER_WIN}\\\"' }; if (\$r.ReturnValue -ne 0) { throw ('Win32_Process.Create failed: ' + \$r.ReturnValue) }; Write-Output ('Launched detached PID=' + \$r.ProcessId)\""
 
           echo "Detached deploy launched (run ${RUN_ID}); polling logs every 12s..."
 

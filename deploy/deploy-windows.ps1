@@ -240,9 +240,29 @@ try {
     Pop-Location
 }
 
-# 6. Post-deploy audit
-$postDbSummary = Get-DbSummary
+# 6. Auto-cleanup superseded sub2api images (keep active image and never touch other services)
 $newInspect = (& docker inspect sub2api | ConvertFrom-Json)[0]
+$activeImageId = $newInspect.Image
+Write-Log "Cleaning up superseded sub2api images (keeping active $activeImageId)..."
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+$repoImages = & docker images "ghcr.io/shuaileilu/sub2api/server" --format "{{.Repository}}:{{.Tag}}|{{.ID}}" 2>$null
+$ErrorActionPreference = $prevEap
+foreach ($entry in $repoImages) {
+    if (-not $entry) { continue }
+    $parts = $entry -split "\|"
+    if ($parts.Count -lt 2) { continue }
+    $ref = $parts[0]
+    $shortId = $parts[1]
+    if ($activeImageId -notlike "sha256:${shortId}*" -and $ref -notlike "*:<none>") {
+        Write-Log "Removing superseded image tag: $ref ($shortId)"
+        Invoke-Native -Exe "docker" -ArgsList @("rmi", $ref)
+    }
+}
+Invoke-Native -Exe "docker" -ArgsList @("image", "prune", "-f")
+
+# 7. Post-deploy audit
+$postDbSummary = Get-DbSummary
 Write-Log "Deployment succeeded!"
 Write-Log "Active image: $($newInspect.Config.Image) ($($newInspect.Image))"
 Write-Log "Post-deploy DB summary: $postDbSummary"
