@@ -933,7 +933,7 @@ func (s *GroupMonitorService) GetScheduledIQTests(ctx context.Context, days int)
 			opt = defaultGroupMonitorOptions()
 		}
 		recs := recordsByGroup[g.ID]
-		gs := stats.Groups[g.ID]
+		gs := stats.Groups[g.ID].Counts
 		total := gs.OK + gs.Degraded + gs.Error
 		if !opt.Enabled && total == 0 && len(recs) == 0 {
 			continue
