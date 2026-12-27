@@ -318,6 +318,39 @@ func quoteRechargeBonus(cfg *PaymentConfig, paymentAmount float64, currency stri
 	return quote
 }
 
+// applyDiscountCodeToQuote 在现有充值报价（可能已含充值赠送或阶梯折扣）之上叠加优惠码折扣。
+// 示例：充值 100 元、10% 充值赠送（到账 110），叠加 15% 优惠码 → 实付基数 85 元，到账仍为 110 元。
+// bonus 同步更新为「到账总额 - 实付对应额度」，使推广返利基数（amount - bonus_amount）精准反映实付部分。
+func applyDiscountCodeToQuote(quote rechargeBonusQuote, discountPercent, multiplier float64, currency string) (rechargeBonusQuote, error) {
+	if discountPercent <= 0 {
+		return quote, nil
+	}
+	if err := ValidateDiscountCodePercent(discountPercent); err != nil {
+		return quote, err
+	}
+	if quote.PayBase <= 0 {
+		return quote, infraerrors.BadRequest("INVALID_AMOUNT", "invalid payment amount after discount")
+	}
+	discountedPayBase := calculateDiscountedPayBase(quote.PayBase, discountPercent, currency)
+	if discountedPayBase <= 0 {
+		return quote, infraerrors.BadRequest("INVALID_AMOUNT", "discounted payment amount must be positive")
+	}
+	if multiplier <= 0 || math.IsNaN(multiplier) || math.IsInf(multiplier, 0) {
+		multiplier = defaultBalanceRechargeMultiplier
+	}
+	paidCredit := calculateCreditedBalance(discountedPayBase, multiplier)
+	bonus := decimal.NewFromFloat(quote.Credited).
+		Sub(decimal.NewFromFloat(paidCredit)).
+		Round(2).
+		InexactFloat64()
+	if bonus < 0 {
+		bonus = 0
+	}
+	quote.PayBase = discountedPayBase
+	quote.Bonus = bonus
+	return quote, nil
+}
+
 // paymentOrderAmountWithoutBonus 订单到账金额剔除免费额度后的实付部分（USD），用于推广返利基数。
 func paymentOrderAmountWithoutBonus(o *dbent.PaymentOrder) float64 {
 	if o == nil {

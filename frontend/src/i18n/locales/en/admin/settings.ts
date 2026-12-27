@@ -200,8 +200,6 @@ export default {
           discardConfirm: 'Discard',
           discardCancel: 'Keep Editing',
         },
-        promoCode: 'Promo Code',
-        promoCodeHint: 'Allow users to use promo codes during registration',
         invitationCode: 'Invitation Code Registration',
         invitationCodeHint: 'When enabled, users must enter a valid invitation code to register',
         passwordReset: 'Password Reset',

@@ -24,6 +24,7 @@ const showError = vi.hoisted(() => vi.fn())
 const showInfo = vi.hoisted(() => vi.fn())
 const showWarning = vi.hoisted(() => vi.fn())
 const getCheckoutInfo = vi.hoisted(() => vi.fn())
+const validateDiscountCode = vi.hoisted(() => vi.fn())
 const bridgeInvoke = vi.hoisted(() => vi.fn())
 const translate = vi.hoisted(() => vi.fn((key: string) => key))
 // Public settings live in a reactive holder so tests can flip feature flags after mount
@@ -99,6 +100,7 @@ vi.mock('@/stores', async () => {
 vi.mock('@/api/payment', () => ({
   paymentAPI: {
     getCheckoutInfo,
+    validateDiscountCode,
   },
 }))
 
@@ -885,5 +887,150 @@ describe('PaymentView subscription feature flag', () => {
     expect(wrapper.text()).not.toContain('payment.rechargeAccount')
     expect(wrapper.findAllComponents(SubscriptionPlanCard).length).toBeGreaterThan(0)
     wrapper.unmount()
+  })
+})
+
+describe('PaymentView global recharge amount limits', () => {
+  beforeEach(() => {
+    vi.useRealTimers()
+    routeState.path = '/purchase'
+    routeState.query = {}
+    translate.mockClear()
+    createOrder.mockReset()
+    window.localStorage.clear()
+  })
+
+  async function mountRecharge(overrides: Partial<CheckoutInfoResponse> = {}) {
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture(overrides))
+    const wrapper = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          Teleport: true,
+          Transition: false,
+        },
+      },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('passes configured global min/max limits to AmountInput even when methods have no per-instance limits', async () => {
+    const wrapper = await mountRecharge({
+      min_amount: 10,
+      max_amount: 500,
+      global_min: 10,
+      global_max: 500,
+    })
+
+    const amountInput = wrapper.getComponent(AmountInput)
+    expect(amountInput.props('min')).toBe(10)
+    expect(amountInput.props('max')).toBe(500)
+  })
+
+  it('intersects global recharge limits with stricter method limits', async () => {
+    const wrapper = await mountRecharge({
+      min_amount: 10,
+      max_amount: 500,
+      methods: {
+        wxpay: {
+          ...checkoutInfoFixture().data.methods.wxpay,
+          single_min: 20,
+          single_max: 200,
+        },
+      },
+    })
+
+    const amountInput = wrapper.getComponent(AmountInput)
+    expect(amountInput.props('min')).toBe(20)
+    expect(amountInput.props('max')).toBe(200)
+  })
+
+  it('blocks submission and shows validation errors when custom amount violates global min/max', async () => {
+    const wrapper = await mountRecharge({
+      min_amount: 10,
+      max_amount: 500,
+    })
+
+    const submitButton = () => wrapper.findAll('button').find(btn => btn.text().includes('payment.createOrder'))!
+
+    wrapper.getComponent(AmountInput).vm.$emit('update:modelValue', 600)
+    await flushPromises()
+    expect(submitButton().attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('payment.amountTooHigh')
+
+    wrapper.getComponent(AmountInput).vm.$emit('update:modelValue', 5)
+    await flushPromises()
+    expect(submitButton().attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('payment.amountTooLow')
+
+    wrapper.getComponent(AmountInput).vm.$emit('update:modelValue', 500)
+    await flushPromises()
+    expect(submitButton().attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).not.toContain('payment.amountTooHigh')
+    expect(wrapper.text()).not.toContain('payment.amountTooLow')
+  })
+
+  it('does not block subscription plan checkout when plan price exceeds balance max_amount', async () => {
+    const wrapper = await mountSubscriptionConfirm({
+      checkout: {
+        min_amount: 10,
+        max_amount: 500,
+      },
+      plan: {
+        price: 600,
+      },
+    })
+
+    const submitButton = wrapper.findAll('button').find(btn => btn.text().includes('payment.createOrder'))!
+    expect(submitButton.attributes('disabled')).toBeUndefined()
+  })
+
+  it('applies a 15% discount code stacked with a 10% recharge bonus (pay 85, credit 110) and submits discount_code', async () => {
+    validateDiscountCode.mockResolvedValueOnce({
+      data: { valid: true, code: 'DISC15', discount_percent: 15 },
+    })
+    createOrder.mockResolvedValueOnce({
+      order_id: 99,
+      amount: 110,
+      pay_amount: 85,
+      fee_rate: 0,
+      bonus_amount: 25,
+      discount_code: 'DISC15',
+      discount_percent: 15,
+      qr_code: 'weixin://wxpay/bizpayurl?pr=test',
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+    })
+
+    const wrapper = await mountRecharge({
+      balance_recharge_multiplier: 1,
+      recharge_bonus_mode: 'bonus',
+      recharge_bonus_tiers: [{ min_amount: 100, bonus_percent: 10 }],
+    })
+
+    wrapper.getComponent(AmountInput).vm.$emit('update:modelValue', 100)
+    await flushPromises()
+
+    await wrapper.get('[data-testid="discount-code-input"]').setValue('DISC15')
+    await wrapper.get('[data-testid="apply-discount-code-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(validateDiscountCode).toHaveBeenCalledWith('DISC15')
+    expect(wrapper.get('[data-testid="discount-code-applied"]').text()).toContain('DISC15')
+    expect(wrapper.get('[data-testid="recharge-code-discount-row"]').text()).toContain(formatPaymentAmount(15, 'CNY'))
+    expect(wrapper.get('[data-testid="recharge-bonus-row"]').text()).toContain('+$10.00')
+    expect(wrapper.get('[data-testid="recharge-credited-row"]').text()).toContain('$110.00')
+
+    const submitButton = wrapper.findAll('button').find(btn => btn.text().includes('payment.createOrder'))!
+    expect(submitButton.text()).toContain(formatPaymentAmount(85, 'CNY'))
+
+    await submitButton.trigger('click')
+    await flushPromises()
+
+    expect(createOrder).toHaveBeenCalledWith(expect.objectContaining({
+      amount: 100,
+      order_type: 'balance',
+      discount_code: 'DISC15',
+    }))
   })
 })

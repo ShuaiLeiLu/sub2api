@@ -52,7 +52,6 @@ const ROUTE_THEMES: Array<{ prefix: string; theme: ModuleTheme }> = [
   { prefix: '/admin/usage', theme: MODULE_COLORS.cyan },
   { prefix: '/admin/proxies', theme: { ...MODULE_COLORS.cyan, softWash: true } },
   { prefix: '/admin/redeem', theme: MODULE_COLORS.red },
-  { prefix: '/admin/promo-codes', theme: MODULE_COLORS.yellow },
   { prefix: '/admin/announcements', theme: MODULE_COLORS.yellow },
   { prefix: '/admin/affiliates', theme: MODULE_COLORS.yellow },
   { prefix: '/admin/risk-control', theme: MODULE_COLORS.red },

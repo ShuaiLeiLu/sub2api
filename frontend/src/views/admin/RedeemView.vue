@@ -121,7 +121,9 @@
                   ? 'badge-success'
                   : value === 'subscription'
                     ? 'badge-warning'
-                    : 'badge-primary'
+                    : value === 'discount'
+                      ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                      : 'badge-primary'
               ]"
             >
               {{ t('admin.redeem.types.' + value) }}
@@ -131,6 +133,7 @@
           <template #cell-value="{ value, row }">
             <span class="text-sm font-medium text-gray-900 dark:text-white">
               <template v-if="row.type === 'balance'">${{ value.toFixed(2) }}</template>
+              <template v-else-if="row.type === 'discount'">-{{ formatDiscountPercent(value) }}%</template>
               <template v-else-if="row.type === 'subscription'">
                 {{ row.validity_days || 30 }} {{ t('admin.redeem.days') }}
                 <span v-if="row.group" class="ml-1 text-xs text-gray-500 dark:text-gray-400"
@@ -287,23 +290,30 @@
               <label class="input-label">{{ t('admin.redeem.codeType') }}</label>
               <Select v-model="generateForm.type" :options="typeOptions" />
             </div>
-            <!-- 余额/并发类型：显示数值输入 -->
+            <!-- 余额/并发/优惠码类型：显示数值输入 -->
             <div v-if="generateForm.type !== 'subscription' && generateForm.type !== 'invitation'">
               <label class="input-label">
                 {{
                   generateForm.type === 'balance'
                     ? t('admin.redeem.amount')
-                    : t('admin.redeem.columns.value')
+                    : generateForm.type === 'discount'
+                      ? t('admin.redeem.discountPercent')
+                      : t('admin.redeem.columns.value')
                 }}
               </label>
               <input
                 v-model.number="generateForm.value"
                 type="number"
-                :step="generateForm.type === 'balance' ? '0.01' : '1'"
-                :min="generateForm.type === 'balance' ? '0.01' : '1'"
+                :step="generateForm.type === 'balance' || generateForm.type === 'discount' ? '0.01' : '1'"
+                :min="generateForm.type === 'balance' || generateForm.type === 'discount' ? '0.01' : '1'"
+                :max="generateForm.type === 'discount' ? '99.99' : undefined"
+                :placeholder="generateForm.type === 'discount' ? t('admin.redeem.discountPercentPlaceholder') : undefined"
                 required
                 class="input"
               />
+              <p v-if="generateForm.type === 'discount'" class="input-hint mt-1">
+                {{ t('admin.redeem.discountHint') }}
+              </p>
             </div>
             <!-- 邀请码类型：显示提示信息 -->
             <div v-if="generateForm.type === 'invitation'" class="rounded-lg bg-blue-50 p-3 dark:bg-blue-900/20">
@@ -743,7 +753,8 @@ const typeOptions = computed(() => [
   { value: 'balance', label: t('admin.redeem.balance') },
   { value: 'concurrency', label: t('admin.redeem.concurrency') },
   { value: 'subscription', label: t('admin.redeem.subscription') },
-  { value: 'invitation', label: t('admin.redeem.invitation') }
+  { value: 'invitation', label: t('admin.redeem.invitation') },
+  { value: 'discount', label: t('admin.redeem.discount') }
 ])
 
 const filterTypeOptions = computed(() => [
@@ -751,7 +762,8 @@ const filterTypeOptions = computed(() => [
   { value: 'balance', label: t('admin.redeem.balance') },
   { value: 'concurrency', label: t('admin.redeem.concurrency') },
   { value: 'subscription', label: t('admin.redeem.subscription') },
-  { value: 'invitation', label: t('admin.redeem.invitation') }
+  { value: 'invitation', label: t('admin.redeem.invitation') },
+  { value: 'discount', label: t('admin.redeem.discount') }
 ])
 
 const filterStatusOptions = computed(() => [
@@ -845,12 +857,21 @@ const generateForm = reactive({
   custom_expiry_days: 7
 })
 
-// 监听类型变化，邀请码类型时自动设置 value 为 0
+const formatDiscountPercent = (value: number) => {
+  if (!Number.isFinite(value)) return '0'
+  return String(Number(value.toFixed(2)))
+}
+
+// 监听类型变化，邀请码类型时自动设置 value 为 0；优惠码类型时自动给出合法默认比例
 watch(
   () => generateForm.type,
   (newType) => {
     if (newType === 'invitation') {
       generateForm.value = 0
+    } else if (newType === 'discount') {
+      if (!Number.isFinite(generateForm.value) || generateForm.value <= 0 || generateForm.value >= 100) {
+        generateForm.value = 15
+      }
     } else if (generateForm.value === 0) {
       generateForm.value = 10
     }
@@ -1026,6 +1047,20 @@ const buildBatchUpdateFields = (): BatchUpdateRedeemCodeFields | null => {
 }
 
 const handleGenerateCodes = async () => {
+  // 优惠码类型必须填写 (0, 100) 范围内的百分比（最多两位小数）
+  if (generateForm.type === 'discount') {
+    const val = Number(generateForm.value)
+    if (
+      !Number.isFinite(val) ||
+      val <= 0 ||
+      val >= 100 ||
+      Math.abs(Math.round(val * 100) / 100 - val) > 1e-9
+    ) {
+      appStore.showError(t('admin.redeem.discountPercentInvalid'))
+      return
+    }
+  }
+
   // 订阅类型必须选择分组
   if (generateForm.type === 'subscription' && !generateForm.group_id) {
     appStore.showError(t('admin.redeem.groupRequired'))

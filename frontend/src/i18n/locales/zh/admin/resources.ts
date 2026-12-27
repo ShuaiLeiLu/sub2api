@@ -260,6 +260,7 @@ export default {
         concurrency: '并发数',
         subscription: '订阅',
         invitation: '邀请码',
+        discount: '优惠码',
         // 管理员在用户管理页面调整余额/并发时产生的记录
         admin_balance: '余额（管理员）',
         admin_concurrency: '并发数（管理员）'
@@ -269,7 +270,12 @@ export default {
       concurrency: '并发数',
       subscription: '订阅',
       invitation: '邀请码',
+      discount: '优惠码',
       invitationHint: '邀请码用于限制用户注册，使用后自动标记为已使用。',
+      discountPercent: '优惠额度 (%)',
+      discountPercentPlaceholder: '例如 15 表示立减 15%（85 折）',
+      discountHint: '填写充值优惠百分比（0.01 - 99.99），例如 15 表示 85 折，可与充值赠送叠加使用。',
+      discountPercentInvalid: '优惠额度需在 0.01% 至 99.99% 之间（最多两位小数）',
       allTypes: '全部类型',
       allStatus: '全部状态',
       unused: '未使用',
@@ -447,65 +453,6 @@ export default {
       failedToDelete: '删除公告失败',
       failedToLoadReadStatus: '加载已读情况失败',
       deleteConfirm: '确定要删除该公告吗？此操作无法撤销。'
-    },
-
-    // Promo Codes
-    promo: {
-      title: '优惠码管理',
-      description: '创建和管理注册优惠码',
-      createCode: '创建优惠码',
-      editCode: '编辑优惠码',
-      deleteCode: '删除优惠码',
-      searchCodes: '搜索优惠码...',
-      allStatus: '全部状态',
-      columns: {
-        code: '优惠码',
-        bonusAmount: '赠送金额',
-        maxUses: '最大使用次数',
-        usedCount: '已使用',
-        usage: '使用量',
-        status: '状态',
-        expiresAt: '过期时间',
-        createdAt: '创建时间',
-        actions: '操作'
-      },
-      // 表单标签（扁平结构便于模板使用）
-      code: '优惠码',
-      autoGenerate: '留空自动生成',
-      codePlaceholder: '输入优惠码或留空',
-      bonusAmount: '赠送金额 ($)',
-      maxUses: '最大使用次数',
-      zeroUnlimited: '0 = 无限制',
-      expiresAt: '过期时间',
-      notes: '备注',
-      notesPlaceholder: '可选备注信息',
-      status: '状态',
-      neverExpires: '永不过期',
-      // 状态标签
-      statusActive: '启用',
-      statusDisabled: '禁用',
-      statusExpired: '已过期',
-      statusMaxUsed: '已用完',
-      // 使用记录
-      usageRecords: '使用记录',
-      viewUsages: '查看使用记录',
-      noUsages: '暂无使用记录',
-      userPrefix: '用户 #{id}',
-      copied: '已复制！',
-      // 消息
-      noCodesYet: '暂无优惠码',
-      createFirstCode: '创建您的第一个优惠码，为新用户提供注册奖励。',
-      codeCreated: '优惠码创建成功',
-      codeUpdated: '优惠码更新成功',
-      codeDeleted: '优惠码删除成功',
-      deleteCodeConfirm: '确定要删除此优惠码吗？此操作无法撤销。',
-      copyRegisterLink: '复制注册链接',
-      registerLinkCopied: '注册链接已复制到剪贴板',
-      failedToLoad: '加载优惠码失败',
-      failedToCreate: '创建优惠码失败',
-      failedToUpdate: '更新优惠码失败',
-      failedToDelete: '删除优惠码失败',
-      failedToLoadUsages: '加载使用记录失败'
     },
 
     // Usage Records

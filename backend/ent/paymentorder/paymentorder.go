@@ -30,6 +30,10 @@ const (
 	FieldFeeRate = "fee_rate"
 	// FieldBonusAmount holds the string denoting the bonus_amount field in the database.
 	FieldBonusAmount = "bonus_amount"
+	// FieldDiscountCode holds the string denoting the discount_code field in the database.
+	FieldDiscountCode = "discount_code"
+	// FieldDiscountPercent holds the string denoting the discount_percent field in the database.
+	FieldDiscountPercent = "discount_percent"
 	// FieldRechargeCode holds the string denoting the recharge_code field in the database.
 	FieldRechargeCode = "recharge_code"
 	// FieldOutTradeNo holds the string denoting the out_trade_no field in the database.
@@ -118,6 +122,8 @@ var Columns = []string{
 	FieldPayAmount,
 	FieldFeeRate,
 	FieldBonusAmount,
+	FieldDiscountCode,
+	FieldDiscountPercent,
 	FieldRechargeCode,
 	FieldOutTradeNo,
 	FieldPaymentType,
@@ -171,6 +177,12 @@ var (
 	DefaultFeeRate float64
 	// DefaultBonusAmount holds the default value on creation for the "bonus_amount" field.
 	DefaultBonusAmount float64
+	// DefaultDiscountCode holds the default value on creation for the "discount_code" field.
+	DefaultDiscountCode string
+	// DiscountCodeValidator is a validator for the "discount_code" field. It is called by the builders before save.
+	DiscountCodeValidator func(string) error
+	// DefaultDiscountPercent holds the default value on creation for the "discount_percent" field.
+	DefaultDiscountPercent float64
 	// RechargeCodeValidator is a validator for the "recharge_code" field. It is called by the builders before save.
 	RechargeCodeValidator func(string) error
 	// DefaultOutTradeNo holds the default value on creation for the "out_trade_no" field.
@@ -257,6 +269,16 @@ func ByFeeRate(opts ...sql.OrderTermOption) OrderOption {
 // ByBonusAmount orders the results by the bonus_amount field.
 func ByBonusAmount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBonusAmount, opts...).ToFunc()
+}
+
+// ByDiscountCode orders the results by the discount_code field.
+func ByDiscountCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDiscountCode, opts...).ToFunc()
+}
+
+// ByDiscountPercent orders the results by the discount_percent field.
+func ByDiscountPercent(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDiscountPercent, opts...).ToFunc()
 }
 
 // ByRechargeCode orders the results by the recharge_code field.

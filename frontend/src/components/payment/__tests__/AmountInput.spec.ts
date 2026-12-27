@@ -90,3 +90,27 @@ describe('recharge bonus hints on quick amounts', () => {
     expect(hit.get('[data-testid="quick-amount-credited"]').text()).toContain('350.00')
   })
 })
+
+describe('quick amount min/max filtering', () => {
+  it('filters out quick amounts outside [min, max]', () => {
+    const wrapper = mount(AmountInput, {
+      props: { modelValue: null, min: 20, max: 500 },
+    })
+    const amounts = wrapper.findAll('button[data-testid^="quick-amount-"]').map(btn => btn.attributes('data-testid'))
+    expect(amounts).toEqual([
+      'quick-amount-20',
+      'quick-amount-50',
+      'quick-amount-100',
+      'quick-amount-200',
+      'quick-amount-500',
+    ])
+  })
+
+  it('hides quick amounts section when no preset amount fits the configured bounds', () => {
+    const wrapper = mount(AmountInput, {
+      props: { modelValue: null, max: 5 },
+    })
+    expect(wrapper.findAll('button[data-testid^="quick-amount-"]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('payment.quickAmounts')
+  })
+})

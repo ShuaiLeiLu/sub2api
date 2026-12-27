@@ -84,12 +84,7 @@ const (
 	RedeemTypeConcurrency  = "concurrency"
 	RedeemTypeSubscription = "subscription"
 	RedeemTypeInvitation   = "invitation"
-)
-
-// PromoCode status constants
-const (
-	PromoCodeStatusActive   = "active"
-	PromoCodeStatusDisabled = "disabled"
+	RedeemTypeDiscount     = "discount"
 )
 
 // Admin adjustment type constants

@@ -59,9 +59,10 @@ type WeChatPaymentResumeClaims struct {
 	OpenID      string `json:"openid"`
 	PaymentType string `json:"pt,omitempty"`
 	Amount      string `json:"amt,omitempty"`
-	OrderType   string `json:"ot,omitempty"`
-	PlanID      int64  `json:"pid,omitempty"`
-	RedirectTo  string `json:"rd,omitempty"`
+	OrderType    string `json:"ot,omitempty"`
+	PlanID       int64  `json:"pid,omitempty"`
+	DiscountCode string `json:"dc,omitempty"`
+	RedirectTo   string `json:"rd,omitempty"`
 	Scope       string `json:"scp,omitempty"`
 	IssuedAt    int64  `json:"iat"`
 	ExpiresAt   int64  `json:"exp,omitempty"`

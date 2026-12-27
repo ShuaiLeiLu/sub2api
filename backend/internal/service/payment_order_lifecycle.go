@@ -147,6 +147,7 @@ func (s *PaymentService) cancelCore(ctx context.Context, o *dbent.PaymentOrder, 
 		return "", fmt.Errorf("update order status: %w", err)
 	}
 	if c > 0 {
+		s.releaseOrderDiscountCode(ctx, o)
 		auditAction := "ORDER_CANCELLED"
 		if fs == OrderStatusExpired {
 			auditAction = "ORDER_EXPIRED"
@@ -154,6 +155,35 @@ func (s *PaymentService) cancelCore(ctx context.Context, o *dbent.PaymentOrder, 
 		s.writeAuditLog(ctx, o.ID, auditAction, op, map[string]any{"detail": ad})
 	}
 	return checkPaidResultCancelled, nil
+}
+
+// releaseOrderDiscountCode 在订单未支付（取消/超时/创单失败）时释放占用的优惠码，
+// 仅当不存在其他非终态/已支付订单引用同一优惠码时才归还为 unused。
+func (s *PaymentService) releaseOrderDiscountCode(ctx context.Context, o *dbent.PaymentOrder) {
+	if s == nil || o == nil || s.redeemService == nil || s.entClient == nil {
+		return
+	}
+	code := strings.TrimSpace(o.DiscountCode)
+	if code == "" {
+		return
+	}
+	otherActive, err := s.entClient.PaymentOrder.Query().
+		Where(
+			paymentorder.IDNEQ(o.ID),
+			paymentorder.DiscountCodeEQ(code),
+			paymentorder.StatusNotIn(OrderStatusCancelled, OrderStatusExpired, OrderStatusFailed),
+		).
+		Exist(ctx)
+	if err != nil {
+		slog.Warn("[PaymentService] check active orders for discount code release failed", "orderID", o.ID, "error", err)
+		return
+	}
+	if otherActive {
+		return
+	}
+	if err := s.redeemService.ReleaseDiscountCode(ctx, code, o.UserID); err != nil {
+		slog.Warn("[PaymentService] release discount code failed", "orderID", o.ID, "error", err)
+	}
 }
 
 func (s *PaymentService) checkPaid(ctx context.Context, o *dbent.PaymentOrder) string {

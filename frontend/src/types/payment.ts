@@ -71,6 +71,8 @@ export interface CheckoutInfoResponse {
   methods: Record<string, MethodLimit>
   global_min: number
   global_max: number
+  min_amount?: number
+  max_amount?: number
   plans: SubscriptionPlan[]
   balance_disabled: boolean
   balance_recharge_multiplier: number
@@ -103,6 +105,10 @@ export interface PaymentOrder {
   fee_rate: number
   /** 充值赠送额度（USD），已计入 amount */
   bonus_amount?: number
+  /** 使用的优惠码（兑换码 discount 类型） */
+  discount_code?: string
+  /** 优惠码折扣百分比（如 15 表示 85 折） */
+  discount_percent?: number
   payment_type: string
   out_trade_no: string
   status: OrderStatus
@@ -185,6 +191,7 @@ export interface CreateOrderRequest {
   payment_type: string
   order_type: string
   plan_id?: number
+  discount_code?: string
   return_url?: string
   payment_source?: string
   openid?: string
@@ -225,6 +232,8 @@ export interface CreateOrderResult {
   pay_amount: number
   fee_rate: number
   bonus_amount?: number
+  discount_code?: string
+  discount_percent?: number
   expires_at: string
   result_type?: CreateOrderResultType
   payment_type?: string

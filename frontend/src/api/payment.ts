@@ -23,6 +23,13 @@ export interface PublicOrderVerifyResult {
   expires_at: string
 }
 
+export interface ValidateDiscountCodeResponse {
+  valid: boolean
+  code?: string
+  discount_percent?: number
+  error_code?: string
+}
+
 export const paymentAPI = {
   /** Get payment configuration (enabled types, limits, etc.) */
   getConfig() {
@@ -42,6 +49,11 @@ export const paymentAPI = {
   /** Get payment method limits and fee rates */
   getLimits() {
     return apiClient.get<MethodLimitsResponse>('/payment/limits')
+  },
+
+  /** Validate a recharge discount code without consuming it */
+  validateDiscountCode(code: string) {
+    return apiClient.post<ValidateDiscountCodeResponse>('/payment/validate-discount-code', { code })
   },
 
   /** Create a new payment order */

@@ -213,6 +213,9 @@ func (s *PaymentService) toPaid(ctx context.Context, o *dbent.PaymentOrder, trad
 		return s.alreadyProcessed(ctx, o)
 	}
 	if previousStatus == OrderStatusCancelled || previousStatus == OrderStatusExpired {
+		if strings.TrimSpace(o.DiscountCode) != "" && s.redeemService != nil {
+			_ = s.redeemService.RemarkDiscountCodeUsed(ctx, o.DiscountCode, o.UserID)
+		}
 		slog.Info("order recovered from webhook payment success",
 			"orderID", o.ID,
 			"previousStatus", previousStatus,

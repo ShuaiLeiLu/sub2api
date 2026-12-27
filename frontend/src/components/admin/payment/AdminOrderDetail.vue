@@ -33,6 +33,12 @@
           <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('payment.orders.bonusAmount') }}</p>
           <p class="text-sm font-medium text-amber-600 dark:text-amber-400">+{{ creditedAmountSymbol }}{{ (order.bonus_amount ?? 0).toFixed(2) }}</p>
         </div>
+        <div v-if="order.discount_code">
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('payment.discountCode.orderLabel') }}</p>
+          <p class="font-mono text-sm font-medium text-purple-600 dark:text-purple-400">
+            {{ order.discount_code }} (-{{ Number((order.discount_percent ?? 0).toFixed(2)) }}%)
+          </p>
+        </div>
         <div v-if="order.amount !== order.pay_amount || (order.bonus_amount ?? 0) > 0">
           <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('payment.orders.creditedAmount') }}</p>
           <p class="text-sm font-medium text-gray-900 dark:text-white">{{ creditedAmountSymbol }}{{ order.amount.toFixed(2) }}</p>

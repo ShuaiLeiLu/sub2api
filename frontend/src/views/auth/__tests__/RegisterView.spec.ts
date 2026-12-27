@@ -16,7 +16,7 @@ const {
   pushMock: vi.fn(),
   verifyActionMock: vi.fn(),
   appStoreMock: {
-    cachedPublicSettings: null as { promo_code_enabled?: boolean } | null,
+    cachedPublicSettings: null as Record<string, unknown> | null,
     showError: (...args: unknown[]) => showErrorMock(...args),
     showSuccess: vi.fn(),
     showWarning: vi.fn()
@@ -26,7 +26,6 @@ const {
 const publicSettings = {
   registration_enabled: true,
   email_verify_enabled: false,
-  promo_code_enabled: false,
   invitation_code_enabled: false,
   affiliate_enabled: true,
   turnstile_enabled: true,
@@ -109,33 +108,6 @@ describe('RegisterView', () => {
     registerMock.mockResolvedValue({})
   })
 
-  it('does not flash the promo-code field before disabled settings finish loading', async () => {
-    let resolveSettings!: (settings: typeof publicSettings) => void
-    getPublicSettingsMock.mockReturnValueOnce(
-      new Promise<typeof publicSettings>((resolve) => {
-        resolveSettings = resolve
-      })
-    )
-
-    const wrapper = mountRegister()
-
-    expect(wrapper.find('#promo_code').exists()).toBe(false)
-
-    resolveSettings(publicSettings)
-    await flushPromises()
-
-    expect(wrapper.find('#promo_code').exists()).toBe(false)
-  })
-
-  it('uses injected public settings to show an enabled promo-code field on first render', () => {
-    appStoreMock.cachedPublicSettings = { promo_code_enabled: true }
-    getPublicSettingsMock.mockReturnValueOnce(new Promise(() => {}))
-
-    const wrapper = mountRegister()
-
-    expect(wrapper.find('#promo_code').exists()).toBe(true)
-  })
-
   it.each([
     ['', 'auth.confirmPasswordRequired'],
     ['different-password', 'auth.passwordsDoNotMatch']
@@ -173,7 +145,6 @@ describe('RegisterView', () => {
       turnstile_token: undefined,
       tencent_captcha_ticket: 'ticket',
       tencent_captcha_randstr: 'randstr',
-      promo_code: undefined,
       invitation_code: undefined
     })
     expect(pushMock).toHaveBeenCalledWith('/dashboard')

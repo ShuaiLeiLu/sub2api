@@ -175,6 +175,41 @@ func (_u *PaymentOrderUpdate) AddBonusAmount(v float64) *PaymentOrderUpdate {
 	return _u
 }
 
+// SetDiscountCode sets the "discount_code" field.
+func (_u *PaymentOrderUpdate) SetDiscountCode(v string) *PaymentOrderUpdate {
+	_u.mutation.SetDiscountCode(v)
+	return _u
+}
+
+// SetNillableDiscountCode sets the "discount_code" field if the given value is not nil.
+func (_u *PaymentOrderUpdate) SetNillableDiscountCode(v *string) *PaymentOrderUpdate {
+	if v != nil {
+		_u.SetDiscountCode(*v)
+	}
+	return _u
+}
+
+// SetDiscountPercent sets the "discount_percent" field.
+func (_u *PaymentOrderUpdate) SetDiscountPercent(v float64) *PaymentOrderUpdate {
+	_u.mutation.ResetDiscountPercent()
+	_u.mutation.SetDiscountPercent(v)
+	return _u
+}
+
+// SetNillableDiscountPercent sets the "discount_percent" field if the given value is not nil.
+func (_u *PaymentOrderUpdate) SetNillableDiscountPercent(v *float64) *PaymentOrderUpdate {
+	if v != nil {
+		_u.SetDiscountPercent(*v)
+	}
+	return _u
+}
+
+// AddDiscountPercent adds value to the "discount_percent" field.
+func (_u *PaymentOrderUpdate) AddDiscountPercent(v float64) *PaymentOrderUpdate {
+	_u.mutation.AddDiscountPercent(v)
+	return _u
+}
+
 // SetRechargeCode sets the "recharge_code" field.
 func (_u *PaymentOrderUpdate) SetRechargeCode(v string) *PaymentOrderUpdate {
 	_u.mutation.SetRechargeCode(v)
@@ -799,6 +834,11 @@ func (_u *PaymentOrderUpdate) check() error {
 			return &ValidationError{Name: "user_name", err: fmt.Errorf(`ent: validator failed for field "PaymentOrder.user_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DiscountCode(); ok {
+		if err := paymentorder.DiscountCodeValidator(v); err != nil {
+			return &ValidationError{Name: "discount_code", err: fmt.Errorf(`ent: validator failed for field "PaymentOrder.discount_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.RechargeCode(); ok {
 		if err := paymentorder.RechargeCodeValidator(v); err != nil {
 			return &ValidationError{Name: "recharge_code", err: fmt.Errorf(`ent: validator failed for field "PaymentOrder.recharge_code": %w`, err)}
@@ -907,6 +947,15 @@ func (_u *PaymentOrderUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.AddedBonusAmount(); ok {
 		_spec.AddField(paymentorder.FieldBonusAmount, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.DiscountCode(); ok {
+		_spec.SetField(paymentorder.FieldDiscountCode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DiscountPercent(); ok {
+		_spec.SetField(paymentorder.FieldDiscountPercent, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedDiscountPercent(); ok {
+		_spec.AddField(paymentorder.FieldDiscountPercent, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.RechargeCode(); ok {
 		_spec.SetField(paymentorder.FieldRechargeCode, field.TypeString, value)
@@ -1262,6 +1311,41 @@ func (_u *PaymentOrderUpdateOne) SetNillableBonusAmount(v *float64) *PaymentOrde
 // AddBonusAmount adds value to the "bonus_amount" field.
 func (_u *PaymentOrderUpdateOne) AddBonusAmount(v float64) *PaymentOrderUpdateOne {
 	_u.mutation.AddBonusAmount(v)
+	return _u
+}
+
+// SetDiscountCode sets the "discount_code" field.
+func (_u *PaymentOrderUpdateOne) SetDiscountCode(v string) *PaymentOrderUpdateOne {
+	_u.mutation.SetDiscountCode(v)
+	return _u
+}
+
+// SetNillableDiscountCode sets the "discount_code" field if the given value is not nil.
+func (_u *PaymentOrderUpdateOne) SetNillableDiscountCode(v *string) *PaymentOrderUpdateOne {
+	if v != nil {
+		_u.SetDiscountCode(*v)
+	}
+	return _u
+}
+
+// SetDiscountPercent sets the "discount_percent" field.
+func (_u *PaymentOrderUpdateOne) SetDiscountPercent(v float64) *PaymentOrderUpdateOne {
+	_u.mutation.ResetDiscountPercent()
+	_u.mutation.SetDiscountPercent(v)
+	return _u
+}
+
+// SetNillableDiscountPercent sets the "discount_percent" field if the given value is not nil.
+func (_u *PaymentOrderUpdateOne) SetNillableDiscountPercent(v *float64) *PaymentOrderUpdateOne {
+	if v != nil {
+		_u.SetDiscountPercent(*v)
+	}
+	return _u
+}
+
+// AddDiscountPercent adds value to the "discount_percent" field.
+func (_u *PaymentOrderUpdateOne) AddDiscountPercent(v float64) *PaymentOrderUpdateOne {
+	_u.mutation.AddDiscountPercent(v)
 	return _u
 }
 
@@ -1902,6 +1986,11 @@ func (_u *PaymentOrderUpdateOne) check() error {
 			return &ValidationError{Name: "user_name", err: fmt.Errorf(`ent: validator failed for field "PaymentOrder.user_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DiscountCode(); ok {
+		if err := paymentorder.DiscountCodeValidator(v); err != nil {
+			return &ValidationError{Name: "discount_code", err: fmt.Errorf(`ent: validator failed for field "PaymentOrder.discount_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.RechargeCode(); ok {
 		if err := paymentorder.RechargeCodeValidator(v); err != nil {
 			return &ValidationError{Name: "recharge_code", err: fmt.Errorf(`ent: validator failed for field "PaymentOrder.recharge_code": %w`, err)}
@@ -2027,6 +2116,15 @@ func (_u *PaymentOrderUpdateOne) sqlSave(ctx context.Context) (_node *PaymentOrd
 	}
 	if value, ok := _u.mutation.AddedBonusAmount(); ok {
 		_spec.AddField(paymentorder.FieldBonusAmount, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.DiscountCode(); ok {
+		_spec.SetField(paymentorder.FieldDiscountCode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DiscountPercent(); ok {
+		_spec.SetField(paymentorder.FieldDiscountPercent, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedDiscountPercent(); ok {
+		_spec.AddField(paymentorder.FieldDiscountPercent, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.RechargeCode(); ok {
 		_spec.SetField(paymentorder.FieldRechargeCode, field.TypeString, value)

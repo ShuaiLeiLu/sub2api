@@ -20,14 +20,75 @@ import (
 type PaymentHandler struct {
 	paymentService *service.PaymentService
 	configService  *service.PaymentConfigService
+	redeemService  *service.RedeemService
 }
 
 // NewPaymentHandler creates a new PaymentHandler.
-func NewPaymentHandler(paymentService *service.PaymentService, configService *service.PaymentConfigService) *PaymentHandler {
+func NewPaymentHandler(paymentService *service.PaymentService, configService *service.PaymentConfigService, redeemService *service.RedeemService) *PaymentHandler {
 	return &PaymentHandler{
 		paymentService: paymentService,
 		configService:  configService,
+		redeemService:  redeemService,
 	}
+}
+
+type ValidateDiscountCodeRequest struct {
+	Code string `json:"code" binding:"required"`
+}
+
+type ValidateDiscountCodeResponse struct {
+	Valid           bool    `json:"valid"`
+	Code            string  `json:"code,omitempty"`
+	DiscountPercent float64 `json:"discount_percent,omitempty"`
+	ErrorCode       string  `json:"error_code,omitempty"`
+}
+
+// ValidateDiscountCode validates a recharge discount redeem code without consuming it.
+// POST /api/v1/payment/validate-discount-code
+func (h *PaymentHandler) ValidateDiscountCode(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	var req ValidateDiscountCodeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	if h.redeemService == nil {
+		response.InternalError(c, "redeem service not configured")
+		return
+	}
+	rc, err := h.redeemService.ValidateDiscountCode(c.Request.Context(), subject.UserID, req.Code)
+	if err != nil {
+		if err == service.ErrRedeemRateLimited {
+			response.ErrorFrom(c, err)
+			return
+		}
+		errorCode := "DISCOUNT_CODE_INVALID"
+		switch err {
+		case service.ErrRedeemCodeNotFound:
+			errorCode = "DISCOUNT_CODE_NOT_FOUND"
+		case service.ErrRedeemCodeExpired:
+			errorCode = "DISCOUNT_CODE_EXPIRED"
+		case service.ErrRedeemCodeUsed:
+			errorCode = "DISCOUNT_CODE_USED"
+		case service.ErrRedeemCodeDisabled:
+			errorCode = "DISCOUNT_CODE_DISABLED"
+		case service.ErrRedeemCodeNotDiscount:
+			errorCode = "DISCOUNT_CODE_NOT_DISCOUNT"
+		}
+		response.Success(c, ValidateDiscountCodeResponse{
+			Valid:     false,
+			ErrorCode: errorCode,
+		})
+		return
+	}
+	response.Success(c, ValidateDiscountCodeResponse{
+		Valid:           true,
+		Code:            rc.Code,
+		DiscountPercent: rc.Value,
+	})
 }
 
 // GetPaymentConfig returns the payment system configuration.
@@ -140,10 +201,14 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		})
 	}
 
+	globalMin, globalMax := applyGlobalRechargeBounds(limitsResp.GlobalMin, limitsResp.GlobalMax, cfg.MinAmount, cfg.MaxAmount)
+
 	response.Success(c, checkoutInfoResponse{
 		Methods:                       limitsResp.Methods,
-		GlobalMin:                     limitsResp.GlobalMin,
-		GlobalMax:                     limitsResp.GlobalMax,
+		GlobalMin:                     globalMin,
+		GlobalMax:                     globalMax,
+		MinAmount:                     cfg.MinAmount,
+		MaxAmount:                     cfg.MaxAmount,
 		Plans:                         planList,
 		BalanceDisabled:               cfg.BalanceDisabled,
 		BalanceRechargeMultiplier:     cfg.BalanceRechargeMultiplier,
@@ -160,10 +225,26 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 	})
 }
 
+// applyGlobalRechargeBounds intersects provider-instance union bounds with global
+// balance recharge limits from payment config (0 = unlimited).
+func applyGlobalRechargeBounds(methodMin, methodMax, cfgMin, cfgMax float64) (float64, float64) {
+	effectiveMin := methodMin
+	if cfgMin > 0 && (effectiveMin <= 0 || cfgMin > effectiveMin) {
+		effectiveMin = cfgMin
+	}
+	effectiveMax := methodMax
+	if cfgMax > 0 && (effectiveMax <= 0 || cfgMax < effectiveMax) {
+		effectiveMax = cfgMax
+	}
+	return effectiveMin, effectiveMax
+}
+
 type checkoutInfoResponse struct {
 	Methods                       map[string]service.MethodLimits `json:"methods"`
 	GlobalMin                     float64                         `json:"global_min"`
 	GlobalMax                     float64                         `json:"global_max"`
+	MinAmount                     float64                         `json:"min_amount"`
+	MaxAmount                     float64                         `json:"max_amount"`
 	Plans                         []checkoutPlan                  `json:"plans"`
 	BalanceDisabled               bool                            `json:"balance_disabled"`
 	BalanceRechargeMultiplier     float64                         `json:"balance_recharge_multiplier"`
@@ -242,6 +323,7 @@ type CreateOrderRequest struct {
 	PaymentSource     string  `json:"payment_source"`
 	OrderType         string  `json:"order_type"`
 	PlanID            int64   `json:"plan_id"`
+	DiscountCode      string  `json:"discount_code"`
 	// IsMobile lets the frontend declare its mobile status directly. When
 	// nil we fall back to User-Agent heuristics (which miss iPadOS / some
 	// embedded browsers that strip the "Mobile" keyword).
@@ -291,6 +373,7 @@ func (h *PaymentHandler) CreateOrder(c *gin.Context) {
 		PaymentSource:   req.PaymentSource,
 		OrderType:       req.OrderType,
 		PlanID:          req.PlanID,
+		DiscountCode:    req.DiscountCode,
 		Locale:          c.GetHeader("Accept-Language"),
 	})
 	if err != nil {
@@ -334,6 +417,9 @@ func applyWeChatPaymentResumeClaims(req *CreateOrderRequest, claims *service.WeC
 	}
 	if claims.PlanID > 0 {
 		req.PlanID = claims.PlanID
+	}
+	if strings.TrimSpace(claims.DiscountCode) != "" {
+		req.DiscountCode = strings.TrimSpace(claims.DiscountCode)
 	}
 	return nil
 }
@@ -489,6 +575,8 @@ type PublicOrderResult struct {
 	PayAmount           float64    `json:"pay_amount"`
 	FeeRate             float64    `json:"fee_rate"`
 	BonusAmount         float64    `json:"bonus_amount"`
+	DiscountCode        string     `json:"discount_code,omitempty"`
+	DiscountPercent     float64    `json:"discount_percent,omitempty"`
 	Currency            string     `json:"currency"`
 	PaymentType         string     `json:"payment_type"`
 	OrderType           string     `json:"order_type"`
@@ -525,6 +613,8 @@ func buildPublicOrderResult(order *dbent.PaymentOrder) PublicOrderResult {
 		PayAmount:           order.PayAmount,
 		FeeRate:             order.FeeRate,
 		BonusAmount:         order.BonusAmount,
+		DiscountCode:        order.DiscountCode,
+		DiscountPercent:     order.DiscountPercent,
 		Currency:            service.PaymentOrderCurrency(order),
 		PaymentType:         order.PaymentType,
 		OrderType:           order.OrderType,
@@ -635,6 +725,8 @@ type PaymentOrderResult struct {
 	PayAmount           float64    `json:"pay_amount"`
 	FeeRate             float64    `json:"fee_rate"`
 	BonusAmount         float64    `json:"bonus_amount"`
+	DiscountCode        string     `json:"discount_code,omitempty"`
+	DiscountPercent     float64    `json:"discount_percent,omitempty"`
 	Currency            string     `json:"currency"`
 	PaymentType         string     `json:"payment_type"`
 	OutTradeNo          string     `json:"out_trade_no"`
@@ -674,6 +766,8 @@ func sanitizePaymentOrderForResponse(order *dbent.PaymentOrder) *PaymentOrderRes
 		PayAmount:           order.PayAmount,
 		FeeRate:             order.FeeRate,
 		BonusAmount:         order.BonusAmount,
+		DiscountCode:        order.DiscountCode,
+		DiscountPercent:     order.DiscountPercent,
 		Currency:            service.PaymentOrderCurrency(order),
 		PaymentType:         order.PaymentType,
 		OutTradeNo:          order.OutTradeNo,

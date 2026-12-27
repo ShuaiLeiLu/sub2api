@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  applyDiscountCodeToQuote,
   calculateRechargeBonus,
   describeRechargeBonusIntervals,
   formatBalanceRechargeMultiplier,
@@ -147,5 +148,34 @@ describe('rechargeBonus helpers', () => {
     expect(formatBalanceRechargeMultiplier(1)).toBe('1.00')
     expect(formatBalanceRechargeMultiplier(0.1408454)).toBe('0.140845')
     expect(formatBalanceRechargeMultiplier(Number.NaN)).toBe('1.00')
+  })
+
+  it('stacks a discount code on top of recharge bonus tiers', () => {
+    // 10% 充值赠送 + 15% 优惠码：充值 100 元 → 实付 85 元，到账 110 元
+    const bonusQuote = quoteRechargeBonus([{ min_amount: 100, bonus_percent: 10 }], 100, {
+      multiplier: 1,
+      mode: 'bonus',
+      currencyDigits: 2,
+    })
+    const stacked = applyDiscountCodeToQuote(bonusQuote, 15, { multiplier: 1, currencyDigits: 2 })
+    expect(stacked).toMatchObject({
+      payBase: 85,
+      credited: 110,
+      bonus: 25,
+      percent: 10,
+    })
+
+    // 阶梯折扣模式叠加优惠码：10% 阶梯折扣 (90) × 85折 = 76.50，到账 100
+    const discountQuote = quoteRechargeBonus([{ min_amount: 100, bonus_percent: 10 }], 100, {
+      multiplier: 1,
+      mode: 'discount',
+      currencyDigits: 2,
+    })
+    const stackedDiscount = applyDiscountCodeToQuote(discountQuote, 15, { multiplier: 1, currencyDigits: 2 })
+    expect(stackedDiscount).toMatchObject({
+      payBase: 76.5,
+      credited: 100,
+      bonus: 23.5,
+    })
   })
 })

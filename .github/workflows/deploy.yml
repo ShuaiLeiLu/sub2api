@@ -1,38 +1,196 @@
-name: Build & Deploy Sub2API
+name: Auto Build & Release Sub2API
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional explicit version (e.g. 0.2.34, without v prefix). Leave blank to auto-bump patch.'
+        required: false
+        type: string
 
 concurrency:
-  group: deploy-production
+  group: auto-release-main
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
-  build-and-push:
-    name: Build & Push Docker Image
+  prepare-version:
+    name: Resolve Release Version
     runs-on: ubuntu-latest
     outputs:
-      image_tag: ${{ steps.meta.outputs.image_tag }}
-      image_latest: ${{ steps.meta.outputs.image_latest }}
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      build_date: ${{ steps.ver.outputs.build_date }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute next semantic version
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VERSION: ${{ inputs.version || '' }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime, json, os, pathlib, re, subprocess
+
+          def parse_ver(s: str):
+              s = s.strip().lstrip("v").split("-")[0]
+              parts = s.split(".")
+              nums = [0, 0, 0]
+              for i in range(min(3, len(parts))):
+                  nums[i] = int(re.sub(r"[^0-9]", "", parts[i]) or "0")
+              return tuple(nums)
+
+          def fmt_ver(t):
+              return f"{t[0]}.{t[1]}.{t[2]}"
+
+          explicit = os.environ.get("INPUT_VERSION", "").strip().lstrip("v")
+          if explicit:
+              next_v = fmt_ver(parse_ver(explicit))
+          else:
+              base_raw = pathlib.Path("backend/cmd/server/VERSION").read_text(encoding="utf-8").strip()
+              base_t = parse_ver(base_raw)
+
+              # Fetch existing GitHub releases to find highest published version
+              proc = subprocess.run(
+                  ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=30"],
+                  capture_output=True, text=True
+              )
+              highest = None
+              if proc.returncode == 0:
+                  try:
+                      releases = json.loads(proc.stdout)
+                      for r in releases:
+                          if r.get("draft") or r.get("prerelease"):
+                              continue
+                          tag = (r.get("tag_name") or "").strip()
+                          if re.match(r"^v?\d+\.\d+\.\d+", tag):
+                              t = parse_ver(tag)
+                              if highest is None or t > highest:
+                                  highest = t
+                  except Exception:
+                      pass
+
+              if highest is None:
+                  # First release: bump patch above base VERSION so running base version immediately sees update
+                  next_t = (base_t[0], base_t[1], base_t[2] + 1)
+              elif base_t > highest:
+                  next_t = base_t
+              else:
+                  next_t = (highest[0], highest[1], highest[2] + 1)
+              next_v = fmt_ver(next_t)
+
+          build_date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          print(f"version={next_v}")
+          print(f"tag=v{next_v}")
+          print(f"build_date={build_date}")
+          PY
+          cat "$GITHUB_OUTPUT"
+
+  build-and-release:
+    name: Package Linux Binary & Publish GitHub Release
+    needs: prepare-version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          check-latest: false
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      - name: Build Linux amd64 binary (embedded frontend, release build)
+        working-directory: backend
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+          BUILD_DATE: ${{ needs.prepare-version.outputs.build_date }}
+          GOPROXY: https://proxy.golang.org,direct
+          GOSUMDB: sum.golang.org
+        run: |
+          mkdir -p ../release-dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+            -tags embed \
+            -ldflags="-s -w -X main.Version=${VERSION} -X main.Commit=${GITHUB_SHA} -X main.Date=${BUILD_DATE} -X main.BuildType=release" \
+            -trimpath \
+            -o ../release-dist/sub2api \
+            ./cmd/server
+
+      - name: Package tar.gz and checksums.txt for in-app hot update
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          cd release-dist
+          ARCHIVE="sub2api_${VERSION}_linux_amd64.tar.gz"
+          tar -czf "${ARCHIVE}" sub2api
+          sha256sum "${ARCHIVE}" > checksums.txt
+          ls -lh "${ARCHIVE}" checksums.txt
+          cat checksums.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-version.outputs.tag }}
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          ARCHIVE="release-dist/sub2api_${VERSION}_linux_amd64.tar.gz"
+          CHECKSUMS="release-dist/checksums.txt"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          NOTES="Automated release \`${TAG}\` from commit \`${GITHUB_SHA::12}\`.\n\n- Commit: ${COMMIT_MSG}\n- In-app hot update asset: \`sub2api_${VERSION}_linux_amd64.tar.gz\`\n- Docker image: \`ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')/server:${VERSION}\`"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ARCHIVE}" "${CHECKSUMS}" --clobber
+          else
+            gh release create "${TAG}" "${ARCHIVE}" "${CHECKSUMS}" \
+              --title "Sub2API ${TAG}" \
+              --notes "$(printf '%b' "${NOTES}")" \
+              --target "${GITHUB_SHA}"
+          fi
+
+  build-docker-image:
+    name: Build & Push Docker Image (GHCR)
+    needs: prepare-version
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Compute image names
         id: meta
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           IMAGE_BASE="ghcr.io/${REPO_LOWER}/server"
-          SHORT_SHA="${GITHUB_SHA::12}"
-          echo "image_base=${IMAGE_BASE}" >> "$GITHUB_OUTPUT"
-          echo "image_tag=${IMAGE_BASE}:${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_ver=${IMAGE_BASE}:${VERSION}" >> "$GITHUB_OUTPUT"
           echo "image_latest=${IMAGE_BASE}:latest" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
@@ -53,189 +211,17 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.image_ver }}
             ${{ steps.meta.outputs.image_latest }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.prepare-version.outputs.version }}
           build-args: |
+            VERSION=${{ needs.prepare-version.outputs.version }}
             COMMIT=${{ github.sha }}
+            DATE=${{ needs.prepare-version.outputs.build_date }}
             GOPROXY=https://proxy.golang.org,direct
             GOSUMDB=sum.golang.org
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  deploy:
-    name: Deploy to Production Server
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout deploy script
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            deploy/deploy-windows.ps1
-          sparse-checkout-cone-mode: false
-
-      - name: Install sshpass
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq sshpass
-
-      - name: Sync deploy script and run detached remote deploy
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
-          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
-          IMAGE_LATEST: ${{ needs.build-and-push.outputs.image_latest }}
-          GHCR_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          set -euo pipefail
-
-          SSH_OPTS=(
-            -o StrictHostKeyChecking=no
-            -o UserKnownHostsFile=/dev/null
-            -o ConnectTimeout=20
-            -o ServerAliveInterval=15
-            -o ServerAliveCountMax=6
-            -o TCPKeepAlive=yes
-          )
-
-          # 1. Prepare remote helper scripts & ephemeral auth file locally
-          TMPDIR="$(mktemp -d)"
-          trap 'rm -rf "${TMPDIR}"' EXIT
-
-          python3 - "${TMPDIR}" <<'PY'
-          import base64, os, pathlib, sys
-
-          def ps_quote(val: str) -> str:
-              return "'" + val.replace("'", "''") + "'"
-
-          tmpdir = pathlib.Path(sys.argv[1])
-          user = os.environ["DEPLOY_USER"]
-          run_id = os.environ["RUN_ID"]
-          image_tag = os.environ["IMAGE_TAG"]
-          image_latest = os.environ["IMAGE_LATEST"]
-
-          base_dir = f"C:\\Users\\{user}\\dmit-services\\apps\\sub2api"
-          deploy_script = f"{base_dir}\\deploy.ps1"
-          auth_file = f"{base_dir}\\deploy-auth-{run_id}.tmp"
-          log_file = f"{base_dir}\\deploy-{run_id}.log"
-          exit_file = f"{base_dir}\\deploy-{run_id}.exit"
-          runner_file = f"{base_dir}\\deploy-runner-{run_id}.ps1"
-
-          auth_b64 = base64.b64encode(
-              f"{os.environ['GHCR_USER']}:{os.environ['GHCR_TOKEN']}".encode("utf-8")
-          ).decode("ascii")
-          (tmpdir / f"deploy-auth-{run_id}.tmp").write_text(auth_b64, encoding="utf-8")
-
-          runner_ps = "\n".join([
-              "$ErrorActionPreference = 'Stop'",
-              "$ProgressPreference = 'SilentlyContinue'",
-              "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
-              "$code = 0",
-              f"Remove-Item -Path {ps_quote(log_file)}, {ps_quote(exit_file)} -Force -ErrorAction SilentlyContinue",
-              "try {",
-              f"    & {ps_quote(deploy_script)} -Image {ps_quote(image_tag)} -LatestTag {ps_quote(image_latest)} -GhcrAuthFile {ps_quote(auth_file)} | Out-File -FilePath {ps_quote(log_file)} -Encoding utf8",
-              "} catch {",
-              f"    ('DEPLOY ERROR: ' + $_.Exception.Message) | Out-File -FilePath {ps_quote(log_file)} -Append -Encoding utf8",
-              "    $code = 1",
-              "} finally {",
-              f"    Remove-Item -Path {ps_quote(auth_file)} -Force -ErrorAction SilentlyContinue",
-              f"    [System.IO.File]::WriteAllText({ps_quote(exit_file)}, [string]$code, [System.Text.UTF8Encoding]::new($false))",
-              "}",
-          ])
-          (tmpdir / f"deploy-runner-{run_id}.ps1").write_text(runner_ps, encoding="utf-8")
-
-          poll_ps = "\n".join([
-              "param([string]$RunId, [int]$Offset = 0)",
-              "$ProgressPreference = 'SilentlyContinue'",
-              "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
-              f"$baseDir = {ps_quote(base_dir)}",
-              "$logPath = Join-Path $baseDir \"deploy-$RunId.log\"",
-              "$exitPath = Join-Path $baseDir \"deploy-$RunId.exit\"",
-              "$runnerPath = Join-Path $baseDir \"deploy-runner-$RunId.ps1\"",
-              "$lines = @()",
-              "if (Test-Path $logPath) {",
-              "    $fs = [System.IO.File]::Open($logPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)",
-              "    try {",
-              "        $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8)",
-              "        $content = $sr.ReadToEnd()",
-              "        $sr.Close()",
-              "    } finally { $fs.Close() }",
-              "    if ($content) { $lines = $content -split \"`r?`n\" }",
-              "}",
-              "if ($lines.Count -gt $Offset) {",
-              "    for ($idx = $Offset; $idx -lt $lines.Count; $idx++) {",
-              "        if ($lines[$idx] -ne '') { Write-Output ('LOG|' + $lines[$idx]) }",
-              "    }",
-              "}",
-              "Write-Output ('OFFSET|' + $lines.Count)",
-              "if (Test-Path $exitPath) {",
-              "    $code = ([System.IO.File]::ReadAllText($exitPath, [System.Text.Encoding]::UTF8)).Trim()",
-              "    Write-Output ('DONE|' + $code)",
-              "    Remove-Item -Path $runnerPath, $exitPath, $logPath -Force -ErrorAction SilentlyContinue",
-              "}",
-          ])
-          (tmpdir / "deploy-poll.ps1").write_text(poll_ps, encoding="utf-8")
-          PY
-
-          # 2. Upload deploy.ps1, runner, poll helper, and ephemeral auth file via single scp
-          cp deploy/deploy-windows.ps1 "${TMPDIR}/deploy.ps1"
-          sshpass -e scp -P "${DEPLOY_PORT}" "${SSH_OPTS[@]}" \
-            "${TMPDIR}/deploy.ps1" \
-            "${TMPDIR}/deploy-poll.ps1" \
-            "${TMPDIR}/deploy-runner-${RUN_ID}.ps1" \
-            "${TMPDIR}/deploy-auth-${RUN_ID}.tmp" \
-            "${DEPLOY_USER}@${DEPLOY_HOST}:dmit-services/apps/sub2api/"
-
-          # 3. Launch detached deploy runner via WMI Win32_Process.Create (runs outside OpenSSH Job Object so it survives SSH exit)
-          RUNNER_WIN="C:\\Users\\${DEPLOY_USER}\\dmit-services\\apps\\sub2api\\deploy-runner-${RUN_ID}.ps1"
-          sshpass -e ssh -p "${DEPLOY_PORT}" -T "${SSH_OPTS[@]}" \
-            "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"\$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \\\"${RUNNER_WIN}\\\"' }; if (\$r.ReturnValue -ne 0) { throw ('Win32_Process.Create failed: ' + \$r.ReturnValue) }; Write-Output ('Launched detached PID=' + \$r.ProcessId)\""
-
-          echo "Detached deploy launched (run ${RUN_ID}); polling logs every 12s..."
-
-          # 4. Poll short-lived SSH connections every 12s (up to 20 minutes) and stream new log lines
-          POLL_WIN="C:\\Users\\${DEPLOY_USER}\\dmit-services\\apps\\sub2api\\deploy-poll.ps1"
-          OFFSET=0
-          MAX_POLLS=100
-          for i in $(seq 1 "${MAX_POLLS}"); do
-            sleep 12
-
-            if ! OUT="$(sshpass -e ssh -p "${DEPLOY_PORT}" -T "${SSH_OPTS[@]}" \
-              "${DEPLOY_USER}@${DEPLOY_HOST}" \
-              "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${POLL_WIN}\" -RunId \"${RUN_ID}\" -Offset ${OFFSET}" 2>/dev/null)"; then
-              echo "[poll ${i}/${MAX_POLLS}] Transient SSH poll error, retrying..."
-              continue
-            fi
-
-            DONE_CODE=""
-            while IFS= read -r line; do
-              line="${line%$'\r'}"
-              case "${line}" in
-                LOG\|*)
-                  echo "${line#LOG|}"
-                  ;;
-                OFFSET\|*)
-                  OFFSET="${line#OFFSET|}"
-                  ;;
-                DONE\|*)
-                  DONE_CODE="${line#DONE|}"
-                  ;;
-              esac
-            done <<< "${OUT}"
-
-            if [ -n "${DONE_CODE}" ]; then
-              echo "Remote deploy finished with exit code: ${DONE_CODE}"
-              exit "${DONE_CODE}"
-            fi
-          done
-
-          echo "ERROR: Timed out waiting for remote deployment to complete."
-          exit 1

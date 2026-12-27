@@ -1272,6 +1272,13 @@ func (s *adminServiceImpl) GenerateRedeemCodes(ctx context.Context, input *Gener
 		return nil, ErrRedeemCodeExpired
 	}
 
+	// 如果是优惠码类型，验证优惠比例（0 < value < 100，最多两位小数）
+	if input.Type == RedeemTypeDiscount {
+		if err := ValidateDiscountCodePercent(input.Value); err != nil {
+			return nil, err
+		}
+	}
+
 	// 如果是订阅类型，验证必须有 GroupID
 	if input.Type == RedeemTypeSubscription {
 		if input.GroupID == nil {

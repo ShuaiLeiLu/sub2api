@@ -95,6 +95,34 @@ func (_c *PaymentOrderCreate) SetNillableBonusAmount(v *float64) *PaymentOrderCr
 	return _c
 }
 
+// SetDiscountCode sets the "discount_code" field.
+func (_c *PaymentOrderCreate) SetDiscountCode(v string) *PaymentOrderCreate {
+	_c.mutation.SetDiscountCode(v)
+	return _c
+}
+
+// SetNillableDiscountCode sets the "discount_code" field if the given value is not nil.
+func (_c *PaymentOrderCreate) SetNillableDiscountCode(v *string) *PaymentOrderCreate {
+	if v != nil {
+		_c.SetDiscountCode(*v)
+	}
+	return _c
+}
+
+// SetDiscountPercent sets the "discount_percent" field.
+func (_c *PaymentOrderCreate) SetDiscountPercent(v float64) *PaymentOrderCreate {
+	_c.mutation.SetDiscountPercent(v)
+	return _c
+}
+
+// SetNillableDiscountPercent sets the "discount_percent" field if the given value is not nil.
+func (_c *PaymentOrderCreate) SetNillableDiscountPercent(v *float64) *PaymentOrderCreate {
+	if v != nil {
+		_c.SetDiscountPercent(*v)
+	}
+	return _c
+}
+
 // SetRechargeCode sets the "recharge_code" field.
 func (_c *PaymentOrderCreate) SetRechargeCode(v string) *PaymentOrderCreate {
 	_c.mutation.SetRechargeCode(v)
@@ -535,6 +563,14 @@ func (_c *PaymentOrderCreate) defaults() {
 		v := paymentorder.DefaultBonusAmount
 		_c.mutation.SetBonusAmount(v)
 	}
+	if _, ok := _c.mutation.DiscountCode(); !ok {
+		v := paymentorder.DefaultDiscountCode
+		_c.mutation.SetDiscountCode(v)
+	}
+	if _, ok := _c.mutation.DiscountPercent(); !ok {
+		v := paymentorder.DefaultDiscountPercent
+		_c.mutation.SetDiscountPercent(v)
+	}
 	if _, ok := _c.mutation.OutTradeNo(); !ok {
 		v := paymentorder.DefaultOutTradeNo
 		_c.mutation.SetOutTradeNo(v)
@@ -597,6 +633,17 @@ func (_c *PaymentOrderCreate) check() error {
 	}
 	if _, ok := _c.mutation.BonusAmount(); !ok {
 		return &ValidationError{Name: "bonus_amount", err: errors.New(`ent: missing required field "PaymentOrder.bonus_amount"`)}
+	}
+	if _, ok := _c.mutation.DiscountCode(); !ok {
+		return &ValidationError{Name: "discount_code", err: errors.New(`ent: missing required field "PaymentOrder.discount_code"`)}
+	}
+	if v, ok := _c.mutation.DiscountCode(); ok {
+		if err := paymentorder.DiscountCodeValidator(v); err != nil {
+			return &ValidationError{Name: "discount_code", err: fmt.Errorf(`ent: validator failed for field "PaymentOrder.discount_code": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DiscountPercent(); !ok {
+		return &ValidationError{Name: "discount_percent", err: errors.New(`ent: missing required field "PaymentOrder.discount_percent"`)}
 	}
 	if _, ok := _c.mutation.RechargeCode(); !ok {
 		return &ValidationError{Name: "recharge_code", err: errors.New(`ent: missing required field "PaymentOrder.recharge_code"`)}
@@ -749,6 +796,14 @@ func (_c *PaymentOrderCreate) createSpec() (*PaymentOrder, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.BonusAmount(); ok {
 		_spec.SetField(paymentorder.FieldBonusAmount, field.TypeFloat64, value)
 		_node.BonusAmount = value
+	}
+	if value, ok := _c.mutation.DiscountCode(); ok {
+		_spec.SetField(paymentorder.FieldDiscountCode, field.TypeString, value)
+		_node.DiscountCode = value
+	}
+	if value, ok := _c.mutation.DiscountPercent(); ok {
+		_spec.SetField(paymentorder.FieldDiscountPercent, field.TypeFloat64, value)
+		_node.DiscountPercent = value
 	}
 	if value, ok := _c.mutation.RechargeCode(); ok {
 		_spec.SetField(paymentorder.FieldRechargeCode, field.TypeString, value)
@@ -1070,6 +1125,36 @@ func (u *PaymentOrderUpsert) UpdateBonusAmount() *PaymentOrderUpsert {
 // AddBonusAmount adds v to the "bonus_amount" field.
 func (u *PaymentOrderUpsert) AddBonusAmount(v float64) *PaymentOrderUpsert {
 	u.Add(paymentorder.FieldBonusAmount, v)
+	return u
+}
+
+// SetDiscountCode sets the "discount_code" field.
+func (u *PaymentOrderUpsert) SetDiscountCode(v string) *PaymentOrderUpsert {
+	u.Set(paymentorder.FieldDiscountCode, v)
+	return u
+}
+
+// UpdateDiscountCode sets the "discount_code" field to the value that was provided on create.
+func (u *PaymentOrderUpsert) UpdateDiscountCode() *PaymentOrderUpsert {
+	u.SetExcluded(paymentorder.FieldDiscountCode)
+	return u
+}
+
+// SetDiscountPercent sets the "discount_percent" field.
+func (u *PaymentOrderUpsert) SetDiscountPercent(v float64) *PaymentOrderUpsert {
+	u.Set(paymentorder.FieldDiscountPercent, v)
+	return u
+}
+
+// UpdateDiscountPercent sets the "discount_percent" field to the value that was provided on create.
+func (u *PaymentOrderUpsert) UpdateDiscountPercent() *PaymentOrderUpsert {
+	u.SetExcluded(paymentorder.FieldDiscountPercent)
+	return u
+}
+
+// AddDiscountPercent adds v to the "discount_percent" field.
+func (u *PaymentOrderUpsert) AddDiscountPercent(v float64) *PaymentOrderUpsert {
+	u.Add(paymentorder.FieldDiscountPercent, v)
 	return u
 }
 
@@ -1772,6 +1857,41 @@ func (u *PaymentOrderUpsertOne) AddBonusAmount(v float64) *PaymentOrderUpsertOne
 func (u *PaymentOrderUpsertOne) UpdateBonusAmount() *PaymentOrderUpsertOne {
 	return u.Update(func(s *PaymentOrderUpsert) {
 		s.UpdateBonusAmount()
+	})
+}
+
+// SetDiscountCode sets the "discount_code" field.
+func (u *PaymentOrderUpsertOne) SetDiscountCode(v string) *PaymentOrderUpsertOne {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.SetDiscountCode(v)
+	})
+}
+
+// UpdateDiscountCode sets the "discount_code" field to the value that was provided on create.
+func (u *PaymentOrderUpsertOne) UpdateDiscountCode() *PaymentOrderUpsertOne {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.UpdateDiscountCode()
+	})
+}
+
+// SetDiscountPercent sets the "discount_percent" field.
+func (u *PaymentOrderUpsertOne) SetDiscountPercent(v float64) *PaymentOrderUpsertOne {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.SetDiscountPercent(v)
+	})
+}
+
+// AddDiscountPercent adds v to the "discount_percent" field.
+func (u *PaymentOrderUpsertOne) AddDiscountPercent(v float64) *PaymentOrderUpsertOne {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.AddDiscountPercent(v)
+	})
+}
+
+// UpdateDiscountPercent sets the "discount_percent" field to the value that was provided on create.
+func (u *PaymentOrderUpsertOne) UpdateDiscountPercent() *PaymentOrderUpsertOne {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.UpdateDiscountPercent()
 	})
 }
 
@@ -2725,6 +2845,41 @@ func (u *PaymentOrderUpsertBulk) AddBonusAmount(v float64) *PaymentOrderUpsertBu
 func (u *PaymentOrderUpsertBulk) UpdateBonusAmount() *PaymentOrderUpsertBulk {
 	return u.Update(func(s *PaymentOrderUpsert) {
 		s.UpdateBonusAmount()
+	})
+}
+
+// SetDiscountCode sets the "discount_code" field.
+func (u *PaymentOrderUpsertBulk) SetDiscountCode(v string) *PaymentOrderUpsertBulk {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.SetDiscountCode(v)
+	})
+}
+
+// UpdateDiscountCode sets the "discount_code" field to the value that was provided on create.
+func (u *PaymentOrderUpsertBulk) UpdateDiscountCode() *PaymentOrderUpsertBulk {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.UpdateDiscountCode()
+	})
+}
+
+// SetDiscountPercent sets the "discount_percent" field.
+func (u *PaymentOrderUpsertBulk) SetDiscountPercent(v float64) *PaymentOrderUpsertBulk {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.SetDiscountPercent(v)
+	})
+}
+
+// AddDiscountPercent adds v to the "discount_percent" field.
+func (u *PaymentOrderUpsertBulk) AddDiscountPercent(v float64) *PaymentOrderUpsertBulk {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.AddDiscountPercent(v)
+	})
+}
+
+// UpdateDiscountPercent sets the "discount_percent" field to the value that was provided on create.
+func (u *PaymentOrderUpsertBulk) UpdateDiscountPercent() *PaymentOrderUpsertBulk {
+	return u.Update(func(s *PaymentOrderUpsert) {
+		s.UpdateDiscountPercent()
 	})
 }
 

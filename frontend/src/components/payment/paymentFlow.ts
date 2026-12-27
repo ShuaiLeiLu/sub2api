@@ -81,6 +81,7 @@ export interface BuildCreateOrderPayloadInput {
   paymentType: string
   orderType: OrderType
   planId?: number
+  discountCode?: string
   origin?: string
   isMobile: boolean
   isWechatBrowser: boolean
@@ -138,6 +139,10 @@ export function buildCreateOrderPayload(input: BuildCreateOrderPayloadInput): Cr
 
   if (input.planId) {
     payload.plan_id = input.planId
+  }
+  const trimmedDiscountCode = (input.discountCode || '').trim()
+  if (input.orderType === 'balance' && trimmedDiscountCode) {
+    payload.discount_code = trimmedDiscountCode
   }
   if (normalizedOrigin) {
     payload.return_url = `${normalizedOrigin}/payment/result`

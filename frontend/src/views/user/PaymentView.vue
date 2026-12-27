@@ -76,15 +76,65 @@
                 @select="selectedMethod = $event"
               />
             </div>
+            <!-- 充值优惠码（兑换码 discount 类型，可与充值赠送叠加） -->
+            <div class="card p-6" data-testid="discount-code-card">
+              <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ t('payment.discountCode.label') }}
+                <span class="ml-1 text-xs font-normal text-gray-400 dark:text-gray-500">({{ t('payment.discountCode.optional') }})</span>
+              </label>
+              <div v-if="appliedDiscountCode" class="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 dark:border-emerald-700/50 dark:bg-emerald-900/20" data-testid="discount-code-applied">
+                <div class="flex min-w-0 items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300">
+                  <Icon name="checkCircle" size="sm" class="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <code class="truncate font-mono font-semibold">{{ appliedDiscountCode }}</code>
+                  <span class="text-xs">{{ t('payment.discountCode.appliedSummary', { percent: formatRechargeBonusNumber(appliedDiscountPercent) }) }}</span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="remove-discount-code-btn"
+                  class="shrink-0 text-xs font-medium text-emerald-700 hover:text-emerald-900 dark:text-emerald-300 dark:hover:text-emerald-100"
+                  @click="clearDiscountCode"
+                >
+                  {{ t('payment.discountCode.remove') }}
+                </button>
+              </div>
+              <div v-else class="flex gap-2">
+                <input
+                  v-model="discountCodeInput"
+                  type="text"
+                  data-testid="discount-code-input"
+                  :placeholder="t('payment.discountCode.placeholder')"
+                  :disabled="discountCodeValidating"
+                  class="input flex-1"
+                  @input="discountCodeError = ''"
+                  @keydown.enter.prevent="applyDiscountCode"
+                />
+                <button
+                  type="button"
+                  data-testid="apply-discount-code-btn"
+                  class="btn btn-secondary shrink-0 px-4"
+                  :disabled="!discountCodeInput.trim() || discountCodeValidating"
+                  @click="applyDiscountCode"
+                >
+                  {{ discountCodeValidating ? t('payment.discountCode.applying') : t('payment.discountCode.apply') }}
+                </button>
+              </div>
+              <p v-if="discountCodeError" class="mt-2 text-xs text-red-600 dark:text-red-400" data-testid="discount-code-error">
+                {{ discountCodeError }}
+              </p>
+            </div>
             <div v-if="validAmount > 0" class="card p-6">
               <div class="space-y-2 text-sm">
                 <div class="flex justify-between">
                   <span class="text-gray-500 dark:text-gray-400">{{ t('payment.paymentAmount') }}</span>
-                  <span :class="discountAmount > 0 ? 'text-gray-400 line-through dark:text-gray-500' : 'text-gray-900 dark:text-white'">{{ formatSelectedPaymentAmount(validAmount) }}</span>
+                  <span :class="discountAmount > 0 || codeDiscountAmount > 0 ? 'text-gray-400 line-through dark:text-gray-500' : 'text-gray-900 dark:text-white'">{{ formatSelectedPaymentAmount(validAmount) }}</span>
                 </div>
                 <div v-if="discountAmount > 0" class="flex justify-between" data-testid="recharge-discount-row">
                   <span class="text-gray-500 dark:text-gray-400">{{ t('payment.rechargeBonus.discountLabelWithPercent', { percent: formatRechargeBonusNumber(bonusQuote.percent) }) }}</span>
                   <span class="font-medium text-red-600 dark:text-red-400">-{{ formatSelectedPaymentAmount(discountAmount) }}</span>
+                </div>
+                <div v-if="codeDiscountAmount > 0" class="flex justify-between" data-testid="recharge-code-discount-row">
+                  <span class="text-gray-500 dark:text-gray-400">{{ t('payment.discountCode.discountLabelWithPercent', { percent: formatRechargeBonusNumber(appliedDiscountPercent) }) }}</span>
+                  <span class="font-medium text-red-600 dark:text-red-400">-{{ formatSelectedPaymentAmount(codeDiscountAmount) }}</span>
                 </div>
                 <div v-if="feeRate > 0" class="flex justify-between">
                   <span class="text-gray-500 dark:text-gray-400">{{ t('payment.fee') }} ({{ feeRate }}%)</span>
@@ -100,7 +150,7 @@
                 </div>
                 <div v-if="showCreditedBalance" class="flex justify-between" :class="{ 'border-t border-gray-200 pt-2 dark:border-dark-600': !showActualPay && !showBonusRow }" data-testid="recharge-credited-row">
                   <span class="text-gray-500 dark:text-gray-400">{{ t('payment.creditedBalance') }}</span>
-                  <span :class="bonusQuote.percent > 0 ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-900 dark:text-white'">${{ creditedAmount.toFixed(2) }}</span>
+                  <span :class="bonusQuote.percent > 0 || appliedDiscountPercent > 0 ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-900 dark:text-white'">${{ creditedAmount.toFixed(2) }}</span>
                 </div>
                 <p v-if="balanceRechargeMultiplier !== 1" class="border-t border-gray-200 pt-2 text-xs text-gray-500 dark:border-dark-600 dark:text-gray-400">
                   {{ t('payment.rechargeRatePreview', { currency: selectedCurrency, usd: formatBalanceRechargeMultiplier(balanceRechargeMultiplier) }) }}
@@ -295,7 +345,7 @@ import { extractApiErrorMessage, extractI18nErrorMessage } from '@/utils/apiErro
 import { isMobileDevice } from '@/utils/device'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel, type PeakRateFields } from '@/utils/peak-rate'
 import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType } from '@/types/payment'
-import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/utils/rechargeBonus'
+import { applyDiscountCodeToQuote, formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/utils/rechargeBonus'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import AmountInput from '@/components/payment/AmountInput.vue'
 import PaymentMethodSelector from '@/components/payment/PaymentMethodSelector.vue'
@@ -355,6 +405,68 @@ const amount = ref<number | null>(null)
 const selectedMethod = ref('')
 const selectedPlan = ref<SubscriptionPlan | null>(null)
 const previewImage = ref('')
+
+// 充值优惠码状态（来自兑换码 discount 类型）
+const discountCodeInput = ref('')
+const appliedDiscountCode = ref('')
+const appliedDiscountPercent = ref(0)
+const discountCodeValidating = ref(false)
+const discountCodeError = ref('')
+
+function getDiscountCodeErrorMessage(errorCode?: string): string {
+  switch (errorCode) {
+    case 'DISCOUNT_CODE_NOT_FOUND':
+      return t('payment.discountCode.notFound')
+    case 'DISCOUNT_CODE_EXPIRED':
+      return t('payment.discountCode.expired')
+    case 'DISCOUNT_CODE_USED':
+      return t('payment.discountCode.used')
+    case 'DISCOUNT_CODE_DISABLED':
+      return t('payment.discountCode.disabled')
+    case 'DISCOUNT_CODE_NOT_DISCOUNT':
+      return t('payment.discountCode.notDiscount')
+    default:
+      return t('payment.discountCode.invalid')
+  }
+}
+
+async function applyDiscountCode() {
+  const code = discountCodeInput.value.trim()
+  if (!code || discountCodeValidating.value) return
+  discountCodeValidating.value = true
+  discountCodeError.value = ''
+  try {
+    const res = await paymentAPI.validateDiscountCode(code)
+    const data = res.data
+    if (data.valid && typeof data.discount_percent === 'number' && data.discount_percent > 0) {
+      appliedDiscountCode.value = data.code || code
+      appliedDiscountPercent.value = data.discount_percent
+      discountCodeInput.value = appliedDiscountCode.value
+    } else {
+      appliedDiscountCode.value = ''
+      appliedDiscountPercent.value = 0
+      discountCodeError.value = getDiscountCodeErrorMessage(data.error_code)
+    }
+  } catch (err: unknown) {
+    appliedDiscountCode.value = ''
+    appliedDiscountPercent.value = 0
+    const apiErr = err as { reason?: string; status?: number }
+    if (apiErr?.reason === 'REDEEM_RATE_LIMITED' || apiErr?.status === 429) {
+      discountCodeError.value = t('payment.discountCode.rateLimited')
+    } else {
+      discountCodeError.value = extractApiErrorMessage(err, t('payment.discountCode.invalid'))
+    }
+  } finally {
+    discountCodeValidating.value = false
+  }
+}
+
+function clearDiscountCode() {
+  discountCodeInput.value = ''
+  appliedDiscountCode.value = ''
+  appliedDiscountPercent.value = 0
+  discountCodeError.value = ''
+}
 
 const paymentPhase = ref<'select' | 'paying'>('select')
 
@@ -515,6 +627,7 @@ function onPaymentDone() {
 
 async function onPaymentSuccess() {
   const completedPayment = { ...paymentState.value }
+  clearDiscountCode()
   removeRecoverySnapshot()
   authStore.refreshUser()
   if (paymentState.value.orderType === 'subscription') {
@@ -529,7 +642,7 @@ function onPaymentSettled() {
 
 // All checkout data from single API call
 const checkout = ref<CheckoutInfoResponse>({
-  methods: {}, global_min: 0, global_max: 0,
+  methods: {}, global_min: 0, global_max: 0, min_amount: 0, max_amount: 0,
   plans: [], balance_disabled: false, balance_recharge_multiplier: 1, subscription_usd_to_cny_rate: 0, recharge_fee_rate: 0, help_text: '', help_image_url: '', stripe_publishable_key: '',
   recharge_bonus_tiers: [], recharge_bonus_mode: 'bonus', recharge_bonus_notice: '',
 })
@@ -587,6 +700,23 @@ const planGridClass = computed(() => {
   return 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
 })
 
+// Global balance recharge limits from payment settings. 0 = no limit.
+const configMinAmount = computed(() => {
+  const min = checkout.value.min_amount
+  return typeof min === 'number' && Number.isFinite(min) && min > 0 ? min : 0
+})
+const configMaxAmount = computed(() => {
+  const max = checkout.value.max_amount
+  return typeof max === 'number' && Number.isFinite(max) && max > 0 ? max : 0
+})
+
+function amountFitsConfig(amt: number): boolean {
+  if (amt <= 0) return true
+  if (configMinAmount.value > 0 && amt < configMinAmount.value) return false
+  if (configMaxAmount.value > 0 && amt > configMaxAmount.value) return false
+  return true
+}
+
 // Check if an amount fits a method's [min, max]. 0 = no limit.
 function amountFitsMethod(amt: number, methodType: string): boolean {
   if (amt <= 0) return true
@@ -597,18 +727,26 @@ function amountFitsMethod(amt: number, methodType: string): boolean {
   return true
 }
 
-// Visible methods decide the amount range shown to users.
+// Intersect visible method limits (union across methods) with global balance recharge settings.
 const globalMinAmount = computed(() => {
   const limits = Object.values(visibleMethods.value)
-  if (limits.length === 0) return 0
-  if (limits.some(limit => limit.single_min <= 0)) return 0
-  return Math.min(...limits.map(limit => limit.single_min))
+  let methodMin = 0
+  if (limits.length > 0 && !limits.some(limit => limit.single_min <= 0)) {
+    methodMin = Math.min(...limits.map(limit => limit.single_min))
+  }
+  const cfgMin = configMinAmount.value
+  if (cfgMin > 0 && (methodMin <= 0 || cfgMin > methodMin)) return cfgMin
+  return methodMin
 })
 const globalMaxAmount = computed(() => {
   const limits = Object.values(visibleMethods.value)
-  if (limits.length === 0) return 0
-  if (limits.some(limit => limit.single_max <= 0)) return 0
-  return Math.max(...limits.map(limit => limit.single_max))
+  let methodMax = 0
+  if (limits.length > 0 && !limits.some(limit => limit.single_max <= 0)) {
+    methodMax = Math.max(...limits.map(limit => limit.single_max))
+  }
+  const cfgMax = configMaxAmount.value
+  if (cfgMax > 0 && (methodMax <= 0 || cfgMax < methodMax)) return cfgMax
+  return methodMax
 })
 
 // Selected method's limits (for validation and error messages)
@@ -661,17 +799,22 @@ function formatSelectedSubscriptionPaymentAmount(value: number): string {
 }
 
 // 充值优惠：阈值按输入金额命中；赠金模式按到账基数（输入 × 倍率）加赠送，折扣模式按百分比减实付。
-// 与后端 quoteRechargeBonus 一致；渠道限额、手续费、实付都按折后基数（payBaseAmount）计算，提交仍发送输入金额。
+// 若用户同时使用了优惠码，则在 bonusQuote.payBase 之上再叠加优惠码折扣，到账金额保持不变。
 const bonusQuote = computed(() => quoteRechargeBonus(rechargeBonusTiers.value, validAmount.value, {
   multiplier: balanceRechargeMultiplier.value,
   mode: rechargeBonusMode.value,
   currencyDigits: currencyFractionDigits(selectedCurrency.value),
 }))
-const payBaseAmount = computed(() => bonusQuote.value.payBase)
-const discountAmount = computed(() => roundPaymentAmount(validAmount.value - payBaseAmount.value, selectedCurrency.value))
-const creditedAmount = computed(() => bonusQuote.value.credited)
+const stackedQuote = computed(() => applyDiscountCodeToQuote(bonusQuote.value, appliedDiscountPercent.value, {
+  multiplier: balanceRechargeMultiplier.value,
+  currencyDigits: currencyFractionDigits(selectedCurrency.value),
+}))
+const payBaseAmount = computed(() => stackedQuote.value.payBase)
+const discountAmount = computed(() => roundPaymentAmount(validAmount.value - bonusQuote.value.payBase, selectedCurrency.value))
+const codeDiscountAmount = computed(() => roundPaymentAmount(bonusQuote.value.payBase - stackedQuote.value.payBase, selectedCurrency.value))
+const creditedAmount = computed(() => stackedQuote.value.credited)
 const showBonusRow = computed(() => bonusQuote.value.mode !== 'discount' && bonusQuote.value.bonus > 0)
-const showCreditedBalance = computed(() => balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0)
+const showCreditedBalance = computed(() => balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0 || appliedDiscountPercent.value > 0)
 
 const methodOptions = computed<PaymentMethodOption[]>(() =>
   enabledMethods.value.map((type) => {
@@ -696,10 +839,16 @@ const totalAmount = computed(() =>
     ? Math.round((payBaseAmount.value + feeAmount.value) * 100) / 100
     : payBaseAmount.value
 )
-const showActualPay = computed(() => feeRate.value > 0 || discountAmount.value > 0)
+const showActualPay = computed(() => feeRate.value > 0 || discountAmount.value > 0 || codeDiscountAmount.value > 0)
 
 const amountError = computed(() => {
   if (validAmount.value <= 0) return ''
+  if (configMinAmount.value > 0 && validAmount.value < configMinAmount.value) {
+    return t('payment.amountTooLow', { min: formatSelectedPaymentAmount(configMinAmount.value) })
+  }
+  if (configMaxAmount.value > 0 && validAmount.value > configMaxAmount.value) {
+    return t('payment.amountTooHigh', { max: formatSelectedPaymentAmount(configMaxAmount.value) })
+  }
   // No method can handle this amount
   if (!enabledMethods.value.some((m) => amountFitsMethod(payBaseAmount.value, m))) {
     return t('payment.amountNoMethod')
@@ -715,6 +864,7 @@ const amountError = computed(() => {
 
 const canSubmit = computed(() =>
   validAmount.value > 0
+    && amountFitsConfig(validAmount.value)
     && amountFitsMethod(payBaseAmount.value, selectedMethod.value)
     && selectedLimit.value?.available !== false
 )
@@ -843,6 +993,7 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
       paymentType: requestType,
       orderType,
       planId,
+      discountCode: orderType === 'balance' ? appliedDiscountCode.value : undefined,
       origin: typeof window !== 'undefined' ? window.location.origin : '',
       isMobile: isMobileDevice(),
       isWechatBrowser: typeof window !== 'undefined' && /MicroMessenger/i.test(window.navigator.userAgent),
@@ -1070,6 +1221,7 @@ async function attemptMobileQrFallback(err: unknown, context: MobileQrFallbackCo
       paymentType: visibleMethod,
       orderType: context.orderType,
       planId: context.planId,
+      discountCode: context.orderType === 'balance' ? appliedDiscountCode.value : undefined,
       origin: typeof window !== 'undefined' ? window.location.origin : '',
       isMobile: false,
       isWechatBrowser: false,

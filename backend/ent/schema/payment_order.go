@@ -54,6 +54,13 @@ func (PaymentOrder) Fields() []ent.Field {
 		field.Float("bonus_amount").
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,2)"}).
 			Default(0),
+		// 充值优惠码（来自 redeem_codes.type = 'discount'）及优惠百分比（如 15 表示 85 折）
+		field.String("discount_code").
+			MaxLen(64).
+			Default(""),
+		field.Float("discount_percent").
+			SchemaType(map[string]string{dialect.Postgres: "decimal(10,2)"}).
+			Default(0),
 		field.String("recharge_code").
 			MaxLen(64),
 
@@ -199,5 +206,7 @@ func (PaymentOrder) Indexes() []ent.Index {
 		index.Fields("paid_at"),
 		index.Fields("payment_type", "paid_at"),
 		index.Fields("order_type"),
+		index.Fields("discount_code").
+			Annotations(entsql.IndexWhere("discount_code <> ''")),
 	}
 }

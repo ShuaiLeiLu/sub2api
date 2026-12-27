@@ -82,6 +82,7 @@ type CreateOrderRequest struct {
 	PaymentSource   string
 	OrderType       string
 	PlanID          int64
+	DiscountCode    string
 	Locale          string
 }
 
@@ -91,6 +92,8 @@ type CreateOrderResponse struct {
 	PayAmount                     float64                         `json:"pay_amount"`
 	FeeRate                       float64                         `json:"fee_rate"`
 	BonusAmount                   float64                         `json:"bonus_amount"`
+	DiscountCode                  string                          `json:"discount_code,omitempty"`
+	DiscountPercent               float64                         `json:"discount_percent,omitempty"`
 	Status                        string                          `json:"status"`
 	ResultType                    payment.CreatePaymentResultType `json:"result_type,omitempty"`
 	PaymentType                   string                          `json:"payment_type"`

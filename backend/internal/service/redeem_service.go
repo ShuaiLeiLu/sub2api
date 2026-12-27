@@ -6,23 +6,41 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
+	"github.com/Wei-Shaw/sub2api/ent/redeemcode"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
+	"github.com/shopspring/decimal"
 )
 
 var (
-	ErrRedeemCodeNotFound  = infraerrors.NotFound("REDEEM_CODE_NOT_FOUND", "redeem code not found")
-	ErrRedeemCodeUsed      = infraerrors.Conflict("REDEEM_CODE_USED", "redeem code already used")
-	ErrRedeemCodeExpired   = infraerrors.Conflict("REDEEM_CODE_EXPIRED", "redeem code expired")
-	ErrInsufficientBalance = infraerrors.BadRequest("INSUFFICIENT_BALANCE", "insufficient balance")
-	ErrRedeemRateLimited   = infraerrors.TooManyRequests("REDEEM_RATE_LIMITED", "too many failed attempts, please try again later")
-	ErrRedeemCodeLocked    = infraerrors.Conflict("REDEEM_CODE_LOCKED", "redeem code is being processed, please try again")
+	ErrRedeemCodeNotFound        = infraerrors.NotFound("REDEEM_CODE_NOT_FOUND", "redeem code not found")
+	ErrRedeemCodeUsed            = infraerrors.Conflict("REDEEM_CODE_USED", "redeem code already used")
+	ErrRedeemCodeExpired         = infraerrors.Conflict("REDEEM_CODE_EXPIRED", "redeem code expired")
+	ErrRedeemCodeDisabled        = infraerrors.BadRequest("REDEEM_CODE_DISABLED", "redeem code is disabled")
+	ErrRedeemCodeNotDiscount     = infraerrors.BadRequest("REDEEM_CODE_NOT_DISCOUNT", "this code is not a discount code")
+	ErrDiscountCodeOnlyForBalance = infraerrors.BadRequest("DISCOUNT_CODE_ONLY_FOR_BALANCE", "discount codes can only be used for balance recharge")
+	ErrInsufficientBalance       = infraerrors.BadRequest("INSUFFICIENT_BALANCE", "insufficient balance")
+	ErrRedeemRateLimited         = infraerrors.TooManyRequests("REDEEM_RATE_LIMITED", "too many failed attempts, please try again later")
+	ErrRedeemCodeLocked          = infraerrors.Conflict("REDEEM_CODE_LOCKED", "redeem code is being processed, please try again")
 )
+
+// ValidateDiscountCodePercent 校验优惠码折扣百分比：必须严格在 (0, 100) 区间且最多 2 位小数。
+func ValidateDiscountCodePercent(v float64) error {
+	if math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 || v >= 100 {
+		return infraerrors.BadRequest("INVALID_DISCOUNT_PERCENT", "discount percent must be greater than 0 and less than 100")
+	}
+	d := decimal.NewFromFloat(v)
+	if !d.Equal(d.Round(2)) {
+		return infraerrors.BadRequest("INVALID_DISCOUNT_PERCENT", "discount percent must have at most 2 decimals")
+	}
+	return nil
+}
 
 const (
 	redeemMaxFailedAttempts = 30
@@ -203,8 +221,12 @@ func (s *RedeemService) GenerateCodes(ctx context.Context, req GenerateCodesRequ
 		return nil, errors.New("count must be greater than 0")
 	}
 
-	// 邀请码类型不需要数值，其他类型需要非零值（支持负数用于退款）
-	if req.Type != RedeemTypeInvitation && req.Value == 0 {
+	// 邀请码类型不需要数值，优惠码类型需要合法折扣比例，其他类型需要非零值（支持负数用于退款）
+	if req.Type == RedeemTypeDiscount {
+		if err := ValidateDiscountCodePercent(req.Value); err != nil {
+			return nil, err
+		}
+	} else if req.Type != RedeemTypeInvitation && req.Value == 0 {
 		return nil, errors.New("value must not be zero")
 	}
 
@@ -260,7 +282,11 @@ func (s *RedeemService) CreateCode(ctx context.Context, code *RedeemCode) error 
 	if code.Type == "" {
 		code.Type = RedeemTypeBalance
 	}
-	if code.Type != RedeemTypeInvitation && code.Value == 0 {
+	if code.Type == RedeemTypeDiscount {
+		if err := ValidateDiscountCodePercent(code.Value); err != nil {
+			return err
+		}
+	} else if code.Type != RedeemTypeInvitation && code.Value == 0 {
 		return errors.New("value must not be zero")
 	}
 	if code.Status == "" {
@@ -387,7 +413,120 @@ func unsupportedRedeemTypeError(codeType string) error {
 	if codeType == RedeemTypeInvitation {
 		return infraerrors.BadRequest("REDEEM_CODE_UNSUPPORTED_TYPE", "invitation codes can only be used during registration")
 	}
+	if codeType == RedeemTypeDiscount {
+		return infraerrors.BadRequest("REDEEM_CODE_UNSUPPORTED_TYPE", "discount codes can only be used during recharge")
+	}
 	return infraerrors.BadRequest("REDEEM_CODE_UNSUPPORTED_TYPE", fmt.Sprintf("unsupported redeem type: %s", codeType))
+}
+
+// ValidateDiscountCode 验证充值优惠码（不消耗）。
+func (s *RedeemService) ValidateDiscountCode(ctx context.Context, userID int64, rawCode string) (*RedeemCode, error) {
+	if err := s.checkRedeemRateLimit(ctx, userID); err != nil {
+		return nil, err
+	}
+	code := strings.TrimSpace(rawCode)
+	if code == "" {
+		return nil, ErrRedeemCodeNotFound
+	}
+	redeemCode, err := s.redeemRepo.GetByCode(ctx, code)
+	if err != nil {
+		if errors.Is(err, ErrRedeemCodeNotFound) {
+			s.incrementRedeemErrorCount(ctx, userID)
+			return nil, ErrRedeemCodeNotFound
+		}
+		return nil, fmt.Errorf("get discount code: %w", err)
+	}
+	if err := validateDiscountRedeemCodeEntity(redeemCode); err != nil {
+		s.incrementRedeemErrorCount(ctx, userID)
+		return nil, err
+	}
+	return redeemCode, nil
+}
+
+// ClaimDiscountCodeInTx 在数据库事务内原子校验并占用充值优惠码。
+func (s *RedeemService) ClaimDiscountCodeInTx(ctx context.Context, userID int64, rawCode string) (*RedeemCode, error) {
+	code := strings.TrimSpace(rawCode)
+	if code == "" {
+		return nil, ErrRedeemCodeNotFound
+	}
+	redeemCode, err := s.redeemRepo.GetByCode(ctx, code)
+	if err != nil {
+		if errors.Is(err, ErrRedeemCodeNotFound) {
+			return nil, ErrRedeemCodeNotFound
+		}
+		return nil, fmt.Errorf("get discount code in tx: %w", err)
+	}
+	if err := validateDiscountRedeemCodeEntity(redeemCode); err != nil {
+		return nil, err
+	}
+	if err := s.redeemRepo.Use(ctx, redeemCode.ID, userID); err != nil {
+		if errors.Is(err, ErrRedeemCodeNotFound) || errors.Is(err, ErrRedeemCodeUsed) {
+			return nil, ErrRedeemCodeUsed
+		}
+		return nil, fmt.Errorf("claim discount code: %w", err)
+	}
+	return redeemCode, nil
+}
+
+// ReleaseDiscountCode 在订单取消、超时或创建支付渠道失败后释放未支付占用的优惠码。
+func (s *RedeemService) ReleaseDiscountCode(ctx context.Context, rawCode string, userID int64) error {
+	code := strings.TrimSpace(rawCode)
+	if code == "" || s.entClient == nil {
+		return nil
+	}
+	_, err := s.entClient.RedeemCode.Update().
+		Where(
+			redeemcode.CodeEQ(code),
+			redeemcode.TypeEQ(RedeemTypeDiscount),
+			redeemcode.StatusEQ(StatusUsed),
+			redeemcode.UsedByEQ(userID),
+		).
+		SetStatus(StatusUnused).
+		ClearUsedBy().
+		ClearUsedAt().
+		Save(ctx)
+	return err
+}
+
+// RemarkDiscountCodeUsed 在取消/超时订单被延迟回调恢复支付时，尽力将优惠码重新标记为已使用。
+func (s *RedeemService) RemarkDiscountCodeUsed(ctx context.Context, rawCode string, userID int64) error {
+	code := strings.TrimSpace(rawCode)
+	if code == "" || s.entClient == nil {
+		return nil
+	}
+	_, err := s.entClient.RedeemCode.Update().
+		Where(
+			redeemcode.CodeEQ(code),
+			redeemcode.TypeEQ(RedeemTypeDiscount),
+			redeemcode.StatusEQ(StatusUnused),
+		).
+		SetStatus(StatusUsed).
+		SetUsedBy(userID).
+		SetUsedAt(time.Now()).
+		Save(ctx)
+	return err
+}
+
+func validateDiscountRedeemCodeEntity(redeemCode *RedeemCode) error {
+	if redeemCode == nil {
+		return ErrRedeemCodeNotFound
+	}
+	if redeemCode.Type != RedeemTypeDiscount {
+		return ErrRedeemCodeNotDiscount
+	}
+	if redeemCode.Status == StatusDisabled {
+		return ErrRedeemCodeDisabled
+	}
+	if redeemCode.IsExpired() {
+		return ErrRedeemCodeExpired
+	}
+	if !redeemCode.CanUse() {
+		return ErrRedeemCodeUsed
+	}
+	if err := ValidateDiscountCodePercent(redeemCode.Value); err != nil {
+		return err
+	}
+	return nil
 }
 
 // Redeem 使用兑换码

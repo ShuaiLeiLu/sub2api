@@ -186,6 +186,43 @@ export function quoteRechargeBonus(
   return quote
 }
 
+// 叠加优惠码折扣：在现有充值报价（可能已含赠金或阶梯折扣）的 payBase 上再打折，到账 credited 不变。
+// 与后端 applyDiscountCodeToQuote 保持一致。
+export function applyDiscountCodeToQuote(
+  quote: RechargeBonusQuote,
+  discountPercent: number,
+  options: { multiplier?: number; currencyDigits?: number } = {},
+): RechargeBonusQuote {
+  if (
+    !Number.isFinite(discountPercent) ||
+    discountPercent <= 0 ||
+    discountPercent >= 100 ||
+    !Number.isFinite(quote.payBase) ||
+    quote.payBase <= 0
+  ) {
+    return quote
+  }
+  const rate =
+    typeof options.multiplier === 'number' && Number.isFinite(options.multiplier) && options.multiplier > 0
+      ? options.multiplier
+      : 1
+  const digits =
+    typeof options.currencyDigits === 'number' && Number.isInteger(options.currencyDigits) && options.currencyDigits >= 0
+      ? options.currencyDigits
+      : 2
+  const payBase = roundRechargeAmount((quote.payBase * (100 - discountPercent)) / 100, digits)
+  if (payBase <= 0) {
+    return quote
+  }
+  const paidCredit = roundRechargeAmount(payBase * rate)
+  const bonus = Math.max(0, roundRechargeAmount(quote.credited - paidCredit))
+  return {
+    ...quote,
+    payBase,
+    bonus,
+  }
+}
+
 // 区间预览：把升序阈值列表展开为 [from, to) 区间；首档阈值 > 0 时补一段「无优惠」。
 export function describeRechargeBonusIntervals(tiers: RechargeBonusTier[]): RechargeBonusInterval[] {
   const sorted = [...tiers].sort((a, b) => a.min_amount - b.min_amount)

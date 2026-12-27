@@ -64,12 +64,34 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 	orderAmount := req.Amount
 	limitAmount := req.Amount
 	bonusAmount := 0.0
+	discountCode := strings.TrimSpace(req.DiscountCode)
+	discountPercent := 0.0
+	if discountCode != "" {
+		if req.OrderType != payment.OrderTypeBalance {
+			return nil, ErrDiscountCodeOnlyForBalance
+		}
+		if s.redeemService == nil {
+			return nil, infraerrors.ServiceUnavailable("REDEEM_SERVICE_UNAVAILABLE", "redeem service unavailable")
+		}
+		rc, err := s.redeemService.ValidateDiscountCode(ctx, req.UserID, discountCode)
+		if err != nil {
+			return nil, err
+		}
+		discountCode = rc.Code
+		discountPercent = rc.Value
+	}
 	if plan != nil {
 		orderAmount = plan.Price
 		limitAmount = plan.Price
 	} else if req.OrderType == payment.OrderTypeBalance {
 		// 阈值按支付金额命中。赠金模式：到账 = 基数 + 赠送；折扣模式：到账 = 基数，实付基数按折扣减少。
 		quote := quoteRechargeBonus(cfg, req.Amount, methodCurrency)
+		if discountPercent > 0 {
+			quote, err = applyDiscountCodeToQuote(quote, discountPercent, cfg.BalanceRechargeMultiplier, methodCurrency)
+			if err != nil {
+				return nil, err
+			}
+		}
 		limitAmount = quote.PayBase
 		bonusAmount = quote.Bonus
 		orderAmount = quote.Credited
@@ -90,6 +112,18 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 		selectedCurrency = paymentProviderConfigCurrency(sel.ProviderKey, sel.Config)
 	}
 	if selectedCurrency != methodCurrency {
+		if req.OrderType == payment.OrderTypeBalance {
+			quote := quoteRechargeBonus(cfg, req.Amount, selectedCurrency)
+			if discountPercent > 0 {
+				quote, err = applyDiscountCodeToQuote(quote, discountPercent, cfg.BalanceRechargeMultiplier, selectedCurrency)
+				if err != nil {
+					return nil, err
+				}
+			}
+			limitAmount = quote.PayBase
+			bonusAmount = quote.Bonus
+			orderAmount = quote.Credited
+		}
 		payAmountStr, payAmount, err = calculateCreateOrderPayAmountForOrderType(limitAmount, feeRate, selectedCurrency, req.OrderType, cfg.SubscriptionUSDToCNYRate)
 		if err != nil {
 			return nil, err
@@ -105,7 +139,7 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 	if oauthResp != nil {
 		return oauthResp, nil
 	}
-	order, err := s.createOrderInTx(ctx, req, user, plan, cfg, orderAmount, limitAmount, feeRate, payAmount, bonusAmount, sel)
+	order, err := s.createOrderInTx(ctx, req, user, plan, cfg, orderAmount, limitAmount, feeRate, payAmount, bonusAmount, discountCode, discountPercent, sel)
 	if err != nil {
 		return nil, err
 	}
@@ -114,6 +148,7 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 		_, _ = s.entClient.PaymentOrder.UpdateOneID(order.ID).
 			SetStatus(OrderStatusFailed).
 			Save(ctx)
+		s.releaseOrderDiscountCode(ctx, order)
 		return nil, err
 	}
 	return resp, nil
@@ -159,7 +194,7 @@ func (s *PaymentService) validateSubOrder(ctx context.Context, req CreateOrderRe
 	return plan, nil
 }
 
-func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderRequest, user *User, plan *dbent.SubscriptionPlan, cfg *PaymentConfig, orderAmount, limitAmount, feeRate, payAmount, bonusAmount float64, sel *payment.InstanceSelection) (*dbent.PaymentOrder, error) {
+func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderRequest, user *User, plan *dbent.SubscriptionPlan, cfg *PaymentConfig, orderAmount, limitAmount, feeRate, payAmount, bonusAmount float64, discountCode string, discountPercent float64, sel *payment.InstanceSelection) (*dbent.PaymentOrder, error) {
 	tx, err := s.entClient.Tx(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("begin transaction: %w", err)
@@ -170,6 +205,21 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 	}
 	if err := s.checkDailyLimit(ctx, tx, req.UserID, limitAmount, cfg.DailyLimit); err != nil {
 		return nil, err
+	}
+	if discountCode != "" {
+		if s.redeemService == nil {
+			return nil, infraerrors.ServiceUnavailable("REDEEM_SERVICE_UNAVAILABLE", "redeem service unavailable")
+		}
+		txCtx := dbent.NewTxContext(ctx, tx)
+		claimed, err := s.redeemService.ClaimDiscountCodeInTx(txCtx, req.UserID, discountCode)
+		if err != nil {
+			return nil, err
+		}
+		if math.Abs(claimed.Value-discountPercent) > 1e-9 {
+			return nil, infraerrors.Conflict("DISCOUNT_CODE_CHANGED", "discount code changed, please retry")
+		}
+		discountCode = claimed.Code
+		discountPercent = claimed.Value
 	}
 	tm := cfg.OrderTimeoutMin
 	if tm <= 0 {
@@ -196,6 +246,8 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 		SetPayAmount(payAmount).
 		SetFeeRate(feeRate).
 		SetBonusAmount(bonusAmount).
+		SetDiscountCode(discountCode).
+		SetDiscountPercent(discountPercent).
 		SetRechargeCode("").
 		SetOutTradeNo(outTradeNo).
 		SetPaymentType(req.PaymentType).
@@ -479,7 +531,7 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 	if err != nil {
 		return nil, fmt.Errorf("update order with payment details: %w", err)
 	}
-	s.writeAuditLog(ctx, order.ID, "ORDER_CREATED", fmt.Sprintf("user:%d", req.UserID), map[string]any{
+	auditDetail := map[string]any{
 		"paymentAmount":  req.Amount,
 		"creditedAmount": order.Amount,
 		"bonusAmount":    order.BonusAmount,
@@ -487,7 +539,12 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		"paymentType":    req.PaymentType,
 		"orderType":      req.OrderType,
 		"paymentSource":  NormalizePaymentSource(req.PaymentSource),
-	})
+	}
+	if order.DiscountCode != "" {
+		auditDetail["discountCode"] = order.DiscountCode
+		auditDetail["discountPercent"] = order.DiscountPercent
+	}
+	s.writeAuditLog(ctx, order.ID, "ORDER_CREATED", fmt.Sprintf("user:%d", req.UserID), auditDetail)
 	resultType := pr.ResultType
 	if resultType == "" {
 		resultType = payment.CreatePaymentResultOrderCreated
@@ -743,12 +800,14 @@ func classifyCreatePaymentError(req CreateOrderRequest, providerKey string, err 
 
 func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest, payAmount float64, sel *payment.InstanceSelection, pr *payment.CreatePaymentResponse, resultType payment.CreatePaymentResultType) *CreateOrderResponse {
 	return &CreateOrderResponse{
-		OrderID:      order.ID,
-		Amount:       order.Amount,
-		PayAmount:    payAmount,
-		FeeRate:      order.FeeRate,
-		BonusAmount:  order.BonusAmount,
-		Status:       OrderStatusPending,
+		OrderID:         order.ID,
+		Amount:          order.Amount,
+		PayAmount:       payAmount,
+		FeeRate:         order.FeeRate,
+		BonusAmount:     order.BonusAmount,
+		DiscountCode:    order.DiscountCode,
+		DiscountPercent: order.DiscountPercent,
+		Status:          OrderStatusPending,
 		ResultType:   resultType,
 		PaymentType:  req.PaymentType,
 		OutTradeNo:   order.OutTradeNo,
@@ -782,6 +841,9 @@ func buildWeChatPaymentOAuthStartURL(req CreateOrderRequest, scope string) (stri
 	}
 	if req.PlanID > 0 {
 		q.Set("plan_id", strconv.FormatInt(req.PlanID, 10))
+	}
+	if discountCode := strings.TrimSpace(req.DiscountCode); discountCode != "" {
+		q.Set("discount_code", discountCode)
 	}
 	if scope = strings.TrimSpace(scope); scope != "" {
 		q.Set("scope", scope)
