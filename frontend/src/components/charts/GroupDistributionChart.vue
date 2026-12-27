@@ -176,16 +176,16 @@ const toggleBreakdown = async (type: string, id: number | string) => {
 }
 
 const chartColors = [
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#ec4899',
-  '#14b8a6',
-  '#f97316',
-  '#6366f1',
-  '#84cc16'
+  '#0A84FF',
+  '#BF5AF2',
+  '#32ADE6',
+  '#FF375F',
+  '#00C7BE',
+  '#5E5CE6',
+  '#30B0C7',
+  '#FF9F0A',
+  '#FFCC00',
+  '#30D158'
 ]
 
 const displayGroupStats = computed(() => {

@@ -102,7 +102,7 @@
               {{ t('admin.settings.registration.emailBlacklist.listLabel', { count: formatCount(draft.length) }) }}
               <span
                 v-if="pendingAdded > 0 || pendingRemoved > 0"
-                class="ml-2 font-normal text-primary-600 dark:text-primary-400"
+                class="ml-2 font-normal text-primary-700 dark:text-primary-400"
                 data-testid="email-blacklist-pending"
               >
                 {{

@@ -5,29 +5,23 @@ import router from './router'
 import i18n, { initI18n } from './i18n'
 import { useAppStore } from '@/stores/app'
 import { updateFavicon } from '@/utils/branding'
-import { isIOSDevice } from '@/utils/device'
+import { isWhiteCanvasRoute } from '@/utils/moduleTheme'
 import './style.css'
 
-function initIOSViewportZoomFix() {
-  // iOS Safari 在输入框字号小于 16px 时聚焦会自动放大页面，且失焦后不会恢复。
-  // 限制 maximum-scale 可阻止该行为；iOS 10+ 用户仍可双指手动缩放，不影响可访问性。
-  // 仅在 iOS 设备上注入，避免影响 Android Chrome 的手动缩放能力。
-  if (!isIOSDevice()) return
-
-  const viewport = document.querySelector('meta[name="viewport"]')
-  if (!viewport) return
-
-  const content = viewport.getAttribute('content') || ''
-  if (/maximum-scale/i.test(content)) return
-  viewport.setAttribute('content', `${content}, maximum-scale=1.0`)
+function initLightTheme() {
+  // DESIGN.md §2.9: 仅做浅色模式，移除历史深色主题状态
+  document.documentElement.classList.remove('dark')
+  try {
+    localStorage.removeItem('theme')
+  } catch {
+    // ignore storage access errors
+  }
 }
 
-function initThemeClass() {
-  const savedTheme = localStorage.getItem('theme')
-  const shouldUseDark =
-    savedTheme === 'dark' ||
-    (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.classList.toggle('dark', shouldUseDark)
+function updateThemeColorMeta(path: string) {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (!meta) return
+  meta.setAttribute('content', isWhiteCanvasRoute(path) ? '#FFFFFF' : '#F2F2F7')
 }
 
 function initVitePreloadErrorRecovery() {
@@ -47,9 +41,8 @@ function initVitePreloadErrorRecovery() {
 }
 
 async function bootstrap() {
-  // Apply theme class globally before app mount to keep all routes consistent.
-  initThemeClass()
-  initIOSViewportZoomFix()
+  // Enforce light-only Apple theme globally before app mount.
+  initLightTheme()
   initVitePreloadErrorRecovery()
 
   const app = createApp(App)
@@ -72,8 +65,13 @@ async function bootstrap() {
   app.use(router)
   app.use(i18n)
 
+  router.afterEach((to) => {
+    updateThemeColorMeta(to.path)
+  })
+
   // 等待路由器完成初始导航后再挂载，避免竞态条件导致的空白渲染
   await router.isReady()
+  updateThemeColorMeta(router.currentRoute.value.path)
   app.mount('#app')
 }
 

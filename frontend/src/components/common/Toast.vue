@@ -1,29 +1,28 @@
 <template>
   <Teleport to="body">
     <div
-      class="pointer-events-none fixed right-4 top-4 z-[9999] space-y-3"
+      class="safe-top pointer-events-none fixed left-4 right-4 top-4 z-[9999] space-y-2.5 sm:left-auto sm:right-4"
       aria-live="polite"
       aria-atomic="true"
     >
       <TransitionGroup
         enter-active-class="transition ease-out duration-300"
-        enter-from-class="opacity-0 translate-x-full"
-        enter-to-class="opacity-100 translate-x-0"
+        enter-from-class="opacity-0 translate-y-[-8px] sm:translate-y-0 sm:translate-x-full"
+        enter-to-class="opacity-100 translate-y-0 sm:translate-x-0"
         leave-active-class="transition ease-in duration-200"
-        leave-from-class="opacity-100 translate-x-0"
-        leave-to-class="opacity-0 translate-x-full"
+        leave-from-class="opacity-100 translate-y-0 sm:translate-x-0"
+        leave-to-class="opacity-0 translate-y-[-8px] sm:translate-y-0 sm:translate-x-full"
       >
         <div
           v-for="toast in toasts"
           :key="toast.id"
           :class="[
-            'pointer-events-auto min-w-[320px] max-w-md overflow-hidden rounded-lg shadow-lg',
-            'bg-white dark:bg-dark-800',
+            'pointer-events-auto w-full overflow-hidden rounded-[14px] border border-black/[0.08] bg-white/90 shadow-overlay backdrop-blur-xl sm:min-w-[320px] sm:max-w-md',
             'border-l-4',
             getBorderColor(toast.type)
           ]"
         >
-          <div class="p-4">
+          <div class="p-3.5 sm:p-4">
             <div class="flex items-start gap-3">
               <!-- Icon -->
               <div class="mt-0.5 flex-shrink-0">
@@ -37,15 +36,13 @@
 
               <!-- Content -->
               <div class="min-w-0 flex-1">
-                <p v-if="toast.title" class="text-sm font-semibold text-gray-900 dark:text-white">
+                <p v-if="toast.title" class="text-sm font-semibold text-[#1D1D1F]">
                   {{ toast.title }}
                 </p>
                 <p
                   :class="[
                     'text-sm leading-relaxed',
-                    toast.title
-                      ? 'mt-1 text-gray-600 dark:text-gray-300'
-                      : 'text-gray-900 dark:text-white'
+                    toast.title ? 'mt-0.5 text-[#6E6E73]' : 'text-[#1D1D1F]'
                   ]"
                 >
                   {{ toast.message }}
@@ -55,7 +52,7 @@
               <!-- Close button -->
               <button
                 @click="removeToast(toast.id)"
-                class="-m-1 flex-shrink-0 rounded p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:text-gray-500 dark:hover:bg-dark-700 dark:hover:text-gray-300"
+                class="-m-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[#8E8E93] transition-colors hover:bg-black/[0.06] hover:text-[#1D1D1F]"
                 aria-label="Close notification"
               >
                 <Icon name="x" size="sm" />
@@ -64,7 +61,7 @@
           </div>
 
           <!-- Progress bar -->
-          <div v-if="toast.duration" class="h-1 bg-gray-100 dark:bg-dark-700">
+          <div v-if="toast.duration" class="h-0.5 bg-black/[0.06]">
             <div
               :class="['h-full toast-progress', getProgressBarColor(toast.type)]"
               :style="{ animationDuration: `${toast.duration}ms` }"
@@ -101,30 +98,30 @@ const getToastIconName = (type: string): 'checkCircle' | 'xCircle' | 'exclamatio
 
 const getIconColor = (type: string): string => {
   const colors: Record<string, string> = {
-    success: 'text-green-500',
-    error: 'text-red-500',
-    warning: 'text-yellow-500',
-    info: 'text-blue-500'
+    success: 'text-[#34C759]',
+    error: 'text-[#FF3B30]',
+    warning: 'text-[#FF9500]',
+    info: 'text-primary-700'
   }
   return colors[type] || colors.info
 }
 
 const getBorderColor = (type: string): string => {
   const colors: Record<string, string> = {
-    success: 'border-green-500',
-    error: 'border-red-500',
-    warning: 'border-yellow-500',
-    info: 'border-blue-500'
+    success: 'border-l-[#34C759]',
+    error: 'border-l-[#FF3B30]',
+    warning: 'border-l-[#FF9500]',
+    info: 'border-l-primary-600'
   }
   return colors[type] || colors.info
 }
 
 const getProgressBarColor = (type: string): string => {
   const colors: Record<string, string> = {
-    success: 'bg-green-500',
-    error: 'bg-red-500',
-    warning: 'bg-yellow-500',
-    info: 'bg-blue-500'
+    success: 'bg-[#34C759]',
+    error: 'bg-[#FF3B30]',
+    warning: 'bg-[#FF9500]',
+    info: 'bg-primary-600'
   }
   return colors[type] || colors.info
 }

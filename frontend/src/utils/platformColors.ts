@@ -114,16 +114,16 @@ const ACCENT: Record<Platform, string> = {
   grok: '#71717a', // zinc-500
   kimi: '#ec4899', // pink-500
   zhipu: '#6366f1', // indigo-500
-  deepseek: '#14b8a6', // teal-500
-  minimax: '#f43f5e', // rose-500
-  opencode_go: '#f59e0b', // amber-500
-  typesafe: '#0ea5e9', // sky-500
-  command_code: '#737373', // neutral-500
-  cline: '#8b5cf6', // violet-500（Cline 品牌紫 #9F58FA）
-  ollama_cloud: '#78716c', // stone-500
-  composite: '#06b6d4', // cyan-500
+  deepseek: '#00c7be', // Apple Mint
+  minimax: '#ff375f', // Apple Pink
+  opencode_go: '#ff9f0a', // Apple Orange
+  typesafe: '#32ade6', // Apple Cyan
+  command_code: '#8e8e93', // Apple Gray
+  cline: '#bf5af2', // Apple Purple
+  ollama_cloud: '#8e8e93', // Apple Gray
+  composite: '#30b0c7', // Apple Teal
 }
-const ACCENT_DEFAULT = '#14b8a6' // primary-500 (teal)
+const ACCENT_DEFAULT = '#0a6cff' // Electric Blue (DESIGN.md §2.4)
 
 // ── Accent bar (gradient) ───────────────────────────────────────────
 const ACCENT_BAR: Record<Platform, string> = {

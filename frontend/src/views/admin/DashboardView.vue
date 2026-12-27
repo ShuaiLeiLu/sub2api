@@ -8,21 +8,21 @@
 
       <template v-else-if="stats">
         <!-- Row 1: Core Stats -->
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <!-- Total API Keys -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-blue-100 p-2 dark:bg-blue-900/30">
-                <Icon name="key" size="md" class="text-blue-600 dark:text-blue-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#FF9F0A]">
+                <Icon name="key" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.apiKeys') }}
                 </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
+                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
                   {{ stats.total_api_keys }}
                 </p>
-                <p class="text-xs text-green-600 dark:text-green-400">
+                <p class="text-xs font-medium text-[#1C7F35] tabular-nums">
                   {{ stats.active_api_keys }} {{ t('common.active') }}
                 </p>
               </div>
@@ -32,21 +32,21 @@
           <!-- Service Accounts -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-purple-100 p-2 dark:bg-purple-900/30">
-                <Icon name="server" size="md" class="text-purple-600 dark:text-purple-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#0A84FF]">
+                <Icon name="server" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.accounts') }}
                 </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
+                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
                   {{ stats.total_accounts }}
                 </p>
-                <p class="text-xs">
-                  <span class="text-green-600 dark:text-green-400"
+                <p class="text-xs tabular-nums">
+                  <span class="font-medium text-[#1C7F35]"
                     >{{ stats.normal_accounts }} {{ t('common.active') }}</span
                   >
-                  <span v-if="stats.error_accounts > 0" class="ml-1 text-red-500"
+                  <span v-if="stats.error_accounts > 0" class="ml-1 font-medium text-[#C4271E]"
                     >{{ stats.error_accounts }} {{ t('common.error') }}</span
                   >
                 </p>
@@ -57,17 +57,17 @@
           <!-- Today Requests -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-green-100 p-2 dark:bg-green-900/30">
-                <Icon name="chart" size="md" class="text-green-600 dark:text-green-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#32ADE6]">
+                <Icon name="chart" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.todayRequests') }}
                 </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
+                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
                   {{ stats.today_requests }}
                 </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[#6E6E73] tabular-nums">
                   {{ t('common.total') }}: {{ formatNumber(stats.total_requests) }}
                 </p>
               </div>
@@ -77,17 +77,17 @@
           <!-- New Users Today -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
-                <Icon name="userPlus" size="md" class="text-emerald-600 dark:text-emerald-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#30D158]">
+                <Icon name="userPlus" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.users') }}
                 </p>
-                <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400">
+                <p class="text-xl font-bold text-[#1C7F35] tabular-nums">
                   +{{ stats.today_new_users }}
                 </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[#6E6E73] tabular-nums">
                   {{ t('common.total') }}: {{ formatNumber(stats.total_users) }}
                 </p>
               </div>
@@ -96,36 +96,30 @@
         </div>
 
         <!-- Row 2: Token Stats -->
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <!-- Today Tokens -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-amber-100 p-2 dark:bg-amber-900/30">
-                <Icon name="cube" size="md" class="text-amber-600 dark:text-amber-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#BF5AF2]">
+                <Icon name="cube" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.todayTokens') }}
                 </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
+                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
                   {{ formatTokens(stats.today_tokens) }}
                 </p>
-                <p class="text-xs">
-                  <span
-                    class="text-green-600 dark:text-green-400"
-                    :title="t('admin.dashboard.actual')"
+                <p class="truncate text-xs tabular-nums">
+                  <span class="font-medium text-[#1C7F35]" :title="t('admin.dashboard.actual')"
                     >${{ formatCost(stats.today_actual_cost) }}</span
                   >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-orange-500 dark:text-orange-400"
-                    :title="t('admin.dashboard.accountCost')"
+                  <span class="text-[#8E8E93]"> / </span>
+                  <span class="font-medium text-[#AD5700]" :title="t('admin.dashboard.accountCost')"
                     >${{ formatCost(stats.today_account_cost) }}</span
                   >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-gray-400 dark:text-gray-500"
-                    :title="t('admin.dashboard.standard')"
+                  <span class="text-[#8E8E93]"> / </span>
+                  <span class="text-[#6E6E73]" :title="t('admin.dashboard.standard')"
                     >${{ formatCost(stats.today_cost) }}</span
                   >
                 </p>
@@ -136,32 +130,26 @@
           <!-- Total Tokens -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-indigo-100 p-2 dark:bg-indigo-900/30">
-                <Icon name="database" size="md" class="text-indigo-600 dark:text-indigo-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#5E5CE6]">
+                <Icon name="database" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.totalTokens') }}
                 </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
+                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
                   {{ formatTokens(stats.total_tokens) }}
                 </p>
-                <p class="text-xs">
-                  <span
-                    class="text-green-600 dark:text-green-400"
-                    :title="t('admin.dashboard.actual')"
+                <p class="truncate text-xs tabular-nums">
+                  <span class="font-medium text-[#1C7F35]" :title="t('admin.dashboard.actual')"
                     >${{ formatCost(stats.total_actual_cost) }}</span
                   >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-orange-500 dark:text-orange-400"
-                    :title="t('admin.dashboard.accountCost')"
+                  <span class="text-[#8E8E93]"> / </span>
+                  <span class="font-medium text-[#AD5700]" :title="t('admin.dashboard.accountCost')"
                     >${{ formatCost(stats.total_account_cost) }}</span
                   >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-gray-400 dark:text-gray-500"
-                    :title="t('admin.dashboard.standard')"
+                  <span class="text-[#8E8E93]"> / </span>
+                  <span class="text-[#6E6E73]" :title="t('admin.dashboard.standard')"
                     >${{ formatCost(stats.total_cost) }}</span
                   >
                 </p>
@@ -172,24 +160,24 @@
           <!-- Performance (RPM/TPM) -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-violet-100 p-2 dark:bg-violet-900/30">
-                <Icon name="bolt" size="md" class="text-violet-600 dark:text-violet-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#00C7BE]">
+                <Icon name="bolt" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div class="flex-1">
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.performance') }}
                 </p>
-                <div class="flex items-baseline gap-2">
-                  <p class="text-xl font-bold text-gray-900 dark:text-white">
+                <div class="flex items-baseline gap-2 tabular-nums">
+                  <p class="text-xl font-bold text-[#1D1D1F]">
                     {{ formatTokens(stats.rpm) }}
                   </p>
-                  <span class="text-xs text-gray-500 dark:text-gray-400">RPM</span>
+                  <span class="text-xs text-[#6E6E73]">RPM</span>
                 </div>
-                <div class="flex items-baseline gap-2">
-                  <p class="text-sm font-semibold text-violet-600 dark:text-violet-400">
+                <div class="flex items-baseline gap-2 tabular-nums">
+                  <p class="text-sm font-semibold text-[#007A75]">
                     {{ formatTokens(stats.tpm) }}
                   </p>
-                  <span class="text-xs text-gray-500 dark:text-gray-400">TPM</span>
+                  <span class="text-xs text-[#6E6E73]">TPM</span>
                 </div>
               </div>
             </div>
@@ -198,17 +186,17 @@
           <!-- Avg Response Time -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-rose-100 p-2 dark:bg-rose-900/30">
-                <Icon name="clock" size="md" class="text-rose-600 dark:text-rose-400" :stroke-width="2" />
+              <div class="module-tile module-tile-lg bg-[#FF375F]">
+                <Icon name="clock" size="md" class="text-white" :stroke-width="2" />
               </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.avgResponse') }}
                 </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
+                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
                   {{ formatDuration(stats.average_duration_ms) }}
                 </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[#6E6E73] tabular-nums">
                   {{ stats.active_users }} {{ t('admin.dashboard.activeUsers') }}
                 </p>
               </div>
@@ -444,15 +432,10 @@ const granularityOptions = computed(() => [
   { value: 'hour', label: t('admin.dashboard.hour') }
 ])
 
-// Dark mode detection
-const isDarkMode = computed(() => {
-  return document.documentElement.classList.contains('dark')
-})
-
-// Chart colors
+// Apple light chart colors
 const chartColors = computed(() => ({
-  text: isDarkMode.value ? '#e5e7eb' : '#374151',
-  grid: isDarkMode.value ? '#374151' : '#e5e7eb'
+  text: '#6E6E73',
+  grid: 'rgba(60, 60, 67, 0.12)'
 }))
 
 // Line chart options (for user trend chart)
@@ -549,18 +532,18 @@ const userTrendChartData = computed(() => {
 
   const sortedDates = Array.from(allDates).sort()
   const colors = [
-    '#3b82f6',
-    '#10b981',
-    '#f59e0b',
-    '#ef4444',
-    '#8b5cf6',
-    '#ec4899',
-    '#14b8a6',
-    '#f97316',
-    '#6366f1',
-    '#84cc16',
-    '#06b6d4',
-    '#a855f7'
+    '#0A84FF',
+    '#BF5AF2',
+    '#32ADE6',
+    '#FF375F',
+    '#00C7BE',
+    '#5E5CE6',
+    '#30B0C7',
+    '#FF9F0A',
+    '#FFCC00',
+    '#30D158',
+    '#8E8E93',
+    '#AF52DE'
   ]
 
   const datasets = Array.from(userGroups.values()).map((group, idx) => ({

@@ -170,7 +170,7 @@ const filteredGroups = computed(() => {
 }
 
 .plaza-description :deep(a) {
-  @apply text-primary-600 underline underline-offset-4 hover:text-primary-700 dark:text-primary-300;
+  @apply text-primary-700 underline underline-offset-4 hover:text-primary-700 dark:text-primary-300;
 }
 
 .plaza-description :deep(ul) {

@@ -38,7 +38,7 @@ const testId = (tier: OpenAIImageSizeTier) => `${props.testIdPrefix ?? 'openai-i
       >
         <input
           type="checkbox"
-          class="rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-dark-500"
+          class="rounded border-gray-300 text-primary-700 focus:ring-primary-500 dark:border-dark-500"
           :data-testid="testId(tier)"
           :checked="model.includes(tier)"
           :disabled="disabled"

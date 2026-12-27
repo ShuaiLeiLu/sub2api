@@ -1,21 +1,21 @@
 <template>
   <div
-    class="flex min-h-screen items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 p-4 dark:from-dark-900 dark:to-dark-800"
+    class="safe-top safe-bottom flex min-h-[100dvh] items-center justify-center bg-[#F2F2F7] p-4"
   >
     <div class="w-full max-w-2xl">
       <!-- Logo & Title -->
       <div class="mb-8 text-center">
         <div
-          class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg"
+          class="module-tile mb-4 inline-flex h-16 w-16 items-center justify-center rounded-[18px] bg-brand-spark shadow-card"
         >
           <Icon name="cog" size="xl" class="text-white" />
         </div>
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ t('setup.title') }}</h1>
-        <p class="mt-2 text-gray-500 dark:text-dark-400">{{ t('setup.description') }}</p>
+        <h1 class="text-3xl font-bold tracking-tight text-[#1D1D1F]">{{ t('setup.title') }}</h1>
+        <p class="mt-2 text-[#6E6E73]">{{ t('setup.description') }}</p>
       </div>
 
       <!-- Progress Steps -->
-      <div class="mb-8">
+      <div class="mb-8 overflow-x-auto pb-1">
         <div class="flex items-center justify-center">
           <template v-for="(step, index) in steps" :key="step.id">
             <div class="flex items-center">
@@ -23,10 +23,10 @@
                 :class="[
                   'flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-all',
                   currentStep > index
-                    ? 'bg-primary-500 text-white'
+                    ? 'bg-primary-600 text-white'
                     : currentStep === index
-                      ? 'bg-primary-500 text-white ring-4 ring-primary-100 dark:ring-primary-900'
-                      : 'bg-gray-200 text-gray-500 dark:bg-dark-700 dark:text-dark-400'
+                      ? 'bg-primary-600 text-white ring-4 ring-primary-100'
+                      : 'bg-black/[0.08] text-[#6E6E73]'
                 ]"
               >
                 <Icon

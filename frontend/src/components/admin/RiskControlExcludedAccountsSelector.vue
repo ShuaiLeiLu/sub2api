@@ -84,7 +84,7 @@
                 :class="
                   selectedIdSet.has(item.id)
                     ? 'text-gray-400 dark:text-gray-500'
-                    : 'text-primary-600 dark:text-primary-300'
+                    : 'text-primary-700 dark:text-primary-300'
                 "
               >
                 {{

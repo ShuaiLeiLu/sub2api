@@ -20,7 +20,7 @@
                   :class="loading || refreshing ? 'bg-gray-400' : 'bg-green-500'"
                 ></span>
               </span>
-              <span v-if="refreshing" class="inline-flex items-center gap-1 text-primary-600 dark:text-primary-300">
+              <span v-if="refreshing" class="inline-flex items-center gap-1 text-primary-700 dark:text-primary-300">
                 <LoadingSpinner size="sm" />
                 {{ t('channelMonitorV2.updating') }}
               </span>

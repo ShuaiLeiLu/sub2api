@@ -2,95 +2,114 @@
 export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   darkMode: 'class',
+  future: {
+    hoverOnlyWhenSupported: true
+  },
   theme: {
     extend: {
       colors: {
-        // 主色调 - Teal/Cyan 青色系
+        // 主操作色 - 电光蓝 Electric Blue (DESIGN.md §2.4)
         primary: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-          950: '#042f2e'
+          50: '#EEF5FF',
+          100: '#DCEAFF',
+          200: '#B8D4FF',
+          300: '#85B5FF',
+          400: '#4D92FF',
+          500: '#2A7DFF',
+          600: '#0A6CFF',
+          700: '#005CE6',
+          800: '#004BBD',
+          900: '#003D99',
+          950: '#00255E'
         },
-        // 辅助色 - 深蓝灰
+        // 中性辅助色 - Apple 浅色体系灰阶
         accent: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#020617'
+          50: '#F5F5F7',
+          100: '#F2F2F7',
+          200: '#E5E5EA',
+          300: '#D1D1D6',
+          400: '#AEAEB2',
+          500: '#8E8E93',
+          600: '#6E6E73',
+          700: '#48484A',
+          800: '#2C2C2E',
+          900: '#1D1D1F',
+          950: '#000000'
         },
-        // 深色模式背景
+        // 兼容历史 dark-* 工具类引用（仅浅色模式，不启用 .dark）
         dark: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#020617'
+          50: '#F5F5F7',
+          100: '#F2F2F7',
+          200: '#E5E5EA',
+          300: '#D1D1D6',
+          400: '#AEAEB2',
+          500: '#8E8E93',
+          600: '#6E6E73',
+          700: '#48484A',
+          800: '#2C2C2E',
+          900: '#1D1D1F',
+          950: '#000000'
+        },
+        // Apple 语义与栏目色
+        apple: {
+          canvas: '#FFFFFF',
+          grouped: '#F2F2F7',
+          band: '#F5F5F7',
+          label: '#1D1D1F',
+          blue: '#0A84FF',
+          orange: '#FF9F0A',
+          cyan: '#32ADE6',
+          green: '#30D158',
+          pink: '#FF375F',
+          purple: '#BF5AF2',
+          mint: '#00C7BE',
+          yellow: '#FFCC00',
+          indigo: '#5E5CE6',
+          teal: '#30B0C7',
+          red: '#FF3B30',
+          gray: '#8E8E93'
         }
       },
       fontFamily: {
         sans: [
-          'system-ui',
           '-apple-system',
           'BlinkMacSystemFont',
-          'Segoe UI',
+          'system-ui',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          '"Segoe UI"',
           'Roboto',
-          'Helvetica Neue',
-          'Arial',
-          'PingFang SC',
-          'Hiragino Sans GB',
-          'Microsoft YaHei',
+          '"Helvetica Neue"',
+          '"Microsoft YaHei"',
+          '"Noto Sans SC"',
+          '"Noto Sans CJK SC"',
           'sans-serif'
         ],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+        mono: ['ui-monospace', '"SF Mono"', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
       },
       boxShadow: {
-        glass: '0 8px 32px rgba(0, 0, 0, 0.08)',
-        'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.06)',
-        glow: '0 0 20px rgba(20, 184, 166, 0.25)',
-        'glow-lg': '0 0 40px rgba(20, 184, 166, 0.35)',
-        card: '0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06)',
-        'card-hover': '0 10px 40px rgba(0, 0, 0, 0.08)',
-        'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+        glass: '0 2px 8px rgba(0, 0, 0, 0.06), 0 18px 48px rgba(0, 0, 0, 0.10)',
+        'glass-sm': '0 1px 4px rgba(0, 0, 0, 0.05), 0 8px 20px rgba(0, 0, 0, 0.06)',
+        card: '0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05)',
+        'card-hover': '0 4px 12px rgba(0, 0, 0, 0.06), 0 14px 32px rgba(0, 0, 0, 0.07)',
+        overlay: '0 2px 8px rgba(0, 0, 0, 0.08), 0 24px 64px rgba(0, 0, 0, 0.18)',
+        'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.7)'
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-primary': 'linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)',
-        'gradient-dark': 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+        'brand-spark':
+          'linear-gradient(110deg, #00C2FF 0%, #2F6BFF 34%, #8A3FFC 66%, #FF4FA3 100%)',
         'gradient-glass':
-          'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
-        'mesh-gradient':
-          'radial-gradient(at 40% 20%, rgba(20, 184, 166, 0.12) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(20, 184, 166, 0.08) 0px, transparent 50%)'
+          'linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.52) 100%)'
       },
       animation: {
-        'fade-in': 'fadeIn 0.3s ease-out',
-        'slide-up': 'slideUp 0.3s ease-out',
-        'slide-down': 'slideDown 0.3s ease-out',
-        'slide-in-right': 'slideInRight 0.3s ease-out',
-        'scale-in': 'scaleIn 0.2s ease-out',
+        'fade-in': 'fadeIn 0.22s cubic-bezier(0.25, 1, 0.5, 1)',
+        'slide-up': 'slideUp 0.34s cubic-bezier(0.32, 0.72, 0, 1)',
+        'slide-down': 'slideDown 0.28s cubic-bezier(0.32, 0.72, 0, 1)',
+        'slide-in-right': 'slideInRight 0.32s cubic-bezier(0.32, 0.72, 0, 1)',
+        'scale-in': 'scaleIn 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        shimmer: 'shimmer 2s linear infinite',
-        glow: 'glow 2s ease-in-out infinite alternate'
+        shimmer: 'shimmer 1.8s linear infinite'
       },
       keyframes: {
         fadeIn: {
@@ -98,7 +117,7 @@ export default {
           '100%': { opacity: '1' }
         },
         slideUp: {
-          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' }
         },
         slideDown: {
@@ -106,20 +125,16 @@ export default {
           '100%': { opacity: '1', transform: 'translateY(0)' }
         },
         slideInRight: {
-          '0%': { opacity: '0', transform: 'translateX(20px)' },
+          '0%': { opacity: '0', transform: 'translateX(18px)' },
           '100%': { opacity: '1', transform: 'translateX(0)' }
         },
         scaleIn: {
-          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '0%': { opacity: '0', transform: 'scale(0.96)' },
           '100%': { opacity: '1', transform: 'scale(1)' }
         },
         shimmer: {
           '0%': { backgroundPosition: '-200% 0' },
           '100%': { backgroundPosition: '200% 0' }
-        },
-        glow: {
-          '0%': { boxShadow: '0 0 20px rgba(20, 184, 166, 0.25)' },
-          '100%': { boxShadow: '0 0 30px rgba(20, 184, 166, 0.4)' }
         }
       },
       backdropBlur: {

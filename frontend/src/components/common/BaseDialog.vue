@@ -12,6 +12,11 @@
       >
         <!-- Modal panel -->
         <div ref="dialogRef" :class="['modal-content', widthClasses]" @click.stop>
+          <!-- Mobile Sheet Grabber -->
+          <div class="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+            <span class="h-1.5 w-9 rounded-full bg-black/15"></span>
+          </div>
+
           <!-- Header -->
           <div class="modal-header">
             <h3 :id="dialogId" class="modal-title">
@@ -20,10 +25,10 @@
             <button
               v-if="showCloseButton"
               @click="emit('close')"
-              class="-mr-2 rounded-xl p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 focus-visible:ring-offset-2 dark:text-dark-500 dark:hover:bg-dark-700 dark:hover:text-dark-300 dark:focus-visible:ring-offset-dark-900"
+              class="-mr-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.06] text-[#6E6E73] transition-colors hover:bg-black/[0.12] hover:text-[#1D1D1F] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/35 focus-visible:ring-offset-2"
               aria-label="Close modal"
             >
-              <Icon name="x" size="md" />
+              <Icon name="x" size="sm" />
             </button>
           </div>
 

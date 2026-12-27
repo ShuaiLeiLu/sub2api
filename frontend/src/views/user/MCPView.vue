@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-5xl space-y-6">
       <section class="card p-5 sm:p-6" aria-labelledby="mcp-connection-title" :aria-busy="connectionLoading">
         <div class="flex items-start gap-3">
-          <div class="rounded-xl bg-primary-50 p-3 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400">
+          <div class="rounded-xl bg-primary-50 p-3 text-primary-700 dark:bg-primary-900/20 dark:text-primary-400">
             <Icon name="mcp" size="lg" />
           </div>
           <div>

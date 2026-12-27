@@ -514,6 +514,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/group-monitor',
+    name: 'AdminGroupMonitor',
+    component: () => import('@/views/admin/GroupMonitorView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Group Monitor',
+      titleKey: 'admin.groupMonitor.title',
+      descriptionKey: 'admin.groupMonitor.description'
+    }
+  },
+  {
     path: '/monitor',
     name: 'ChannelStatus',
     component: () => import('@/views/user/ChannelStatusView.vue'),

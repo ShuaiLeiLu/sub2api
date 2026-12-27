@@ -88,7 +88,7 @@
           >
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <Icon name="key" size="md" class="shrink-0 text-primary-500" />
+                <Icon name="key" size="md" class="shrink-0 text-primary-700" />
                 <p class="truncate font-medium text-gray-900 dark:text-white">
                   {{ credential.name }}
                 </p>

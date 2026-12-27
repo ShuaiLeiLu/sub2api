@@ -54,18 +54,14 @@ const props = defineProps<{
   loading?: boolean
 }>()
 
-const isDarkMode = computed(() => {
-  return document.documentElement.classList.contains('dark')
-})
-
 const chartColors = computed(() => ({
-  text: isDarkMode.value ? '#e5e7eb' : '#374151',
-  grid: isDarkMode.value ? '#374151' : '#e5e7eb',
-  input: '#3b82f6',
-  output: '#10b981',
-  cacheCreation: '#f59e0b',
-  cacheRead: '#06b6d4',
-  cacheHitRate: '#8b5cf6'
+  text: '#6E6E73',
+  grid: 'rgba(60, 60, 67, 0.12)',
+  input: '#0A84FF',
+  output: '#BF5AF2',
+  cacheCreation: '#32ADE6',
+  cacheRead: '#00C7BE',
+  cacheHitRate: '#5E5CE6'
 }))
 
 const chartData = computed(() => {

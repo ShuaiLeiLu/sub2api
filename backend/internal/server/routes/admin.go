@@ -121,6 +121,9 @@ func RegisterAdminRoutes(
 		registerChannelMonitorRoutes(admin, h, settingService)
 		registerChannelMonitorV2Routes(admin, h, settingService)
 
+		// 分组监测（测智、模型广场同步、微信推送）
+		registerGroupMonitorRoutes(admin, h)
+
 		// 风控中心
 		registerContentModerationRoutes(admin, h)
 
@@ -132,6 +135,27 @@ func RegisterAdminRoutes(
 
 		// 操作审计日志
 		registerAuditLogRoutes(admin, h, stepUpAuth)
+	}
+}
+
+func registerGroupMonitorRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+	if h.Admin.GroupMonitor == nil {
+		return
+	}
+	gm := admin.Group("/group-monitor")
+	{
+		gm.GET("/state", h.Admin.GroupMonitor.State)
+		gm.POST("/provision-keys", h.Admin.GroupMonitor.ProvisionKeys)
+		gm.PUT("/groups/:id", h.Admin.GroupMonitor.ConfigureGroup)
+		gm.GET("/groups/:id/models", h.Admin.GroupMonitor.GroupModels)
+		gm.POST("/groups/:id/run", h.Admin.GroupMonitor.RunGroup)
+		gm.POST("/batch/run", h.Admin.GroupMonitor.RunBatch)
+		gm.POST("/plaza/preview", h.Admin.GroupMonitor.PlazaPreview)
+		gm.POST("/plaza/sync", h.Admin.GroupMonitor.PlazaSync)
+		gm.PUT("/plaza/settings", h.Admin.GroupMonitor.SavePlazaSettings)
+		gm.PUT("/wechat", h.Admin.GroupMonitor.SaveWeChat)
+		gm.POST("/wechat/verify", h.Admin.GroupMonitor.VerifyWeChat)
+		gm.POST("/wechat/test", h.Admin.GroupMonitor.TestWeChat)
 	}
 }
 

@@ -27,7 +27,7 @@
               v-for="col in sortableColumns"
               :key="col.key"
               class="cursor-pointer select-none whitespace-nowrap px-4 py-3 text-right text-xs font-medium uppercase tracking-wider transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
-              :class="sortBy === col.key ? 'text-primary-600 dark:text-primary-400' : 'text-gray-500 dark:text-dark-400'"
+              :class="sortBy === col.key ? 'text-primary-700 dark:text-primary-400' : 'text-gray-500 dark:text-dark-400'"
               @click="setSort(col.key)"
             >
               {{ t(col.label) }}

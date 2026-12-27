@@ -556,6 +556,11 @@ export default {
       },
     },
 
+    groupMonitor: {
+      title: 'Group Monitor',
+      description: 'OpenAI group degradation checks, exact Model Plaza channel sync, and WeChat Selkies push summaries',
+    },
+
     // Channel Monitor
     channelMonitor: {
       title: 'Channel Monitor',

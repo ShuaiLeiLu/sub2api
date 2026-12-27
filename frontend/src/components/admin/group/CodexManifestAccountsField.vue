@@ -43,7 +43,7 @@
           {{ accountLabel(id) }}
           <button
             type="button"
-            class="ml-0.5 text-primary-500 hover:text-primary-700 dark:hover:text-primary-200"
+            class="ml-0.5 text-primary-700 hover:text-primary-700 dark:hover:text-primary-200"
             :aria-label="`remove account ${id}`"
             @click="removeAccount(id)"
           >

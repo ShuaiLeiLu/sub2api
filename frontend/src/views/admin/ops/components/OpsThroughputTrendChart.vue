@@ -43,14 +43,13 @@ watch(
   }
 )
 
-const isDarkMode = computed(() => document.documentElement.classList.contains('dark'))
 const colors = computed(() => ({
-  blue: '#3b82f6',
-  blueAlpha: '#3b82f620',
-  green: '#10b981',
-  greenAlpha: '#10b98120',
-  grid: isDarkMode.value ? '#374151' : '#f3f4f6',
-  text: isDarkMode.value ? '#9ca3af' : '#6b7280'
+  blue: '#0A84FF',
+  blueAlpha: 'rgba(10, 132, 255, 0.16)',
+  green: '#32ADE6',
+  greenAlpha: 'rgba(50, 173, 230, 0.16)',
+  grid: 'rgba(60, 60, 67, 0.12)',
+  text: '#6E6E73'
 }))
 
 const totalRequests = computed(() => sumNumbers(props.points.map((p) => p.request_count)))
@@ -104,9 +103,9 @@ const options = computed(() => {
         labels: { color: c.text, usePointStyle: true, boxWidth: 6, font: { size: 10 } }
       },
       tooltip: {
-        backgroundColor: isDarkMode.value ? '#1f2937' : '#ffffff',
-        titleColor: isDarkMode.value ? '#f3f4f6' : '#111827',
-        bodyColor: isDarkMode.value ? '#d1d5db' : '#4b5563',
+        backgroundColor: 'rgba(255, 255, 255, 0.96)',
+        titleColor: '#1D1D1F',
+        bodyColor: '#48484A',
         borderColor: c.grid,
         borderWidth: 1,
         padding: 10,

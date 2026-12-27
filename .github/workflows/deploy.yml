@@ -1,0 +1,135 @@
+name: Build & Deploy Sub2API
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      image_latest: ${{ steps.meta.outputs.image_latest }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute image names
+        id: meta
+        run: |
+          REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          IMAGE_BASE="ghcr.io/${REPO_LOWER}"
+          SHORT_SHA="${GITHUB_SHA::12}"
+          echo "image_base=${IMAGE_BASE}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=${IMAGE_BASE}:${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_latest=${IMAGE_BASE}:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image (linux/amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.image_latest }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: |
+            COMMIT=${{ github.sha }}
+            GOPROXY=https://proxy.golang.org,direct
+            GOSUMDB=sum.golang.org
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Production Server
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout deploy script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            deploy/deploy-windows.ps1
+          sparse-checkout-cone-mode: false
+
+      - name: Install sshpass
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sshpass
+
+      - name: Sync deploy script and deploy sub2api
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          IMAGE_LATEST: ${{ needs.build-and-push.outputs.image_latest }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # 1. Sync latest deploy-windows.ps1 via scp (relative to remote user's home dir)
+          sshpass -e scp -P "${DEPLOY_PORT}" \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            deploy/deploy-windows.ps1 \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:dmit-services/apps/sub2api/deploy.ps1"
+
+          # 2. Execute deployment remotely with automatic backup, health check, and rollback
+          DEPLOY_CMD="$(python3 - <<'PY'
+          import base64, os
+
+          def ps_quote(val: str) -> str:
+              return "'" + val.replace("'", "''") + "'"
+
+          user = os.environ["DEPLOY_USER"]
+          target = f"C:\\Users\\{user}\\dmit-services\\apps\\sub2api\\deploy.ps1"
+          ps = (
+              "$ErrorActionPreference = 'Stop'; "
+              "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+              "try { "
+              f"& '{target}' "
+              f"-Image {ps_quote(os.environ['IMAGE_TAG'])} "
+              f"-LatestTag {ps_quote(os.environ['IMAGE_LATEST'])} "
+              f"-GhcrUser {ps_quote(os.environ['GHCR_USER'])} "
+              f"-GhcrToken {ps_quote(os.environ['GHCR_TOKEN'])}; "
+              "} catch { "
+              "Write-Error $_; exit 1 "
+              "}"
+          )
+          print(base64.b64encode(ps.encode("utf-16le")).decode("ascii"))
+          PY
+          )"
+
+          sshpass -e ssh -p "${DEPLOY_PORT}" -T \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${DEPLOY_CMD}"

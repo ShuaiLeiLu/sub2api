@@ -104,7 +104,7 @@
                   v-if="isSelected(option)"
                   name="check"
                   size="sm"
-                  class="text-primary-500"
+                  class="text-primary-700"
                   :stroke-width="2"
                 />
               </slot>

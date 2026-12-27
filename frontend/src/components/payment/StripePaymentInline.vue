@@ -120,10 +120,9 @@ onMounted(async () => {
     await nextTick()
     if (!stripeMount.value) return
 
-    const isDark = document.documentElement.classList.contains('dark')
     const elements = stripe.elements({
       clientSecret: props.clientSecret,
-      appearance: { theme: isDark ? 'night' : 'stripe', variables: { borderRadius: '8px' } },
+      appearance: { theme: 'stripe', variables: { colorPrimary: '#0A6CFF', borderRadius: '10px' } },
     })
     elementsInstance = elements
     const paymentElement = elements.create('payment', {

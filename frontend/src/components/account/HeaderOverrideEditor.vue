@@ -66,7 +66,7 @@
           <template v-for="(part, partIndex) in rowPreviews[index]" :key="partIndex">
             <span
               v-if="part.variable"
-              class="font-semibold text-primary-600 dark:text-primary-400"
+              class="font-semibold text-primary-700 dark:text-primary-400"
               :title="t(`admin.accounts.headerOverride.variables.${part.variable}.label`)"
             >{{ part.text }}</span>
             <span v-else>{{ part.text }}</span>
@@ -94,7 +94,7 @@
     data-testid="header-override-variables"
   >
     <div class="flex items-center gap-1.5">
-      <svg class="h-4 w-4 text-primary-600 dark:text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="h-4 w-4 text-primary-700 dark:text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
       <span class="text-sm font-medium text-gray-800 dark:text-gray-100">

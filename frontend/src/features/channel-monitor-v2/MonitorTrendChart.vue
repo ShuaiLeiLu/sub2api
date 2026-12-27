@@ -98,10 +98,6 @@ const chartRef = ref<HTMLElement | null>(null)
 const zoom = ref<ZoomState>(resetZoom())
 const zoomed = computed(() => isZoomed(zoom.value))
 
-const isDark = computed(() =>
-  typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-)
-
 const bucketLabel = computed(() => {
   const seconds = props.coverage?.bucket_seconds || 60
   const minutes = seconds / 60
@@ -205,11 +201,11 @@ function smoothTrend(values: Array<number | null>): Array<number | null> {
 }
 
 const chartOptions = computed(() => {
-  const text = isDark.value ? '#9ca3af' : '#6b7280'
-  const grid = isDark.value ? '#374151' : '#f3f4f6'
-  const tooltipBg = isDark.value ? '#1f2937' : '#ffffff'
-  const tooltipTitle = isDark.value ? '#f3f4f6' : '#111827'
-  const tooltipBody = isDark.value ? '#d1d5db' : '#4b5563'
+  const text = '#6E6E73'
+  const grid = 'rgba(60, 60, 67, 0.12)'
+  const tooltipBg = 'rgba(255, 255, 255, 0.96)'
+  const tooltipTitle = '#1D1D1F'
+  const tooltipBody = '#48484A'
   return {
     responsive: true,
     maintainAspectRatio: false,

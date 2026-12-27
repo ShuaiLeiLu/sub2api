@@ -67,6 +67,7 @@ temp/
 
 # Deploy files (not needed in image)
 deploy/install.sh
+deploy/deploy-windows.ps1
 deploy/sub2api.service
 deploy/sub2api-sudoers
 deploy/data/
