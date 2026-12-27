@@ -38,6 +38,7 @@ export const APPLE_CHART_PALETTE = [
 const ROUTE_THEMES: Array<{ prefix: string; theme: ModuleTheme }> = [
   // Admin routes (longest / most specific first)
   { prefix: '/admin/group-monitor', theme: MODULE_COLORS.pink },
+  { prefix: '/admin/games', theme: MODULE_COLORS.orange },
   { prefix: '/admin/channel-monitor', theme: MODULE_COLORS.mint },
   { prefix: '/admin/ops', theme: MODULE_COLORS.mint },
   { prefix: '/admin/dashboard', theme: MODULE_COLORS.indigo },
@@ -70,6 +71,7 @@ const ROUTE_THEMES: Array<{ prefix: string; theme: ModuleTheme }> = [
   { prefix: '/subscriptions', theme: MODULE_COLORS.pink },
   { prefix: '/model-plaza', theme: MODULE_COLORS.purple },
   { prefix: '/iq-tests', theme: MODULE_COLORS.indigo },
+  { prefix: '/games', theme: MODULE_COLORS.orange },
   { prefix: '/channel-status', theme: MODULE_COLORS.mint },
   { prefix: '/available-channels', theme: MODULE_COLORS.mint },
   { prefix: '/affiliate', theme: MODULE_COLORS.yellow },

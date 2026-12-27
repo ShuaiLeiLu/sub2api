@@ -263,6 +263,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/games/:subpage(wzq|go|xiangqi|junqi|ddz|rewards)?',
+    name: 'Games',
+    component: () => import('@/views/user/GamesView.vue'),
+    meta: {
+      requiresAuth: false,
+      requiresAdmin: false,
+      title: 'Games Hub',
+      titleKey: 'games.title',
+      descriptionKey: 'games.description'
+    }
+  },
+  {
     path: '/affiliate',
     name: 'Affiliate',
     component: () => import('@/views/user/AffiliateView.vue'),
@@ -533,6 +545,18 @@ const routes: RouteRecordRaw[] = [
       title: 'Group Monitor',
       titleKey: 'admin.groupMonitor.title',
       descriptionKey: 'admin.groupMonitor.description'
+    }
+  },
+  {
+    path: '/admin/games',
+    name: 'AdminGames',
+    component: () => import('@/views/admin/GamesAdminView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Games Admin',
+      titleKey: 'games.admin.title',
+      descriptionKey: 'games.admin.description'
     }
   },
   {

@@ -1,0 +1,130 @@
+<template>
+  <AppLayout>
+    <div class="games-embed-layout">
+      <div class="card flex-1 min-h-0 overflow-hidden p-0">
+        <iframe
+          ref="frameRef"
+          :src="initialFrameUrl"
+          class="games-embed-frame"
+          allowfullscreen
+        />
+      </div>
+    </div>
+  </AppLayout>
+</template>
+
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AppLayout from '@/components/layout/AppLayout.vue'
+import { useAuthStore } from '@/stores/auth'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const frameRef = ref<HTMLIFrameElement | null>(null)
+
+const PATH_TO_TAB: Record<string, string> = {
+  '/games': 'hub',
+  '/games/wzq': 'gomoku',
+  '/games/go': 'go',
+  '/games/xiangqi': 'xiangqi',
+  '/games/junqi': 'junqi',
+  '/games/ddz': 'ddz',
+  '/games/rewards': 'rewards'
+}
+
+function tabFromPath(path: string): string {
+  const clean = path.replace(/\/+$/, '') || '/games'
+  return PATH_TO_TAB[clean] ?? 'hub'
+}
+
+function buildInitialFrameUrl(): string {
+  const params = new URLSearchParams()
+  params.set('tab', tabFromPath(route.path))
+  const room = typeof route.query.room === 'string' ? route.query.room : ''
+  const view = typeof route.query.view === 'string' ? route.query.view : ''
+  if (room) params.set('room', room)
+  if (view === 'watch') params.set('view', 'watch')
+  return `/games-app/index.html?${params.toString()}`
+}
+
+const initialFrameUrl = buildInitialFrameUrl()
+let syncingFromFrame = false
+
+function handleFrameMessage(event: MessageEvent) {
+  if (event.origin !== window.location.origin) return
+  const msg = event.data
+  if (!msg || typeof msg !== 'object') return
+
+  if (msg.type === 'games:navigate-host' && typeof msg.path === 'string' && msg.path.startsWith('/')) {
+    router.push(msg.path)
+    return
+  }
+
+  if (msg.type === 'games:route' && typeof msg.path === 'string' && msg.path.startsWith('/games')) {
+    const query: Record<string, string> = {}
+    if (msg.room) query.room = String(msg.room)
+    if (msg.watch) query.view = 'watch'
+    const currentRoom = typeof route.query.room === 'string' ? route.query.room : undefined
+    const currentView = typeof route.query.view === 'string' ? route.query.view : undefined
+    if (route.path === msg.path && currentRoom === query.room && currentView === query.view) {
+      return
+    }
+    syncingFromFrame = true
+    router.replace({ path: msg.path, query }).finally(() => {
+      syncingFromFrame = false
+    })
+  }
+}
+
+watch(
+  () => [route.path, route.query.room, route.query.view],
+  () => {
+    if (syncingFromFrame) return
+    frameRef.value?.contentWindow?.postMessage(
+      {
+        type: 'games:navigate',
+        view: tabFromPath(route.path),
+        room: typeof route.query.room === 'string' ? route.query.room : null,
+        watch: route.query.view === 'watch'
+      },
+      window.location.origin
+    )
+  }
+)
+
+watch(
+  () => authStore.token,
+  () => {
+    frameRef.value?.contentWindow?.postMessage(
+      { type: 'games:auth-changed' },
+      window.location.origin
+    )
+  }
+)
+
+onMounted(() => {
+  window.addEventListener('message', handleFrameMessage)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('message', handleFrameMessage)
+})
+</script>
+
+<style scoped>
+.games-embed-layout {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 64px - 3rem);
+  min-height: 620px;
+}
+
+.games-embed-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+</style>

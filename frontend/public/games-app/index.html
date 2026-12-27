@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F1E7">
+  <meta name="description" content="弈间在线娱乐大厅：棋类对战与牌类游戏。邀请好友一起玩，冲击每日排行。">
+  <title>弈间 · 在线娱乐大厅</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.5 3.8 5.5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7Z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></symbol>
+    <symbol id="i-barrage" viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h8"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h6v16h-6M3 12h11m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="5" width="11" height="15" rx="2"/><path d="m14 6.5 4.6 1.2a2 2 0 0 1 1.4 2.4l-2.6 9.7a2 2 0 0 1-2.4 1.4L12 20.5"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v7.5a7 7 0 0 1-7 7h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l1-5L15.5 4.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19l-5 1Z"/></symbol>
+  </svg>
+
+  <div class="champion" id="champion" hidden>
+    <div class="wrap champion-inner" role="status" aria-label="排行榜播报"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <button class="brand" type="button" data-action="game" data-game="hub" aria-label="弈间娱乐大厅">
+        <span class="seal" aria-hidden="true">弈</span>
+        <span class="brand-text"><b>弈间</b><small>在线娱乐大厅</small></span>
+      </button>
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-link" id="nav-hub" type="button" data-action="game" data-game="hub" aria-current="page"><svg class="icon"><use href="#i-door"/></svg><span>大厅</span></button>
+        <button class="nav-link" id="nav-gomoku" type="button" data-action="game" data-game="gomoku"><svg class="icon"><use href="#i-grid"/></svg><span>五子棋</span></button>
+        <button class="nav-link" id="nav-go" type="button" data-action="game" data-game="go"><svg class="icon"><use href="#i-grid"/></svg><span>围棋</span></button>
+        <button class="nav-link" id="nav-xiangqi" type="button" data-action="game" data-game="xiangqi"><svg class="icon"><use href="#i-grid"/></svg><span>象棋</span></button>
+        <button class="nav-link" id="nav-junqi" type="button" data-action="game" data-game="junqi"><svg class="icon"><use href="#i-grid"/></svg><span>军棋</span></button>
+        <button class="nav-link" id="nav-ddz" type="button" data-action="game" data-game="ddz"><svg class="icon"><use href="#i-cards"/></svg><span>斗地主</span></button>
+        <button class="nav-link" type="button" data-action="ranking" aria-haspopup="dialog"><svg class="icon"><use href="#i-trophy"/></svg><span>今日排行</span></button>
+        <button class="nav-link" id="nav-rewards" type="button" data-action="game" data-game="rewards">积分兑换</button>
+        <button class="nav-link" type="button" data-action="rules" aria-haspopup="dialog"><svg class="icon"><use href="#i-book"/></svg><span>游戏规则</span></button>
+      </nav>
+      <div class="topbar-end">
+        <span class="online" id="online"><i></i><span>正在连接</span></span>
+        <button class="profile" type="button" data-action="profile" data-network disabled aria-label="登录">
+          <span class="avatar avatar-sm" id="profile-avatar" aria-hidden="true"><svg class="icon"><use href="#i-user"/></svg></span>
+          <span class="profile-name" id="profile-name">访客</span>
+          <span class="profile-login" id="profile-login">登录</span>
+          <svg class="icon profile-edit" id="profile-edit" hidden aria-hidden="true"><use href="#i-edit"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap elsewhere" id="elsewhere" hidden>
+      <span id="elsewhere-text"></span>
+      <button class="btn btn-gold-flat" type="button" data-action="back-to-room">回到房间<svg class="icon"><use href="#i-next"/></svg></button>
+    </div>
+    <div id="hub" class="wrap hub" hidden>
+      <section class="hero hub-hero" aria-labelledby="hub-title">
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i>棋类 · 牌类 · 好友同乐</span>
+          <h1 id="hub-title">弈间 <em>娱乐大厅</em></h1>
+          <p class="hero-lead">邀请好友一起下棋、打牌。收到好友的房号，在这里输入即可进入。</p>
+          <form id="hub-code-form" class="code-form" novalidate>
+            <label for="hub-join-code">凭房号进入</label>
+            <input id="hub-join-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="输入四位房间号" autocomplete="off" aria-describedby="hub-join-error" required>
+            <button class="btn btn-ink" type="submit" data-network disabled>进入</button>
+          </form>
+          <p id="hub-join-error" class="field-error" role="alert" hidden></p>
+          <dl class="hero-stats">
+            <div><dt>位玩家在线</dt><dd id="hub-stat-online">—</dd></div>
+            <div><dt>局正在进行</dt><dd id="hub-stat-playing">—</dd></div>
+            <div><dt>每日排行重置</dt><dd>00:00</dd></div>
+          </dl>
+        </div>
+        <div class="hero-art hub-art" aria-hidden="true">
+          <div class="hub-board"><div class="wood"><div class="wood-lines"></div><i class="mini-stone b" style="left:43.75%;top:50%"></i><i class="mini-stone w" style="left:50%;top:43.75%"></i><i class="mini-stone b" style="left:56.25%;top:56.25%"></i><i class="mini-stone w" style="left:37.5%;top:56.25%"></i><i class="mini-stone b last" style="left:50%;top:62.5%"></i></div></div>
+          <span class="pcard hub-card" style="--i:0"><b>A</b><i>♠</i></span>
+          <span class="pcard joker big hub-card" style="--i:1"><b>大王</b><i>★</i></span>
+          <span class="pcard red hub-card" style="--i:2"><b>2</b><i>♥</i></span>
+        </div>
+      </section>
+
+      <section class="games" aria-label="选择游戏">
+        <article class="game-card game-gomoku">
+          <div class="game-art" aria-hidden="true"><div class="wood"><div class="wood-lines"></div><i class="mini-stone b" style="left:43.75%;top:50%"></i><i class="mini-stone w" style="left:50%;top:43.75%"></i><i class="mini-stone b" style="left:56.25%;top:56.25%"></i><i class="mini-stone w last" style="left:43.75%;top:37.5%"></i></div></div>
+          <div class="game-main">
+            <div class="game-title"><h2>五子棋</h2><span class="chip live" id="hub-gomoku-chip"><i></i><span>—</span></span></div>
+            <p>先连五子者胜，每手 30 秒。支持让子、悔棋和好友观战。</p>
+            <div class="game-actions">
+              <button class="btn btn-gold" type="button" data-action="game" data-game="gomoku" aria-label="进入大厅（五子棋）">进入大厅<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button class="btn btn-line" type="button" data-action="quick" data-network disabled><svg class="icon"><use href="#i-zap"/></svg>快速开局</button>
+            </div>
+          </div>
+        </article>
+        <article class="game-card game-go">
+          <div class="game-art" aria-hidden="true"><div class="wood go-art-board"><div class="wood-lines"></div></div></div>
+          <div class="game-main">
+            <div class="game-title"><h2>围棋</h2><span class="chip live" id="hub-go-chip"><i></i><span>—</span></span></div>
+            <p>十九路上围地、提子。黑棋先行，双方停一手后共同数子。</p>
+            <div class="game-actions">
+              <button class="btn btn-gold" type="button" data-action="game" data-game="go" aria-label="进入大厅（围棋）">进入大厅<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button class="btn btn-line" type="button" data-action="go-quick" data-network disabled><svg class="icon"><use href="#i-zap"/></svg>快速开局</button>
+            </div>
+          </div>
+        </article>
+        <article class="game-card game-xiangqi">
+          <div class="game-art" data-xiangqi-art aria-hidden="true"></div>
+          <div class="game-main">
+            <div class="game-title"><h2>象棋</h2><span class="chip live" id="hub-xiangqi-chip"><i></i><span>—</span></span></div>
+            <p>红方先行，选子后走棋。支持好友对战和实时观战。</p>
+            <div class="game-actions">
+              <button class="btn btn-gold" type="button" data-action="game" data-game="xiangqi" aria-label="进入大厅（象棋）">进入大厅<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button class="btn btn-line" type="button" data-action="xiangqi-quick" data-network disabled><svg class="icon"><use href="#i-zap"/></svg>快速开局</button>
+            </div>
+          </div>
+        </article>
+        <article class="game-card game-junqi">
+          <div class="game-art" data-junqi-art aria-hidden="true"></div>
+          <div class="game-main">
+            <div class="game-title"><h2>军棋</h2><span class="chip live" id="hub-junqi-chip"><i></i><span>—</span></span></div>
+            <p>双人暗棋。先布阵，再沿铁路和行营走棋，夺取对方军旗。</p>
+            <div class="game-actions">
+              <button class="btn btn-gold" type="button" data-action="game" data-game="junqi" aria-label="进入大厅（军棋）">进入大厅<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button class="btn btn-line" type="button" data-action="junqi-quick" data-network disabled><svg class="icon"><use href="#i-zap"/></svg>快速开局</button>
+            </div>
+          </div>
+        </article>
+        <article class="game-card game-ddz">
+          <div class="game-art game-art-cards" aria-hidden="true">
+            <span class="pcard" style="--i:-1"><b>A</b><i>♠</i></span>
+            <span class="pcard joker" style="--i:0"><b>大王</b><i>★</i></span>
+            <span class="pcard red" style="--i:1"><b>2</b><i>♥</i></span>
+          </div>
+          <div class="game-main">
+            <div class="game-title"><h2>斗地主</h2><span class="chip live" id="hub-ddz-chip"><i></i><span>—</span></span></div>
+            <p>三人一桌，叫地主、抢地主、加倍，炸弹王炸翻倍。人不够时机器人补位。</p>
+            <div class="game-actions">
+              <button class="btn btn-gold" type="button" data-action="game" data-game="ddz" aria-label="进入大厅（斗地主）">进入大厅<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button class="btn btn-line" type="button" data-action="ddz-quick" data-network disabled><svg class="icon"><use href="#i-zap"/></svg>快速开局</button>
+              <button class="text-link game-practice" type="button" data-action="ddz-practice" data-network disabled>人机练习</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="hub-ranks" aria-label="今日排行">
+        <section class="card rank-card" aria-labelledby="hub-rank-title">
+          <div class="rank-card-head">
+            <svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>
+            <h2 id="hub-rank-title">今日总榜</h2>
+            <span>对战游戏合计</span>
+          </div>
+          <ol class="rank-list" id="hub-rank"><li class="rank-empty">正在读取排行榜…</li></ol>
+          <div class="rank-card-foot"><span>登录后对局计入排行</span><button class="text-link" type="button" data-action="ranking">完整榜单<svg class="icon"><use href="#i-next"/></svg></button></div>
+        </section>
+        <section class="card exchange-intro" aria-labelledby="hub-exchange-title">
+          <h2 id="hub-exchange-title">积分兑换</h2>
+          <p>对战游戏共用积分。余额永久保留，可兑换上架奖品。</p>
+          <button class="btn btn-gold" type="button" data-action="game" data-game="rewards">查看奖品 <span aria-hidden="true">›</span></button>
+        </section>
+      </section>
+    </div>
+
+    <div id="lobby" class="wrap lobby" hidden>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i>实时对弈 · 好友邀约 · 观战弹幕</span>
+          <h1 id="hero-title"><span data-board-game="gomoku">黑白之间<br><em>自有乾坤</em></span><span data-board-game="go" hidden>围棋<em>棋室</em></span><span data-board-game="xiangqi" hidden>象棋<em>棋室</em></span><span data-board-game="junqi" hidden>军棋<em>棋室</em></span></h1>
+          <p class="hero-lead" data-board-game="go" hidden>十九路棋盘，黑棋先行。邀请一位棋友入座，从布局到收官，最后一起数子定胜负。</p>
+          <p class="hero-lead" data-board-game="xiangqi" hidden>选一间棋室和好友对弈，红方先行。选中棋子就能看到可走的位置。</p>
+          <p class="hero-lead" data-board-game="junqi" hidden>双人暗棋。和好友各自布阵，利用铁路和行营走棋，夺取对方军旗。</p>
+          <p class="hero-lead" data-board-game="gomoku">进入棋室，双方准备后开局。每手 30 秒，先连五子者胜。邀请好友对弈，也可以入场观战。</p>
+          <div class="hero-actions">
+            <button class="btn btn-gold btn-xl" type="button" data-action="quick" data-network disabled><svg class="icon"><use href="#i-zap"/></svg>快速开局</button>
+            <button class="btn btn-line btn-xl" type="button" data-action="create" data-network disabled><svg class="icon"><use href="#i-plus"/></svg>创建房间</button>
+          </div>
+          <form id="code-form" class="code-form" novalidate>
+            <label for="join-code">凭房号入座</label>
+            <input id="join-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="输入四位房间号" autocomplete="off" aria-describedby="join-error" required>
+            <button class="btn btn-ink" type="submit" data-network disabled>加入</button>
+          </form>
+          <p id="join-error" class="field-error" role="alert" hidden></p>
+          <dl class="hero-stats">
+            <div><dt>位棋手在线</dt><dd id="stat-online">—</dd></div>
+            <div><dt>局正在对弈</dt><dd id="stat-playing">—</dd></div>
+            <div data-board-game="gomoku"><dt>每日排行重置</dt><dd>00:00</dd></div>
+            <div data-board-game="go" hidden><dt>白方加点</dt><dd>7.5</dd></div>
+            <div data-board-game="xiangqi" hidden><dt>每胜积分</dt><dd data-win-points="xiangqi">—</dd></div>
+            <div data-board-game="junqi" hidden><dt>每胜积分</dt><dd data-win-points="junqi">—</dd></div>
+          </dl>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-stage">
+            <div class="hero-frame"><div class="wood hero-board" id="hero-board" data-board-game="gomoku"><div class="wood-lines"></div></div><div class="wood go-art-board" data-board-game="go" hidden><div class="wood-lines"></div></div><div class="xiangqi-hero-art" data-xiangqi-art data-board-game="xiangqi" hidden></div><div class="junqi-hero-art" data-junqi-art data-board-game="junqi" hidden></div></div>
+          </div>
+          <div class="hero-chip" id="hero-chip"><span class="stone stone-b"></span><span><b id="hero-chip-title">棋桌已备好</b><small id="hero-chip-note">邀一位棋友，来一局</small></span></div>
+        </div>
+      </section>
+
+      <div class="lobby-grid">
+        <section class="rooms" aria-labelledby="rooms-title">
+          <div class="section-head">
+            <div>
+              <h2 id="rooms-title">棋室</h2>
+              <span class="section-note" id="room-count">正在载入</span>
+            </div>
+            <div class="rooms-tools">
+              <div class="segmented" role="group" aria-label="筛选房间">
+                <button type="button" data-action="filter" data-filter="all" aria-pressed="true">全部</button>
+                <button type="button" data-action="filter" data-filter="open" aria-pressed="false">可入座</button>
+                <button type="button" data-action="filter" data-filter="watch" aria-pressed="false">可观战</button>
+              </div>
+              <label class="search">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <input id="room-search" type="search" placeholder="搜索棋室或房号" aria-label="搜索棋室或房号" autocomplete="off">
+              </label>
+            </div>
+          </div>
+          <div class="room-list" id="room-list" aria-busy="true"><p class="empty">正在载入棋室…</p></div>
+        </section>
+
+        <aside class="lobby-side" aria-label="排行与玩法">
+          <section class="card rank-card" aria-labelledby="side-rank-title">
+            <div class="rank-card-head">
+              <svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>
+              <h2 id="side-rank-title">今日总榜</h2>
+              <span>对战游戏合计</span>
+            </div>
+            <ol class="rank-list" id="side-rank-list"><li class="rank-empty">正在读取排行榜…</li></ol>
+            <div class="rank-card-foot">
+              <span id="side-rank-own">登录后对局计入排行</span>
+              <button class="text-link" type="button" data-action="ranking">完整榜单<svg class="icon"><use href="#i-next"/></svg></button>
+            </div>
+          </section>
+
+          <section class="card guide" aria-labelledby="guide-title">
+            <h2 id="guide-title">三步开局</h2>
+            <ol>
+              <li><span class="guide-no" aria-hidden="true">壹</span><span><b>入座</b>选一间棋室，或把邀请链接发给好友</span></li>
+              <li><span class="guide-no" aria-hidden="true">贰</span><span><b>准备</b>双方点击「准备」，系统抽签分配阵营</span></li>
+              <li><span class="guide-no" aria-hidden="true">叁</span><span data-board-game="gomoku"><b>落子</b>黑棋先行，每手 30 秒，先连五子者胜</span><span data-board-game="go" hidden><b>对弈</b>轮流落子，双方连续停一手后数子</span><span data-board-game="xiangqi" hidden><b>走棋</b>红方先行，选子后点击可走位置</span><span data-board-game="junqi" hidden><b>布阵</b>确认阵型后红方先行，夺旗获胜</span></li>
+            </ol>
+            <button class="text-link" type="button" data-action="rules">完整游戏规则<svg class="icon"><use href="#i-next"/></svg></button>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+
+    <div id="ddz-lobby" class="wrap lobby ddz-lobby" hidden>
+      <section class="hero" aria-labelledby="ddz-hero-title">
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i>三人成局 · 机器人补位 · 观战弹幕</span>
+          <h1 id="ddz-hero-title">一副好牌<br><em>斗智斗趣</em></h1>
+          <p class="hero-lead">一副五十四张牌，三人一桌。叫地主、抢地主、加倍，炸弹王炸翻倍计分。人不够时请机器人补位，随时开局。</p>
+          <div class="hero-actions">
+            <button class="btn btn-gold btn-xl" type="button" data-action="ddz-quick" data-network disabled><svg class="icon"><use href="#i-zap"/></svg>快速开局</button>
+            <button class="btn btn-ink btn-xl" type="button" data-action="ddz-practice" data-network disabled><svg class="icon"><use href="#i-bot"/></svg>人机练习</button>
+            <button class="btn btn-line btn-xl" type="button" data-action="ddz-create" data-network disabled><svg class="icon"><use href="#i-plus"/></svg>创建牌桌</button>
+          </div>
+          <form id="ddz-code-form" class="code-form" novalidate>
+            <label for="ddz-join-code">凭房号入座</label>
+            <input id="ddz-join-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="输入四位房间号" autocomplete="off" aria-describedby="ddz-join-error" required>
+            <button class="btn btn-ink" type="submit" data-network disabled>加入</button>
+          </form>
+          <p id="ddz-join-error" class="field-error" role="alert" hidden></p>
+          <dl class="hero-stats">
+            <div><dt>位玩家在线</dt><dd id="ddz-stat-online">—</dd></div>
+            <div><dt>桌正在斗地主</dt><dd id="ddz-stat-playing">—</dd></div>
+            <div><dt>积分底分</dt><dd data-win-points="ddz">—</dd></div>
+          </dl>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="fan-stage">
+            <span class="pcard hero-card" style="--i:-2"><b>A</b><i>♠</i></span>
+            <span class="pcard hero-card red" style="--i:-1"><b>K</b><i>♥</i></span>
+            <span class="pcard hero-card joker" style="--i:0"><b>大王</b><i>★</i></span>
+            <span class="pcard hero-card red" style="--i:1"><b>2</b><i>♦</i></span>
+            <span class="pcard hero-card" style="--i:2"><b>Q</b><i>♣</i></span>
+          </div>
+          <div class="hero-chip"><span class="mini-hat" aria-hidden="true">地</span><span><b id="ddz-hero-chip-title">牌桌已备好</b><small id="ddz-hero-chip-note">三缺一？机器人随时补位</small></span></div>
+        </div>
+      </section>
+
+      <div class="lobby-grid">
+        <section class="rooms" aria-labelledby="tables-title">
+          <div class="section-head">
+            <div>
+              <h2 id="tables-title">牌桌</h2>
+              <span class="section-note" id="table-count">正在载入</span>
+            </div>
+            <div class="rooms-tools">
+              <div class="segmented" role="group" aria-label="筛选牌桌">
+                <button type="button" data-action="ddz-filter" data-filter="all" aria-pressed="true">全部</button>
+                <button type="button" data-action="ddz-filter" data-filter="open" aria-pressed="false">可入座</button>
+                <button type="button" data-action="ddz-filter" data-filter="watch" aria-pressed="false">可观战</button>
+              </div>
+              <label class="search">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <input id="table-search" type="search" placeholder="搜索牌桌或房号" aria-label="搜索牌桌或房号" autocomplete="off">
+              </label>
+            </div>
+          </div>
+          <div class="room-list" id="table-list" aria-busy="true"><p class="empty">正在载入牌桌…</p></div>
+        </section>
+
+        <aside class="lobby-side" aria-label="斗地主排行与玩法">
+          <section class="card rank-card" aria-labelledby="ddz-side-rank-title">
+            <div class="rank-card-head">
+              <svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>
+              <h2 id="ddz-side-rank-title">今日总榜</h2>
+              <span>对战游戏合计</span>
+            </div>
+            <ol class="rank-list" id="ddz-side-rank-list"><li class="rank-empty">正在读取排行榜…</li></ol>
+            <div class="rank-card-foot">
+              <span id="ddz-side-rank-own">登录后对局计入排行</span>
+              <button class="text-link" type="button" data-action="ranking">完整榜单<svg class="icon"><use href="#i-next"/></svg></button>
+            </div>
+          </section>
+
+          <section class="card guide" aria-labelledby="ddz-guide-title">
+            <h2 id="ddz-guide-title">三步开局</h2>
+            <ol>
+              <li><span class="guide-no" aria-hidden="true">壹</span><span><b>入座</b>选一张牌桌，人不够就请机器人补位</span></li>
+              <li><span class="guide-no" aria-hidden="true">贰</span><span><b>叫地主</b>叫、抢、加倍，每次都让倍数翻番</span></li>
+              <li><span class="guide-no" aria-hidden="true">叁</span><span><b>出牌</b>地主先出，先出完手牌的一方获胜</span></li>
+            </ol>
+            <button class="text-link" type="button" data-action="rules">完整游戏规则<svg class="icon"><use href="#i-next"/></svg></button>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <section id="room-view" class="room" aria-labelledby="room-title" hidden>
+      <div class="room-bar">
+        <div class="wrap room-bar-inner">
+          <button class="btn btn-quiet" type="button" data-action="lobby"><svg class="icon"><use href="#i-back"/></svg>大厅</button>
+          <div class="room-ident">
+            <h1 id="room-title" tabindex="-1"></h1>
+            <span class="room-code" id="room-code"></span>
+            <span class="room-facts" id="room-facts">自由五子棋 · 15 × 15 · 每手 30 秒</span>
+          </div>
+          <div class="room-bar-end">
+            <span class="watch-badge" id="watch-badge" hidden><svg class="icon"><use href="#i-eye"/></svg>观战中</span>
+            <span class="room-meta" id="spectators"><svg class="icon"><use href="#i-eye"/></svg><span>0 人观战</span></span>
+            <button class="btn btn-quiet" id="watch-invite" type="button" data-action="watch-invite"><svg class="icon"><use href="#i-eye"/></svg>邀请观战</button>
+            <button class="btn btn-gold-flat" id="invite" type="button" data-action="invite"><svg class="icon"><use href="#i-link"/></svg><span>复制邀请</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap room-grid">
+        <section class="seats" aria-label="对阵双方">
+          <article class="seat" id="upper-seat">
+            <div class="seat-head">
+              <span class="avatar avatar-lg seat-avatar"></span>
+              <div class="seat-id"><span class="seat-name"></span><span class="seat-color"></span></div>
+              <span class="seat-state"></span>
+            </div>
+            <div class="seat-clock" hidden>
+              <div class="clock-row"><span class="clock-time" role="timer" aria-label="落子倒计时"></span><span class="clock-note">剩余时间</span></div>
+              <div class="clock-bar"><i></i></div>
+            </div>
+          </article>
+          <div class="versus" aria-hidden="true"><i></i>对 弈<i></i></div>
+          <article class="seat" id="lower-seat">
+            <div class="seat-head">
+              <span class="avatar avatar-lg seat-avatar"></span>
+              <div class="seat-id"><span class="seat-name"></span><span class="seat-color"></span></div>
+              <span class="seat-state"></span>
+            </div>
+            <div class="seat-clock" hidden>
+              <div class="clock-row"><span class="clock-time" role="timer" aria-label="落子倒计时"></span><span class="clock-note">剩余时间</span></div>
+              <div class="clock-bar"><i></i></div>
+            </div>
+            <div class="seat-actions">
+              <div class="handicap" id="handicap" hidden>
+                <div class="handicap-head"><b>我让对方</b><small id="handicap-note">双方准备即确认</small></div>
+                <div class="segmented segmented-sm" role="group" aria-label="我让对方">
+                  <button type="button" data-action="handicap" data-level="0" data-network aria-pressed="true">不让</button>
+                  <button type="button" data-action="handicap" data-level="1" data-network aria-pressed="false">让先</button>
+                  <button type="button" data-action="handicap" data-level="2" data-network aria-pressed="false">二子</button>
+                  <button type="button" data-action="handicap" data-level="3" data-network aria-pressed="false">三子</button>
+                </div>
+              </div>
+              <button class="btn btn-line btn-block" type="button" data-action="xiangqi-resign" hidden>认输</button>
+              <div id="junqi-actions" hidden>
+                <button class="btn btn-line btn-block" type="button" data-action="junqi-shuffle">随机布阵</button>
+                <button class="btn btn-gold btn-block" type="button" data-action="junqi-confirm">确认布阵</button>
+                <button class="btn btn-line btn-block" type="button" data-action="junqi-resign" hidden>认输</button>
+              </div>
+              <div id="go-actions" hidden>
+                <button class="btn btn-gold-flat btn-block" type="button" data-action="go-pass">停一手</button>
+                <button class="btn btn-gold btn-block" type="button" data-action="go-confirm">确认数子</button>
+                <button class="btn btn-line btn-block" type="button" data-action="go-resume">继续对弈</button>
+                <button class="btn btn-line btn-block" type="button" data-action="go-resign">认输</button>
+              </div>
+              <button class="btn btn-line btn-block" id="undo" type="button" data-action="undo" hidden><svg class="icon"><use href="#i-undo"/></svg><span>悔棋</span><small class="undo-left" id="undo-left"></small></button>
+              <button class="btn btn-gold btn-block" id="ready" type="button" data-action="ready" data-network><svg class="icon"><use href="#i-check"/></svg><span>准备</span></button>
+              <button class="btn btn-line btn-block" id="take-seat" type="button" data-action="take-seat" data-network hidden><svg class="icon"><use href="#i-door"/></svg>加入对弈</button>
+            </div>
+          </article>
+          <dl class="room-stats">
+            <div><dt>手数</dt><dd id="stat-moves">—</dd></div>
+            <div><dt>在场观众</dt><dd id="stat-spectators">0</dd></div>
+          </dl>
+        </section>
+
+        <section class="table" aria-label="棋盘">
+          <div class="table-bar">
+            <span class="chip" id="board-state"><i></i><span>等待开局</span></span>
+            <span class="table-note" id="move-count">已落 0 子</span>
+            <button class="pill-toggle" id="room-history" type="button" data-action="history" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>对局记录</button>
+            <button class="pill-toggle" id="barrage-toggle" type="button" data-action="barrage" aria-pressed="true"><svg class="icon"><use href="#i-barrage"/></svg>弹幕</button>
+            <button class="pill-toggle chat-jump" id="chat-jump" type="button" data-action="chat"><svg class="icon"><use href="#i-message"/></svg><span>对话</span></button>
+          </div>
+          <div class="board-frame">
+            <div class="wood board-wood">
+              <div class="wood-lines"></div>
+              <div class="coords coords-top" id="coords-top" aria-hidden="true"></div>
+              <div class="coords coords-left" id="coords-left" aria-hidden="true"></div>
+              <div class="board" id="board" role="group" aria-label="五子棋棋盘，使用方向键移动，按回车落子"></div>
+              <div class="barrage" id="barrage" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="match-status" id="match-status" role="status"></div>
+        </section>
+
+        <aside class="card chat" id="chat" aria-labelledby="chat-title">
+          <div class="chat-head">
+            <svg class="icon" aria-hidden="true"><use href="#i-message"/></svg>
+            <h2 id="chat-title">棋室对话</h2>
+            <span id="chat-count">保留最近 40 条</span>
+          </div>
+          <p class="chat-empty" id="chat-empty">棋手和观众都可以在这里发消息，新消息会以弹幕飘过棋盘。</p>
+          <div class="chat-log" id="chat-log" role="log" aria-labelledby="chat-title" tabindex="0" hidden></div>
+          <form class="chat-form" id="chat-form">
+            <input id="chat-input" type="text" maxlength="160" placeholder="给同房棋友发消息" aria-label="输入棋室消息" autocomplete="off" required>
+            <button class="btn btn-gold-flat" type="submit" data-network>发送</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section id="ddz-view" class="room ddz" aria-labelledby="ddz-title" hidden>
+      <div class="room-bar">
+        <div class="wrap room-bar-inner">
+          <button class="btn btn-quiet" type="button" data-action="ddz-lobby"><svg class="icon"><use href="#i-back"/></svg>大厅</button>
+          <div class="room-ident">
+            <h1 id="ddz-title" tabindex="-1"></h1>
+            <span class="room-code" id="ddz-code"></span>
+            <span class="room-facts" id="ddz-facts">三人斗地主 · 叫抢加倍 · 每手 25 秒</span>
+          </div>
+          <div class="room-bar-end">
+            <span class="watch-badge" id="ddz-watch-badge" hidden><svg class="icon"><use href="#i-eye"/></svg>观战中</span>
+            <span class="room-meta" id="ddz-spectators"><svg class="icon"><use href="#i-eye"/></svg><span>0 人观战</span></span>
+            <button class="btn btn-quiet" id="ddz-watch-invite" type="button" data-action="watch-invite"><svg class="icon"><use href="#i-eye"/></svg>邀请观战</button>
+            <button class="btn btn-gold-flat" id="ddz-invite" type="button" data-action="invite"><svg class="icon"><use href="#i-link"/></svg><span>复制邀请</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap ddz-grid">
+        <section class="felt-wrap" aria-label="牌桌">
+          <div class="table-bar">
+            <span class="chip" id="ddz-state"><i></i><span>等待开局</span></span>
+            <span class="multiplier" id="ddz-multiplier" title="当前公共倍数">倍数 <b>×1</b></span>
+            <span class="table-note" id="ddz-note"></span>
+            <button class="pill-toggle" id="ddz-sound-toggle" type="button" data-action="ddz-sound" aria-pressed="true"><svg class="icon"><use href="#i-sound"/></svg>音效</button>
+            <button class="pill-toggle" id="ddz-voice-toggle" type="button" data-action="ddz-voice" aria-pressed="true"><svg class="icon"><use href="#i-voice"/></svg>语音</button>
+            <button class="pill-toggle" id="ddz-counter-toggle" type="button" data-action="ddz-counter" aria-pressed="true"><svg class="icon"><use href="#i-cards"/></svg>记牌器</button>
+            <button class="pill-toggle" id="ddz-history" type="button" data-action="history" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>对局记录</button>
+            <button class="pill-toggle" id="ddz-barrage-toggle" type="button" data-action="ddz-barrage" aria-pressed="true"><svg class="icon"><use href="#i-barrage"/></svg>弹幕</button>
+            <button class="pill-toggle chat-jump" type="button" data-action="ddz-chat"><svg class="icon"><use href="#i-message"/></svg><span id="ddz-chat-jump">对话</span></button>
+          </div>
+          <div class="felt" id="felt">
+            <div class="counter" id="ddz-counter" hidden></div>
+            <div class="opponent opponent-left" id="ddz-left"></div>
+            <div class="felt-center">
+              <div class="bottom-cards" id="ddz-bottom" aria-label="底牌"></div>
+              <div class="table-message" id="ddz-message" role="status"></div>
+            </div>
+            <div class="opponent opponent-right" id="ddz-right"></div>
+            <div class="play-zone play-left" id="ddz-play-left" aria-live="polite"></div>
+            <div class="play-zone play-right" id="ddz-play-right" aria-live="polite"></div>
+            <div class="play-zone play-self" id="ddz-play-self"></div>
+            <div class="self-bar" id="ddz-self"></div>
+            <div class="action-bar" id="ddz-actions" role="group" aria-label="出牌操作"></div>
+            <div class="hand" id="ddz-hand" role="group" aria-label="我的手牌"></div>
+            <div class="barrage" id="ddz-barrage" aria-hidden="true"></div>
+            <div class="fx-banner" id="ddz-banner" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <aside class="card chat" id="ddz-chat" aria-labelledby="ddz-chat-title">
+          <div class="chat-head">
+            <svg class="icon" aria-hidden="true"><use href="#i-message"/></svg>
+            <h2 id="ddz-chat-title">牌桌对话</h2>
+            <span>保留最近 40 条</span>
+          </div>
+          <p class="chat-empty" id="ddz-chat-empty">玩家和观众都可以在这里发消息，新消息会以弹幕飘过牌桌。</p>
+          <div class="chat-log" id="ddz-chat-log" role="log" aria-labelledby="ddz-chat-title" tabindex="0" hidden></div>
+          <div class="quick-talk" id="ddz-quick-talk" hidden>
+            <div class="emotes" id="ddz-emotes"></div>
+            <div class="phrases" id="ddz-phrases"></div>
+          </div>
+          <form class="chat-form" id="ddz-chat-form">
+            <button class="icon-btn" id="ddz-quick-toggle" type="button" data-action="ddz-quick-talk" aria-expanded="false" aria-controls="ddz-quick-talk" title="常用语与表情"><svg class="icon"><use href="#i-smile"/></svg></button>
+            <input id="ddz-chat-input" type="text" maxlength="160" placeholder="和牌友聊两句" aria-label="输入牌桌消息" autocomplete="off" required>
+            <button class="btn btn-gold-flat" type="submit" data-network>发送</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section class="wrap reward-page" id="reward-page" hidden aria-labelledby="reward-title">
+      <div class="reward-heading">
+        <div><h1 id="reward-title">积分兑换</h1><p id="reward-subtitle">对战游戏共用积分，余额永久保留。</p></div>
+        <div id="reward-balance" class="wallet" hidden>可用积分 <strong></strong></div>
+      </div>
+      <div class="reward-toolbar">
+        <a class="text-link" id="point-rules-link" href="#point-rules" hidden>胜局积分设置</a>
+        <button type="button" class="text-link" id="reward-refresh">刷新</button>
+        <button type="button" class="text-link" id="reward-manage" data-action="game" data-game="admin" hidden>管理后台</button>
+      </div>
+      <p class="reward-notice" id="reward-message" role="status"></p>
+      <button class="btn btn-gold" type="button" id="reward-login" data-action="sign-in" hidden>登录智算账号</button>
+      <section class="card reward-section" id="point-users" hidden aria-labelledby="point-users-title">
+        <header><h2 id="point-users-title">玩家积分</h2></header>
+        <form id="point-search-form" class="point-search">
+          <div class="field"><label for="point-search">用户 ID 或昵称</label><input id="point-search" type="search" maxlength="64" autocomplete="off"></div>
+          <button class="btn btn-line" type="submit">查询</button>
+        </form>
+        <p id="point-users-status" class="reward-notice" role="status"></p>
+        <ul id="point-user-list" class="reward-list"></ul>
+        <button class="text-link" type="button" id="point-users-more" hidden>查看更多玩家</button>
+      </section>
+      <section class="card reward-section" id="point-rules" hidden tabindex="-1" aria-labelledby="point-rules-title">
+        <header><h2 id="point-rules-title">胜局积分设置</h2></header>
+        <p id="point-rule-help">按对局结束时的配置发放积分。设为 0 可暂停该游戏的积分奖励。斗地主的积分按底分乘以牌局分计算。</p>
+        <p id="point-rules-status" class="reward-notice" role="status"></p>
+        <div id="point-rule-list" class="point-rule-list"></div>
+      </section>
+      <section class="card reward-section" id="score-review-section" hidden aria-labelledby="score-review-title">
+        <header><h2 id="score-review-title">积分复核</h2></header>
+        <p class="reward-notice" id="score-review-message" role="status"></p>
+        <ul id="score-review-list" class="reward-list"></ul>
+      </section>
+      <section class="card reward-section" id="prize-section" hidden aria-labelledby="prizes-title">
+        <header><h2 id="prizes-title">可兑换奖品</h2><button class="btn btn-gold" id="prize-new" type="button" hidden>新增奖品</button></header>
+        <ul id="prize-list" class="reward-list"></ul>
+      </section>
+      <section class="card reward-section" id="order-section" hidden aria-labelledby="orders-title">
+        <header><h2 id="orders-title">我的兑换记录</h2></header>
+        <ul id="order-list" class="reward-list"></ul>
+        <button class="text-link" id="order-more" type="button" hidden>查看更多记录</button>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <button class="text-link" id="footer-admin-link" type="button" data-action="open-admin" hidden>管理后台</button>
+      <span class="footer-brand">弈间 · 在线娱乐大厅</span>
+      <button class="text-link" type="button" data-action="rules">游戏规则</button>
+      <button class="text-link" type="button" data-action="ranking">今日排行</button>
+    </div>
+  </footer>
+
+  <dialog id="dialog" class="modal" aria-labelledby="dialog-title">
+    <div class="modal-body">
+      <div class="modal-head">
+        <h2 id="dialog-title"></h2>
+        <button class="icon-btn" type="button" data-action="close" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="modal-copy" id="dialog-copy"></div>
+      <div class="account" id="account" hidden>
+        <span id="account-name" hidden></span>
+        <button class="text-link" id="account-login" type="button" data-action="sign-in">前往登录</button>
+      </div>
+      <form id="dialog-form" class="modal-form">
+        <div class="field" id="dialog-field"><label for="dialog-input"></label><input id="dialog-input" name="value" type="text" autocomplete="off"></div>
+        <p id="dialog-error" class="field-error" role="alert" hidden></p>
+        <div class="modal-actions"><button class="btn btn-line" type="button" data-action="close">取消</button><button class="btn btn-gold" id="dialog-submit" type="submit"></button></div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="history-dialog" class="modal history-dialog" aria-labelledby="history-title">
+    <header class="history-head">
+      <span class="history-mark" aria-hidden="true"><svg class="icon"><use href="#i-book"/></svg></span>
+      <div><h2 id="history-title" tabindex="-1" autofocus>对局记录</h2><p id="history-context"></p></div>
+      <button class="icon-btn" type="button" id="history-close" aria-label="关闭对局记录"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="history-body">
+      <div class="history-tools">
+        <h3 id="history-list-title">房间对局</h3>
+        <button id="history-back" class="text-link" type="button" hidden><svg class="icon"><use href="#i-back"/></svg>返回列表</button>
+        <button id="history-toggle" class="history-tool" type="button" aria-controls="history-filter" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg>筛选</button>
+        <button id="history-refresh" class="history-tool" type="button"><svg class="icon"><use href="#i-undo"/></svg>刷新</button>
+      </div>
+      <form id="history-filter" class="history-filter" hidden>
+        <label>游戏<select name="game"><option value="">全部游戏</option><option value="gomoku">五子棋</option><option value="go">围棋</option><option value="xiangqi">象棋</option><option value="junqi">军棋</option><option value="ddz">斗地主</option></select></label>
+        <label>房号<input name="room" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="全部房间"></label>
+        <label>日期（北京时间）<input type="date" name="day"></label>
+        <button class="btn btn-ink" type="submit">查询</button>
+      </form>
+      <div class="history-state" id="history-state" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+        <div role="status"><strong id="history-status"></strong><p id="history-hint"></p></div>
+      </div>
+      <div id="history-content"></div>
+      <div class="history-pages">
+        <button id="history-prev" class="history-tool" type="button" hidden>上一页</button>
+        <button id="history-next" class="history-tool" type="button" hidden>下一页</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="point-adjust-dialog" class="modal" aria-labelledby="point-adjust-title">
+    <div class="modal-body">
+      <div class="modal-head"><h2 id="point-adjust-title">调整积分</h2><button id="point-adjust-close" class="icon-btn" type="button" aria-label="关闭">×</button></div>
+      <p id="point-adjust-player"></p>
+      <form id="point-adjust-form">
+        <div class="reward-fields">
+          <div class="field"><label for="point-operation">调整方式</label><select id="point-operation"><option value="add">增加积分</option><option value="subtract">扣除积分</option></select></div>
+          <div class="field"><label for="point-amount">调整积分</label><input id="point-amount" type="number" min="1" max="2147483647" step="1" required></div>
+        </div>
+        <div class="field"><label for="point-reason">调整原因</label><input id="point-reason" maxlength="200" required autocomplete="off"></div>
+        <p id="point-adjust-error" class="field-error" role="alert" hidden></p>
+        <div class="modal-actions"><button class="btn btn-gold" type="submit">确认调整</button></div>
+      </form>
+      <section class="point-log" aria-labelledby="point-log-title">
+        <h3 id="point-log-title">最近的人工调整</h3>
+        <p class="reward-notice" id="point-log-status" role="status"></p>
+        <ul id="point-log-list" class="reward-list"></ul>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="prize-editor" class="modal" aria-labelledby="editor-title">
+    <form id="prize-form" class="modal-body">
+      <div class="modal-head"><h2 id="editor-title">新增奖品</h2><button class="icon-btn" type="button" data-dismiss aria-label="关闭">×</button></div>
+      <div class="field"><label for="prize-category">奖品类型</label><input id="prize-category" list="prize-types" maxlength="40" placeholder="例如：兑换券、棋谱手册" required><datalist id="prize-types"><option value="兑换券"></option></datalist></div>
+      <div class="reward-fields">
+        <div class="field"><label for="prize-cost">每件所需积分</label><input id="prize-cost" type="number" min="1" max="2147483647" step="1" required></div>
+        <div class="field" id="prize-stock-field"><label for="prize-stock">剩余库存（件）</label><input id="prize-stock" type="number" min="0" max="2147483647" step="1" placeholder="不限"></div>
+      </div>
+      <div class="field" id="prize-code-field" hidden>
+        <label for="prize-codes">录入兑换码</label>
+        <textarea id="prize-codes" rows="4" maxlength="26000" autocomplete="off" spellcheck="false" aria-describedby="prize-code-help" placeholder="粘贴未使用的兑换码，每行一个"></textarea>
+        <small id="prize-code-help">库存按剩余兑换码计算，每次最多录入 200 个。<a href="https://zhisuanapi.cn/admin/redeem" target="_blank" rel="noopener noreferrer">去智算后台生成兑换码</a></small>
+      </div>
+      <div class="field"><label for="prize-name">奖品名称（选填）</label><input id="prize-name" maxlength="80" placeholder="默认使用奖品类型"></div>
+      <div class="field"><label for="prize-desc">奖品说明（选填）</label><textarea id="prize-desc" rows="3" maxlength="500"></textarea></div>
+      <label><input id="prize-active" type="checkbox"> 上架供用户兑换</label>
+      <p class="field-error" id="prize-error" role="alert" hidden></p>
+      <div class="modal-actions"><button class="btn btn-line" type="button" data-dismiss>取消</button><button class="btn btn-gold" type="submit">保存奖品</button></div>
+    </form>
+  </dialog>
+  <dialog id="redeem-dialog" class="modal" aria-labelledby="redeem-title">
+    <form id="redeem-form" class="modal-body">
+      <h2 id="redeem-title">确认兑换</h2><p id="redeem-copy"></p>
+      <p class="field-error" id="redeem-error" role="alert" hidden></p>
+      <div class="modal-actions"><button class="btn btn-line" type="button" data-dismiss>取消</button><button class="btn btn-gold" type="submit">确认兑换</button></div>
+    </form>
+  </dialog>
+  <dialog id="ranking-dialog" class="modal modal-rank" aria-labelledby="ranking-title">
+    <div class="modal-body">
+      <div class="rank-hero">
+        <div class="modal-head">
+          <h2 id="ranking-title" tabindex="-1">今日总榜</h2>
+          <span class="rank-reset" id="rank-reset">对战游戏合计 · 北京时间 00:00 更新日榜</span>
+          <button class="icon-btn" type="button" data-action="close-ranking" aria-label="关闭排行榜"><svg class="icon"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="podium" id="podium" hidden></div>
+      </div>
+      <p id="ranking-status" class="rank-status" role="status">正在读取排行榜…</p>
+      <button class="btn btn-line rank-retry" id="ranking-retry" type="button" hidden>重试</button>
+      <div class="rank-table" id="ranking-table" hidden>
+        <table aria-label="今日对局积分">
+          <thead><tr id="ranking-head"><th scope="col">排名</th><th scope="col">玩家</th><th scope="col">胜</th><th scope="col">负</th><th scope="col">积分</th></tr></thead>
+          <tbody id="ranking-rows"></tbody>
+        </table>
+      </div>
+      <p class="rank-own" id="ranking-own" hidden></p>
+    </div>
+  </dialog>
+
+  <dialog id="result-dialog" class="modal modal-result" aria-labelledby="result-title" aria-describedby="result-copy">
+    <div class="modal-body">
+      <button class="icon-btn result-close" type="button" data-action="close-result" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+      <span class="result-seal" id="result-seal" aria-hidden="true">胜</span>
+      <h2 id="result-title"></h2>
+      <p id="result-copy"></p>
+      <dl class="result-stats">
+        <div><dt>总手数</dt><dd id="result-moves">0</dd></div>
+        <div><dt>终局方式</dt><dd id="result-reason">五连</dd></div>
+      </dl>
+      <div class="result-actions">
+        <button class="btn btn-gold btn-lg" id="result-again" type="button" data-action="result-again" data-network><b>再来一局</b><small id="result-again-note">下局交换黑白</small></button>
+        <button class="btn btn-line btn-lg" type="button" data-action="close-result">查看棋盘</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="undo-dialog" class="modal modal-result" aria-labelledby="undo-title" aria-describedby="undo-copy">
+    <div class="modal-body">
+      <span class="result-seal draw" aria-hidden="true">悔</span>
+      <h2 id="undo-title">对方请求悔棋</h2>
+      <p id="undo-copy">对方想撤回刚落下的那一手。同意后轮到对方重新落子。</p>
+      <p class="undo-timer" id="undo-timer" role="timer"></p>
+      <div class="result-actions">
+        <button class="btn btn-gold btn-lg" type="button" data-action="undo-accept" data-network>同意</button>
+        <button class="btn btn-line btn-lg" type="button" data-action="undo-reject" data-network>拒绝</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="ddz-result-dialog" class="modal modal-result" aria-labelledby="ddz-result-title" aria-describedby="ddz-result-copy">
+    <div class="modal-body">
+      <button class="icon-btn result-close" type="button" data-action="ddz-close-result" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+      <span class="result-seal" id="ddz-result-seal" aria-hidden="true">胜</span>
+      <h2 id="ddz-result-title"></h2>
+      <p id="ddz-result-copy"></p>
+      <table class="settle" aria-label="本局结算">
+        <thead><tr><th scope="col">玩家</th><th scope="col">身份</th><th scope="col">加倍</th><th scope="col">牌局分</th></tr></thead>
+        <tbody id="ddz-result-rows"></tbody>
+      </table>
+      <p class="settle-factors" id="ddz-result-factors"></p>
+      <div class="result-actions">
+        <button class="btn btn-gold btn-lg" id="ddz-result-again" type="button" data-action="ddz-again" data-network><b>再来一局</b><small id="ddz-result-again-note">准备下一局</small></button>
+        <button class="btn btn-line btn-lg" type="button" data-action="ddz-close-result">查看牌局</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

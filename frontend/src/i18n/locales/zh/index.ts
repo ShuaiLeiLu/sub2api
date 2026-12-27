@@ -5,6 +5,7 @@ import common from './common'
 import dashboard from './dashboard'
 import channelMonitorV2 from './channelMonitorV2'
 import groupMonitor from './groupMonitor'
+import games from './games'
 import iqTest from './iqTest'
 import batchImage from './batchImage'
 import admin from './admin'
@@ -18,6 +19,7 @@ export default {
   ...dashboard,
   ...channelMonitorV2,
   ...groupMonitor,
+  ...games,
   ...iqTest,
   ...batchImage,
   admin,

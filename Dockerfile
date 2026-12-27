@@ -9,6 +9,7 @@
 
 ARG NODE_IMAGE=node:24-alpine
 ARG GOLANG_IMAGE=golang:1.27.5-alpine
+ARG RUST_IMAGE=rust:1-alpine
 ARG ALPINE_IMAGE=alpine:3.21
 ARG POSTGRES_IMAGE=postgres:18-alpine
 ARG GOPROXY=https://goproxy.cn,direct
@@ -98,6 +99,21 @@ RUN --mount=type=cache,id=sub2api-gomod,target=/go/pkg/mod \
     ./cmd/server
 
 # -----------------------------------------------------------------------------
+# Stage 2.5: Games Engine Builder (Rust real-time board/card game engine)
+# -----------------------------------------------------------------------------
+FROM ${RUST_IMAGE} AS games-engine-builder
+
+RUN apk add --no-cache musl-dev gcc
+
+WORKDIR /app/modules/games-engine
+COPY modules/games-engine/Cargo.toml modules/games-engine/Cargo.lock ./
+COPY modules/games-engine/src ./src
+RUN --mount=type=cache,id=sub2api-cargo-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=sub2api-cargo-git,target=/usr/local/cargo/git \
+    cargo build --release --locked && \
+    cp target/release/games-engine /app/games-engine
+
+# -----------------------------------------------------------------------------
 # Stage 3: PostgreSQL Client (version-matched with docker-compose)
 # -----------------------------------------------------------------------------
 FROM ${POSTGRES_IMAGE} AS pg-client
@@ -123,6 +139,7 @@ RUN apk add --no-cache \
     krb5-libs \
     libldap \
     libedit \
+    libgcc \
     && rm -rf /var/cache/apk/*
 
 # Copy pg_dump and psql from the same postgres image used in docker-compose
@@ -141,6 +158,7 @@ WORKDIR /app
 # Copy binary/resources with ownership to avoid extra full-layer chown copy
 COPY --from=backend-builder --chown=sub2api:sub2api /app/sub2api /app/sub2api
 COPY --from=backend-builder --chown=sub2api:sub2api /app/backend/resources /app/resources
+COPY --from=games-engine-builder --chown=sub2api:sub2api /app/games-engine /app/games-engine
 
 # Create data directory
 RUN mkdir -p /app/data && chown sub2api:sub2api /app/data

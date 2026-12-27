@@ -128,7 +128,13 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) g
 		}
 
 		c.Header("X-Content-Type-Options", "nosniff")
-		c.Header("X-Frame-Options", "DENY")
+		isEmbeddedGamesApp := c.Request != nil && c.Request.URL != nil && strings.HasPrefix(c.Request.URL.Path, "/games-app/")
+		if isEmbeddedGamesApp {
+			c.Header("X-Frame-Options", "SAMEORIGIN")
+			finalPolicy = strings.ReplaceAll(finalPolicy, "frame-ancestors 'none'", "frame-ancestors 'self'")
+		} else {
+			c.Header("X-Frame-Options", "DENY")
+		}
 		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
 		if isAPIRoutePath(c) {
 			c.Next()

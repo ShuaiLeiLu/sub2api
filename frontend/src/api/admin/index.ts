@@ -31,6 +31,7 @@ import channelsAPI from './channels'
 import channelMonitorAPI from './channelMonitor'
 import channelMonitorTemplateAPI from './channelMonitorTemplate'
 import groupMonitorAPI from './groupMonitor'
+import gamesAdminAPI from './games'
 import adminPaymentAPI from './payment'
 import affiliatesAPI from './affiliates'
 import riskControlAPI from './riskControl'
@@ -70,6 +71,7 @@ export const adminAPI = {
   channelMonitor: channelMonitorAPI,
   channelMonitorTemplate: channelMonitorTemplateAPI,
   groupMonitor: groupMonitorAPI,
+  games: gamesAdminAPI,
   payment: adminPaymentAPI,
   affiliates: affiliatesAPI,
   riskControl: riskControlAPI,
@@ -107,6 +109,7 @@ export {
   channelMonitorAPI,
   channelMonitorTemplateAPI,
   groupMonitorAPI,
+  gamesAdminAPI,
   adminPaymentAPI,
   affiliatesAPI,
   riskControlAPI,
