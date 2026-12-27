@@ -79,19 +79,19 @@ if ($LASTEXITCODE -eq 0 -and $inspectRaw) {
 }
 
 # 3. Pull new image BEFORE touching running container
-#    Use an isolated temporary DOCKER_CONFIG so ephemeral GHCR tokens never pollute host credentials.
+#    Use an isolated temporary DOCKER_CONFIG with direct auths JSON (avoids Windows DPAPI/credsStore
+#    errors over SSH and ensures ephemeral GHCR tokens never pollute host Docker credentials).
 $tempDockerConfig = $null
 $origDockerConfig = $env:DOCKER_CONFIG
 try {
     if ($GhcrUser -and $GhcrToken) {
         $tempDockerConfig = Join-Path $env:TEMP ("docker-ghcr-" + [System.Guid]::NewGuid().ToString("N"))
         New-Item -ItemType Directory -Path $tempDockerConfig -Force | Out-Null
+        $authB64 = [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("${GhcrUser}:${GhcrToken}"))
+        $dockerConfigJson = "{`"auths`":{`"ghcr.io`":{`"auth`":`"$authB64`"}}}"
+        [System.IO.File]::WriteAllText((Join-Path $tempDockerConfig "config.json"), $dockerConfigJson, [System.Text.UTF8Encoding]::new($false))
         $env:DOCKER_CONFIG = $tempDockerConfig
-        Write-Log "Authenticating to ghcr.io in isolated Docker config..."
-        $GhcrToken | & docker login ghcr.io -u $GhcrUser --password-stdin | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            throw "docker login ghcr.io failed"
-        }
+        Write-Log "Prepared isolated GHCR auth config."
     }
 
     Write-Log "Pulling image: $Image"

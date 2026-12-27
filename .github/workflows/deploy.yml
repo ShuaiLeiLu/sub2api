@@ -121,7 +121,7 @@ jobs:
               f"-GhcrUser {ps_quote(os.environ['GHCR_USER'])} "
               f"-GhcrToken {ps_quote(os.environ['GHCR_TOKEN'])}; "
               "} catch { "
-              "Write-Error $_; exit 1 "
+              "Write-Output ('DEPLOY ERROR: ' + $_.Exception.Message); exit 1 "
               "}"
           )
           print(base64.b64encode(ps.encode("utf-16le")).decode("ascii"))
