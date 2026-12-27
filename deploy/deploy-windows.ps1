@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Image,
 
-    [string]$LatestTag = "ghcr.io/shuaileilu/sub2api:latest",
+    [string]$LatestTag = "ghcr.io/shuaileilu/sub2api/server:latest",
     [string]$ComposeDir = "C:\Users\coco\dmit-services\apps\sub2api",
     [string]$BackupDir = "C:\Users\coco\dmit-services\backups",
     [string]$HealthUrl = "http://127.0.0.1:8080/health",
