@@ -11,17 +11,35 @@ param(
     [string]$PostgresDb = "sub2api",
     [string]$GhcrUser = "",
     [string]$GhcrToken = "",
+    [string]$GhcrAuthFile = "",
     [int]$HealthTimeoutSec = 90,
     [int]$KeepBackups = 3
 )
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 function Write-Log {
     param([string]$Message)
     $ts = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     Write-Output "[$ts] $Message"
+}
+
+$script:NativeExitCode = 0
+function Invoke-Native {
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [Parameter(Mandatory = $true)][string[]]$ArgsList
+    )
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $Exe @ArgsList 2>&1 | ForEach-Object { Write-Output ("$_") }
+        $script:NativeExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
 }
 
 function Test-Sub2ApiHealth {
@@ -46,8 +64,15 @@ function Test-Sub2ApiHealth {
 
 function Get-DbSummary {
     $sql = "SELECT 'users=' || (SELECT count(*) FROM users) || ' groups=' || (SELECT count(*) FROM groups) || ' accounts=' || (SELECT count(*) FROM accounts) || ' api_keys=' || (SELECT count(*) FROM api_keys) || ' latest_migration=' || COALESCE((SELECT filename FROM schema_migrations ORDER BY filename DESC LIMIT 1), 'none');"
-    $out = & docker exec $PostgresContainer psql -U $PostgresUser -d $PostgresDb -tAc $sql 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & docker exec $PostgresContainer psql -U $PostgresUser -d $PostgresDb -tAc $sql 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    if ($code -ne 0) {
         throw "Failed to query PostgreSQL summary: $out"
     }
     return ($out | Out-String).Trim()
@@ -68,8 +93,12 @@ Write-Log "Starting safe deployment for sub2api -> $Image"
 # 2. Inspect current running container for rollback reference
 $previousImage = ""
 $previousImageId = ""
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 $inspectRaw = & docker inspect sub2api 2>$null
-if ($LASTEXITCODE -eq 0 -and $inspectRaw) {
+$inspectCode = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($inspectCode -eq 0 -and $inspectRaw) {
     $inspectObj = ($inspectRaw | ConvertFrom-Json)[0]
     $previousImage = $inspectObj.Config.Image
     $previousImageId = $inspectObj.Image
@@ -84,7 +113,18 @@ if ($LASTEXITCODE -eq 0 -and $inspectRaw) {
 $tempDockerConfig = $null
 $origDockerConfig = $env:DOCKER_CONFIG
 try {
-    if ($GhcrUser -and $GhcrToken) {
+    if ($GhcrAuthFile -and (Test-Path $GhcrAuthFile)) {
+        $authB64 = ([System.IO.File]::ReadAllText($GhcrAuthFile, [System.Text.Encoding]::UTF8)).Trim()
+        Remove-Item -Path $GhcrAuthFile -Force -ErrorAction SilentlyContinue
+        if ($authB64) {
+            $tempDockerConfig = Join-Path $env:TEMP ("docker-ghcr-" + [System.Guid]::NewGuid().ToString("N"))
+            New-Item -ItemType Directory -Path $tempDockerConfig -Force | Out-Null
+            $dockerConfigJson = "{`"auths`":{`"ghcr.io`":{`"auth`":`"$authB64`"}}}"
+            [System.IO.File]::WriteAllText((Join-Path $tempDockerConfig "config.json"), $dockerConfigJson, [System.Text.UTF8Encoding]::new($false))
+            $env:DOCKER_CONFIG = $tempDockerConfig
+            Write-Log "Prepared isolated GHCR auth config from auth file."
+        }
+    } elseif ($GhcrUser -and $GhcrToken) {
         $tempDockerConfig = Join-Path $env:TEMP ("docker-ghcr-" + [System.Guid]::NewGuid().ToString("N"))
         New-Item -ItemType Directory -Path $tempDockerConfig -Force | Out-Null
         $authB64 = [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("${GhcrUser}:${GhcrToken}"))
@@ -94,19 +134,31 @@ try {
         Write-Log "Prepared isolated GHCR auth config."
     }
 
-    Write-Log "Pulling image: $Image"
-    & docker pull $Image
-    if ($LASTEXITCODE -ne 0) {
-        throw "Failed to pull image $Image"
+    $pulled = $false
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        Write-Log "Pulling image (attempt $attempt/3): $Image"
+        Invoke-Native -Exe "docker" -ArgsList @("pull", $Image)
+        if ($script:NativeExitCode -eq 0) {
+            $pulled = $true
+            break
+        }
+        Write-Log "docker pull attempt $attempt failed (exit $script:NativeExitCode); retrying in 5s..."
+        Start-Sleep -Seconds 5
+    }
+    if (-not $pulled) {
+        throw "Failed to pull image $Image after 3 attempts"
     }
 
     if ($LatestTag -and ($Image -ne $LatestTag)) {
-        & docker tag $Image $LatestTag
-        if ($LASTEXITCODE -ne 0) {
+        Invoke-Native -Exe "docker" -ArgsList @("tag", $Image, $LatestTag)
+        if ($script:NativeExitCode -ne 0) {
             throw "Failed to tag $Image as $LatestTag"
         }
     }
 } finally {
+    if ($GhcrAuthFile -and (Test-Path $GhcrAuthFile)) {
+        Remove-Item -Path $GhcrAuthFile -Force -ErrorAction SilentlyContinue
+    }
     if ($null -eq $origDockerConfig) {
         Remove-Item Env:DOCKER_CONFIG -ErrorAction SilentlyContinue
     } else {
@@ -130,17 +182,17 @@ $containerTmpBackup = "/tmp/$backupName"
 $hostBackupPath = Join-Path $BackupDir $backupName
 
 Write-Log "Creating pre-deploy PostgreSQL backup: $hostBackupPath"
-& docker exec $PostgresContainer pg_dump -U $PostgresUser -Fc -f $containerTmpBackup $PostgresDb
-if ($LASTEXITCODE -ne 0) {
-    throw "pg_dump failed inside container $PostgresContainer"
+Invoke-Native -Exe "docker" -ArgsList @("exec", $PostgresContainer, "pg_dump", "-U", $PostgresUser, "-Fc", "-f", $containerTmpBackup, $PostgresDb)
+if ($script:NativeExitCode -ne 0) {
+    throw "pg_dump failed inside container $PostgresContainer (exit $script:NativeExitCode)"
 }
 try {
-    & docker cp "${PostgresContainer}:${containerTmpBackup}" $hostBackupPath
-    if ($LASTEXITCODE -ne 0) {
-        throw "docker cp backup failed"
+    Invoke-Native -Exe "docker" -ArgsList @("cp", "${PostgresContainer}:${containerTmpBackup}", $hostBackupPath)
+    if ($script:NativeExitCode -ne 0) {
+        throw "docker cp backup failed (exit $script:NativeExitCode)"
     }
 } finally {
-    & docker exec $PostgresContainer rm -f $containerTmpBackup | Out-Null
+    Invoke-Native -Exe "docker" -ArgsList @("exec", $PostgresContainer, "rm", "-f", $containerTmpBackup)
 }
 
 $backupInfo = Get-Item $hostBackupPath
@@ -162,20 +214,20 @@ Push-Location $ComposeDir
 try {
     $env:SUB2API_IMAGE = $Image
     Write-Log "Updating sub2api container via docker compose up -d --no-deps --pull never sub2api"
-    & docker compose up -d --no-deps --pull never sub2api
-    if ($LASTEXITCODE -ne 0) {
-        throw "docker compose up failed"
+    Invoke-Native -Exe "docker" -ArgsList @("compose", "up", "-d", "--no-deps", "--pull", "never", "sub2api")
+    if ($script:NativeExitCode -ne 0) {
+        throw "docker compose up failed (exit $script:NativeExitCode)"
     }
 
     Write-Log "Waiting up to ${HealthTimeoutSec}s for health check at $HealthUrl ..."
     if (-not (Test-Sub2ApiHealth -Url $HealthUrl -TimeoutSec $HealthTimeoutSec)) {
         Write-Log "ERROR: Health check failed for $Image. Dumping recent container logs:"
-        & docker logs --tail 80 sub2api
+        Invoke-Native -Exe "docker" -ArgsList @("logs", "--tail", "80", "sub2api")
 
         if ($previousImage) {
             Write-Log "Rolling back to previous image: $previousImage"
             $env:SUB2API_IMAGE = $previousImage
-            & docker compose up -d --no-deps --pull never sub2api
+            Invoke-Native -Exe "docker" -ArgsList @("compose", "up", "-d", "--no-deps", "--pull", "never", "sub2api")
             if (Test-Sub2ApiHealth -Url $HealthUrl -TimeoutSec 60) {
                 Write-Log "Rollback to $previousImage succeeded and service is healthy."
             } else {

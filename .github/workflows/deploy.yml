@@ -82,7 +82,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq sshpass
 
-      - name: Sync deploy script and deploy sub2api
+      - name: Sync deploy script and run detached remote deploy
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
@@ -92,50 +92,163 @@ jobs:
           IMAGE_LATEST: ${{ needs.build-and-push.outputs.image_latest }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
 
-          # 1. Sync latest deploy-windows.ps1 via scp (relative to remote user's home dir)
-          sshpass -e scp -P "${DEPLOY_PORT}" \
-            -o StrictHostKeyChecking=no \
-            -o UserKnownHostsFile=/dev/null \
-            -o ServerAliveInterval=15 \
-            -o ServerAliveCountMax=40 \
-            -o TCPKeepAlive=yes \
+          SSH_OPTS=(
+            -o StrictHostKeyChecking=no
+            -o UserKnownHostsFile=/dev/null
+            -o ConnectTimeout=20
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=6
+            -o TCPKeepAlive=yes
+          )
+
+          # 1. Sync latest deploy-windows.ps1 via scp (short ~3s connection)
+          sshpass -e scp -P "${DEPLOY_PORT}" "${SSH_OPTS[@]}" \
             deploy/deploy-windows.ps1 \
             "${DEPLOY_USER}@${DEPLOY_HOST}:dmit-services/apps/sub2api/deploy.ps1"
 
-          # 2. Execute deployment remotely with automatic backup, health check, and rollback
-          DEPLOY_CMD="$(python3 - <<'PY'
+          # 2. Launch deploy.ps1 detached on Windows so long image pulls / pg_dump are immune to FRP/SSH timeouts
+          LAUNCH_CMD="$(python3 - <<'PY'
           import base64, os
 
           def ps_quote(val: str) -> str:
               return "'" + val.replace("'", "''") + "'"
 
           user = os.environ["DEPLOY_USER"]
-          target = f"C:\\Users\\{user}\\dmit-services\\apps\\sub2api\\deploy.ps1"
-          ps = (
-              "$ErrorActionPreference = 'Stop'; "
-              "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
-              "try { "
-              f"& '{target}' "
-              f"-Image {ps_quote(os.environ['IMAGE_TAG'])} "
-              f"-LatestTag {ps_quote(os.environ['IMAGE_LATEST'])} "
-              f"-GhcrUser {ps_quote(os.environ['GHCR_USER'])} "
-              f"-GhcrToken {ps_quote(os.environ['GHCR_TOKEN'])}; "
-              "} catch { "
-              "Write-Output ('DEPLOY ERROR: ' + $_.Exception.Message); exit 1 "
-              "}"
-          )
+          run_id = os.environ["RUN_ID"]
+          image_tag = os.environ["IMAGE_TAG"]
+          image_latest = os.environ["IMAGE_LATEST"]
+          auth_b64 = base64.b64encode(
+              f"{os.environ['GHCR_USER']}:{os.environ['GHCR_TOKEN']}".encode("utf-8")
+          ).decode("ascii")
+
+          base_dir = f"C:\\Users\\{user}\\dmit-services\\apps\\sub2api"
+          deploy_script = f"{base_dir}\\deploy.ps1"
+          run_dir = f"{base_dir}\\deploy-runs"
+          auth_file = f"{run_dir}\\auth-{run_id}.tmp"
+          runner_file = f"{run_dir}\\runner-{run_id}.ps1"
+          log_file = f"{run_dir}\\deploy-{run_id}.log"
+          exit_file = f"{run_dir}\\deploy-{run_id}.exit"
+
+          runner_ps = "\n".join([
+              "$ErrorActionPreference = 'Stop'",
+              "$ProgressPreference = 'SilentlyContinue'",
+              "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+              "$code = 0",
+              "try {",
+              f"    & {ps_quote(deploy_script)} -Image {ps_quote(image_tag)} -LatestTag {ps_quote(image_latest)} -GhcrAuthFile {ps_quote(auth_file)} | Out-File -FilePath {ps_quote(log_file)} -Encoding utf8",
+              "} catch {",
+              f"    ('DEPLOY ERROR: ' + $_.Exception.Message) | Out-File -FilePath {ps_quote(log_file)} -Append -Encoding utf8",
+              "    $code = 1",
+              "} finally {",
+              f"    if (Test-Path {ps_quote(auth_file)}) {{ Remove-Item -Path {ps_quote(auth_file)} -Force -ErrorAction SilentlyContinue }}",
+              f"    [System.IO.File]::WriteAllText({ps_quote(exit_file)}, [string]$code, [System.Text.UTF8Encoding]::new($false))",
+              "}",
+          ])
+          runner_b64 = base64.b64encode(runner_ps.encode("utf-8")).decode("ascii")
+
+          launch_ps = "\n".join([
+              "$ErrorActionPreference = 'Stop'",
+              "$ProgressPreference = 'SilentlyContinue'",
+              "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+              f"New-Item -ItemType Directory -Path {ps_quote(run_dir)} -Force | Out-Null",
+              f"Remove-Item -Path {ps_quote(log_file)}, {ps_quote(exit_file)} -Force -ErrorAction SilentlyContinue",
+              f"[System.IO.File]::WriteAllText({ps_quote(auth_file)}, {ps_quote(auth_b64)}, [System.Text.UTF8Encoding]::new($false))",
+              f"[System.IO.File]::WriteAllBytes({ps_quote(runner_file)}, [System.Convert]::FromBase64String({ps_quote(runner_b64)}))",
+              f"$p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',{ps_quote(runner_file)}) -WindowStyle Hidden -PassThru",
+              "Write-Output ('Launched detached deploy PID=' + $p.Id)",
+          ])
+          print(base64.b64encode(launch_ps.encode("utf-16le")).decode("ascii"))
+          PY
+          )"
+
+          sshpass -e ssh -p "${DEPLOY_PORT}" -T "${SSH_OPTS[@]}" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${LAUNCH_CMD}"
+
+          # 3. Poll short-lived SSH connections every 12s (up to 15 minutes) and stream new log lines
+          OFFSET=0
+          MAX_POLLS=75
+          for i in $(seq 1 "${MAX_POLLS}"); do
+            sleep 12
+
+            POLL_CMD="$(python3 - "${OFFSET}" <<'PY'
+          import base64, os, sys
+
+          def ps_quote(val: str) -> str:
+              return "'" + val.replace("'", "''") + "'"
+
+          offset = int(sys.argv[1])
+          user = os.environ["DEPLOY_USER"]
+          run_id = os.environ["RUN_ID"]
+          run_dir = f"C:\\Users\\{user}\\dmit-services\\apps\\sub2api\\deploy-runs"
+          log_file = f"{run_dir}\\deploy-{run_id}.log"
+          exit_file = f"{run_dir}\\deploy-{run_id}.exit"
+          runner_file = f"{run_dir}\\runner-{run_id}.ps1"
+
+          ps = "\n".join([
+              "$ProgressPreference = 'SilentlyContinue'",
+              "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+              f"$logPath = {ps_quote(log_file)}",
+              f"$exitPath = {ps_quote(exit_file)}",
+              "$lines = @()",
+              "if (Test-Path $logPath) {",
+              "    $fs = [System.IO.File]::Open($logPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)",
+              "    try {",
+              "        $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8)",
+              "        $content = $sr.ReadToEnd()",
+              "        $sr.Close()",
+              "    } finally { $fs.Close() }",
+              "    if ($content) { $lines = $content -split \"`r?`n\" }",
+              "}",
+              f"$offset = {offset}",
+              "if ($lines.Count -gt $offset) {",
+              "    for ($idx = $offset; $idx -lt $lines.Count; $idx++) {",
+              "        if ($lines[$idx] -ne '') { Write-Output ('LOG|' + $lines[$idx]) }",
+              "    }",
+              "}",
+              "Write-Output ('OFFSET|' + $lines.Count)",
+              "if (Test-Path $exitPath) {",
+              "    $code = ([System.IO.File]::ReadAllText($exitPath, [System.Text.Encoding]::UTF8)).Trim()",
+              "    Write-Output ('DONE|' + $code)",
+              f"    Remove-Item -Path {ps_quote(runner_file)}, $exitPath -Force -ErrorAction SilentlyContinue",
+              "}",
+          ])
           print(base64.b64encode(ps.encode("utf-16le")).decode("ascii"))
           PY
           )"
 
-          sshpass -e ssh -p "${DEPLOY_PORT}" -T \
-            -o StrictHostKeyChecking=no \
-            -o UserKnownHostsFile=/dev/null \
-            -o ServerAliveInterval=15 \
-            -o ServerAliveCountMax=40 \
-            -o TCPKeepAlive=yes \
-            "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${DEPLOY_CMD}"
+            if ! OUT="$(sshpass -e ssh -p "${DEPLOY_PORT}" -T "${SSH_OPTS[@]}" \
+              "${DEPLOY_USER}@${DEPLOY_HOST}" \
+              "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${POLL_CMD}" 2>/dev/null)"; then
+              echo "[poll ${i}/${MAX_POLLS}] Transient SSH poll error, retrying..."
+              continue
+            fi
+
+            DONE_CODE=""
+            while IFS= read -r line; do
+              line="${line%$'\r'}"
+              case "${line}" in
+                LOG\|*)
+                  echo "${line#LOG|}"
+                  ;;
+                OFFSET\|*)
+                  OFFSET="${line#OFFSET|}"
+                  ;;
+                DONE\|*)
+                  DONE_CODE="${line#DONE|}"
+                  ;;
+              esac
+            done <<< "${OUT}"
+
+            if [ -n "${DONE_CODE}" ]; then
+              echo "Remote deploy finished with exit code: ${DONE_CODE}"
+              exit "${DONE_CODE}"
+            fi
+          done
+
+          echo "ERROR: Timed out waiting for remote deployment to complete."
+          exit 1
