@@ -8,7 +8,8 @@ import type {
   AnnouncementUserReadStatus,
   BasePaginationResponse,
   CreateAnnouncementRequest,
-  UpdateAnnouncementRequest
+  UpdateAnnouncementRequest,
+  UploadedAnnouncementImage
 } from '@/types'
 
 export async function list(
@@ -74,13 +75,28 @@ export async function getReadStatus(
   return data
 }
 
+export async function uploadImage(file: File): Promise<UploadedAnnouncementImage> {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await apiClient.post<UploadedAnnouncementImage>(
+    '/admin/announcements/images',
+    form,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000
+    }
+  )
+  return data
+}
+
 const announcementsAPI = {
   list,
   getById,
   create,
   update,
   delete: deleteAnnouncement,
-  getReadStatus
+  getReadStatus,
+  uploadImage
 }
 
 export default announcementsAPI

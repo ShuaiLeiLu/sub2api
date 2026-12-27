@@ -21,16 +21,56 @@ export interface MonitorTimelinePoint {
   checked_at: string
 }
 
+export type UserMonitorIQSlotStatus =
+  | 'full'
+  | 'fluctuating'
+  | 'deviated'
+  | 'incomplete'
+  | 'pending'
+
+export interface UserMonitorIQRecord {
+  id: number
+  time: number
+  model: string
+  expected: string
+  answer: string
+  status: 'full' | 'deviated' | 'incomplete'
+  raw_status: string
+  ms: number
+  reasoning?: string
+  full_reply?: string
+}
+
+export interface UserMonitorIQSlot {
+  hour_start: number
+  status: UserMonitorIQSlotStatus
+  record?: UserMonitorIQRecord | null
+}
+
+export interface UserMonitorIQSummary {
+  interval_minutes: number
+  latest?: UserMonitorIQRecord | null
+  slots: UserMonitorIQSlot[]
+}
+
 export interface UserMonitorView {
   id: number
   name: string
   provider: Provider
   group_name: string
+  group_id?: number | null
+  rate_multiplier?: number | null
   primary_model: string
   primary_status: MonitorStatus
   primary_latency_ms: number | null
   primary_ping_latency_ms: number | null
   availability_7d: number
+  availability_15d?: number | null
+  availability_30d?: number | null
+  cache_rate_7d?: number | null
+  cache_rate_15d?: number | null
+  cache_rate_30d?: number | null
+  cache_rate_updated_at?: string | null
   extra_models: UserMonitorExtraModel[]
   timeline: MonitorTimelinePoint[]
   /**
@@ -38,6 +78,7 @@ export interface UserMonitorView {
    * 服务端才会下发（关闭时服务端已剥离，前端 flag 仅作纵深防御）。
    */
   latest_quota?: MonitorQuotaSnapshot | null
+  iq_test?: UserMonitorIQSummary | null
 }
 
 export interface UserMonitorListResponse {
@@ -59,6 +100,15 @@ export interface UserMonitorDetail {
   name: string
   provider: Provider
   group_name: string
+  group_id?: number | null
+  rate_multiplier?: number | null
+  availability_7d?: number | null
+  availability_15d?: number | null
+  availability_30d?: number | null
+  cache_rate_7d?: number | null
+  cache_rate_15d?: number | null
+  cache_rate_30d?: number | null
+  cache_rate_updated_at?: string | null
   models: UserMonitorModelDetail[]
 }
 

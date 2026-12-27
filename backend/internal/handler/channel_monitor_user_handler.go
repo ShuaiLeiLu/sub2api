@@ -56,16 +56,25 @@ type channelMonitorUserListItem struct {
 	Name                 string                               `json:"name"`
 	Provider             string                               `json:"provider"`
 	GroupName            string                               `json:"group_name"`
+	GroupID              *int64                               `json:"group_id,omitempty"`
+	RateMultiplier       *float64                             `json:"rate_multiplier,omitempty"`
 	PrimaryModel         string                               `json:"primary_model"`
 	PrimaryStatus        string                               `json:"primary_status"`
 	PrimaryLatencyMs     *int                                 `json:"primary_latency_ms"`
 	PrimaryPingLatencyMs *int                                 `json:"primary_ping_latency_ms"`
 	Availability7d       float64                              `json:"availability_7d"`
+	Availability15d      *float64                             `json:"availability_15d,omitempty"`
+	Availability30d      *float64                             `json:"availability_30d,omitempty"`
+	CacheRate7d          *float64                             `json:"cache_rate_7d,omitempty"`
+	CacheRate15d         *float64                             `json:"cache_rate_15d,omitempty"`
+	CacheRate30d         *float64                             `json:"cache_rate_30d,omitempty"`
+	CacheRateUpdatedAt   *string                              `json:"cache_rate_updated_at,omitempty"`
 	ExtraModels          []dto.ChannelMonitorExtraModelStatus `json:"extra_models"`
 	Timeline             []channelMonitorUserTimelinePoint    `json:"timeline"`
 	// LatestQuota 主模型最近配额快照；channel_monitor_show_quota=false 时
 	// 由 userMonitorViewToItem 的调用方传入 false 剥离（服务端脱敏，非仅前端隐藏）。
-	LatestQuota *domain.MonitorQuotaSnapshot `json:"latest_quota,omitempty"`
+	LatestQuota *domain.MonitorQuotaSnapshot  `json:"latest_quota,omitempty"`
+	IQTest      *service.UserMonitorIQSummary `json:"iq_test,omitempty"`
 }
 
 // channelMonitorUserTimelinePoint 主模型最近一次检测的 timeline 点。
@@ -78,11 +87,20 @@ type channelMonitorUserTimelinePoint struct {
 }
 
 type channelMonitorUserDetailResponse struct {
-	ID        int64                         `json:"id"`
-	Name      string                        `json:"name"`
-	Provider  string                        `json:"provider"`
-	GroupName string                        `json:"group_name"`
-	Models    []channelMonitorUserModelStat `json:"models"`
+	ID                 int64                         `json:"id"`
+	Name               string                        `json:"name"`
+	Provider           string                        `json:"provider"`
+	GroupName          string                        `json:"group_name"`
+	GroupID            *int64                        `json:"group_id,omitempty"`
+	RateMultiplier     *float64                      `json:"rate_multiplier,omitempty"`
+	Availability7d     *float64                      `json:"availability_7d,omitempty"`
+	Availability15d    *float64                      `json:"availability_15d,omitempty"`
+	Availability30d    *float64                      `json:"availability_30d,omitempty"`
+	CacheRate7d        *float64                      `json:"cache_rate_7d,omitempty"`
+	CacheRate15d       *float64                      `json:"cache_rate_15d,omitempty"`
+	CacheRate30d       *float64                      `json:"cache_rate_30d,omitempty"`
+	CacheRateUpdatedAt *string                       `json:"cache_rate_updated_at,omitempty"`
+	Models             []channelMonitorUserModelStat `json:"models"`
 }
 
 type channelMonitorUserModelStat struct {
@@ -118,13 +136,25 @@ func userMonitorViewToItem(v *service.UserMonitorView, includeQuota bool) channe
 		Name:                 v.Name,
 		Provider:             v.Provider,
 		GroupName:            v.GroupName,
+		GroupID:              v.GroupID,
+		RateMultiplier:       v.RateMultiplier,
 		PrimaryModel:         v.PrimaryModel,
 		PrimaryStatus:        v.PrimaryStatus,
 		PrimaryLatencyMs:     v.PrimaryLatencyMs,
 		PrimaryPingLatencyMs: v.PrimaryPingLatencyMs,
 		Availability7d:       v.Availability7d,
+		Availability15d:      v.Availability15d,
+		Availability30d:      v.Availability30d,
+		CacheRate7d:          v.CacheRate7d,
+		CacheRate15d:         v.CacheRate15d,
+		CacheRate30d:         v.CacheRate30d,
 		ExtraModels:          extras,
 		Timeline:             timeline,
+		IQTest:               v.IQTest,
+	}
+	if v.CacheRateUpdatedAt != nil {
+		ts := v.CacheRateUpdatedAt.UTC().Format(time.RFC3339)
+		item.CacheRateUpdatedAt = &ts
 	}
 	if includeQuota {
 		item.LatestQuota = v.LatestQuota
@@ -145,13 +175,26 @@ func userMonitorDetailToResponse(d *service.UserMonitorDetail) *channelMonitorUs
 			AvgLatency7dMs:  m.AvgLatency7dMs,
 		})
 	}
-	return &channelMonitorUserDetailResponse{
-		ID:        d.ID,
-		Name:      d.Name,
-		Provider:  d.Provider,
-		GroupName: d.GroupName,
-		Models:    models,
+	resp := &channelMonitorUserDetailResponse{
+		ID:              d.ID,
+		Name:            d.Name,
+		Provider:        d.Provider,
+		GroupName:       d.GroupName,
+		GroupID:         d.GroupID,
+		RateMultiplier:  d.RateMultiplier,
+		Availability7d:  d.Availability7d,
+		Availability15d: d.Availability15d,
+		Availability30d: d.Availability30d,
+		CacheRate7d:     d.CacheRate7d,
+		CacheRate15d:    d.CacheRate15d,
+		CacheRate30d:    d.CacheRate30d,
+		Models:          models,
 	}
+	if d.CacheRateUpdatedAt != nil {
+		ts := d.CacheRateUpdatedAt.UTC().Format(time.RFC3339)
+		resp.CacheRateUpdatedAt = &ts
+	}
+	return resp
 }
 
 // --- Handlers ---

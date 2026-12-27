@@ -4,7 +4,11 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
+	"time"
 )
+
+const channelMonitorCacheStatsTTL = 30 * time.Second
 
 // 渠道监控聚合层：把 latest + availability 拼成 admin/user 视图所需的 summary / detail。
 // 所有方法都遵守"失败仅日志，返回零值"的原则，避免 N+1 查询失败拖垮列表渲染。
@@ -68,13 +72,177 @@ func (s *ChannelMonitorService) ListUserView(ctx context.Context) ([]*UserMonito
 	summaries := s.BatchMonitorStatusSummary(ctx, ids, primaryByID, extrasByID)
 	latestMap := s.batchLatest(ctx, ids)
 	timelineMap := s.batchTimeline(ctx, ids, primaryByID)
+	avail15Map := s.batchAvailability(ctx, ids, monitorAvailability15Days)
+	avail30Map := s.batchAvailability(ctx, ids, monitorAvailability30Days)
+
+	groupByID, groupByName := s.loadActiveGroupLookup(ctx)
+	resolvedGroupIDs := make([]int64, 0, len(monitors))
+	resolvedGroupByMonitor := make(map[int64]*Group, len(monitors))
+	seenGID := make(map[int64]struct{}, len(monitors))
+	for _, m := range monitors {
+		g := resolveMonitorGroup(m, groupByID, groupByName)
+		if g != nil {
+			resolvedGroupByMonitor[m.ID] = g
+			if _, ok := seenGID[g.ID]; !ok {
+				seenGID[g.ID] = struct{}{}
+				resolvedGroupIDs = append(resolvedGroupIDs, g.ID)
+			}
+		}
+	}
+
+	cacheStats := s.loadGroupCacheStatsCached(ctx, resolvedGroupIDs)
+	iqMap := s.loadUserMonitorIQMap(ctx, resolvedGroupIDs)
 
 	views := make([]*UserMonitorView, 0, len(monitors))
 	for _, m := range monitors {
 		primaryLatest := pickLatest(latestMap[m.ID], m.PrimaryModel)
-		views = append(views, buildUserViewFromSummary(m, summaries[m.ID], primaryLatest, timelineMap[m.ID]))
+		view := buildUserViewFromSummary(m, summaries[m.ID], primaryLatest, timelineMap[m.ID])
+		if a15, ok := indexAvailabilityByModel(avail15Map[m.ID])[m.PrimaryModel]; ok {
+			v := a15.AvailabilityPct
+			view.Availability15d = &v
+		}
+		if a30, ok := indexAvailabilityByModel(avail30Map[m.ID])[m.PrimaryModel]; ok {
+			v := a30.AvailabilityPct
+			view.Availability30d = &v
+		}
+		if g := resolvedGroupByMonitor[m.ID]; g != nil {
+			gid := g.ID
+			view.GroupID = &gid
+			rate := g.RateMultiplier
+			view.RateMultiplier = &rate
+			if cs, ok := cacheStats[g.ID]; ok {
+				view.CacheRate7d = cs.CacheRate7d
+				view.CacheRate15d = cs.CacheRate15d
+				view.CacheRate30d = cs.CacheRate30d
+				view.CacheRateUpdatedAt = cs.UpdatedAt
+			}
+			if iq, ok := iqMap[g.ID]; ok {
+				view.IQTest = iq
+			}
+		}
+		views = append(views, view)
 	}
 	return views, nil
+}
+
+func (s *ChannelMonitorService) batchAvailability(
+	ctx context.Context,
+	ids []int64,
+	windowDays int,
+) map[int64][]*ChannelMonitorAvailability {
+	out, err := s.repo.ComputeAvailabilityForMonitors(ctx, ids, windowDays)
+	if err != nil {
+		slog.Warn("channel_monitor: user view batch availability failed", "window_days", windowDays, "error", err)
+		return map[int64][]*ChannelMonitorAvailability{}
+	}
+	return out
+}
+
+func (s *ChannelMonitorService) loadActiveGroupLookup(ctx context.Context) (map[int64]*Group, map[string]*Group) {
+	byID := make(map[int64]*Group)
+	byName := make(map[string]*Group)
+	if s.groupRepo == nil {
+		return byID, byName
+	}
+	groups, err := s.groupRepo.ListActive(ctx)
+	if err != nil {
+		slog.Warn("channel_monitor: load active groups for user view failed", "error", err)
+		return byID, byName
+	}
+	for i := range groups {
+		g := &groups[i]
+		byID[g.ID] = g
+		if full := strings.ToLower(strings.TrimSpace(g.Name)); full != "" {
+			byName[full] = g
+		}
+		if short := strings.ToLower(strings.TrimSpace(gmShortGroupName(g.Name))); short != "" {
+			if _, exists := byName[short]; !exists {
+				byName[short] = g
+			}
+		}
+	}
+	return byID, byName
+}
+
+func resolveMonitorGroup(m *ChannelMonitor, byID map[int64]*Group, byName map[string]*Group) *Group {
+	if m == nil {
+		return nil
+	}
+	if m.GroupID != nil && *m.GroupID > 0 {
+		if g, ok := byID[*m.GroupID]; ok {
+			return g
+		}
+	}
+	for _, candidate := range []string{m.Name, m.GroupName, gmShortGroupName(m.Name)} {
+		key := strings.ToLower(strings.TrimSpace(candidate))
+		if key == "" {
+			continue
+		}
+		if g, ok := byName[key]; ok {
+			return g
+		}
+	}
+	return nil
+}
+
+func (s *ChannelMonitorService) loadGroupCacheStatsCached(ctx context.Context, groupIDs []int64) map[int64]ChannelMonitorGroupCacheStats {
+	if len(groupIDs) == 0 {
+		return map[int64]ChannelMonitorGroupCacheStats{}
+	}
+	now := time.Now()
+	s.cacheStatsMu.Lock()
+	if s.cacheStatsEntry != nil && now.Before(s.cacheStatsEntry.expiresAt) {
+		allHit := true
+		for _, gid := range groupIDs {
+			if _, ok := s.cacheStatsEntry.stats[gid]; !ok {
+				allHit = false
+				break
+			}
+		}
+		if allHit {
+			snap := make(map[int64]ChannelMonitorGroupCacheStats, len(groupIDs))
+			for _, gid := range groupIDs {
+				snap[gid] = s.cacheStatsEntry.stats[gid]
+			}
+			s.cacheStatsMu.Unlock()
+			return snap
+		}
+	}
+	s.cacheStatsMu.Unlock()
+
+	stats, err := s.repo.ComputeGroupCacheStats(ctx, groupIDs)
+	if err != nil {
+		slog.Warn("channel_monitor: compute group cache stats failed", "error", err)
+		return map[int64]ChannelMonitorGroupCacheStats{}
+	}
+	// Ensure queried IDs without traffic are cached as empty structs so cache hits cleanly.
+	cached := make(map[int64]ChannelMonitorGroupCacheStats, len(groupIDs))
+	for _, gid := range groupIDs {
+		if st, ok := stats[gid]; ok {
+			cached[gid] = st
+		} else {
+			cached[gid] = ChannelMonitorGroupCacheStats{GroupID: gid}
+		}
+	}
+	s.cacheStatsMu.Lock()
+	s.cacheStatsEntry = &channelMonitorCacheStatsEntry{
+		stats:     cached,
+		expiresAt: now.Add(channelMonitorCacheStatsTTL),
+	}
+	s.cacheStatsMu.Unlock()
+	return stats
+}
+
+func (s *ChannelMonitorService) loadUserMonitorIQMap(ctx context.Context, groupIDs []int64) map[int64]*UserMonitorIQSummary {
+	if s.iqProvider == nil || len(groupIDs) == 0 {
+		return map[int64]*UserMonitorIQSummary{}
+	}
+	iqMap, err := s.iqProvider.GetUserMonitorIQMap(ctx, groupIDs)
+	if err != nil {
+		slog.Warn("channel_monitor: load user monitor IQ map failed", "error", err)
+		return map[int64]*UserMonitorIQSummary{}
+	}
+	return iqMap
 }
 
 // collectMonitorIndexes 把 monitors 列表按 ID 展开为聚合查询所需的三个索引结构。
@@ -148,13 +316,39 @@ func (s *ChannelMonitorService) GetUserDetail(ctx context.Context, id int64) (*U
 	}
 
 	models := mergeModelDetails(m, latest, availMap)
-	return &UserMonitorDetail{
+	detail := &UserMonitorDetail{
 		ID:        m.ID,
 		Name:      m.Name,
 		Provider:  m.Provider,
 		GroupName: m.GroupName,
 		Models:    models,
-	}, nil
+	}
+	if a7, ok := availMap[monitorAvailability7Days][m.PrimaryModel]; ok {
+		v := a7.AvailabilityPct
+		detail.Availability7d = &v
+	}
+	if a15, ok := availMap[monitorAvailability15Days][m.PrimaryModel]; ok {
+		v := a15.AvailabilityPct
+		detail.Availability15d = &v
+	}
+	if a30, ok := availMap[monitorAvailability30Days][m.PrimaryModel]; ok {
+		v := a30.AvailabilityPct
+		detail.Availability30d = &v
+	}
+	groupByID, groupByName := s.loadActiveGroupLookup(ctx)
+	if g := resolveMonitorGroup(m, groupByID, groupByName); g != nil {
+		gid := g.ID
+		detail.GroupID = &gid
+		rate := g.RateMultiplier
+		detail.RateMultiplier = &rate
+		if cs, ok := s.loadGroupCacheStatsCached(ctx, []int64{g.ID})[g.ID]; ok {
+			detail.CacheRate7d = cs.CacheRate7d
+			detail.CacheRate15d = cs.CacheRate15d
+			detail.CacheRate30d = cs.CacheRate30d
+			detail.CacheRateUpdatedAt = cs.UpdatedAt
+		}
+	}
+	return detail, nil
 }
 
 // collectAvailabilityWindows 一次性查询 7/15/30 天三个窗口，按模型组织。

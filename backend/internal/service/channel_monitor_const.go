@@ -147,6 +147,28 @@ const (
 	monitorDialTimeout = 10 * time.Second
 	// monitorDialKeepAlive 自定义 dialer keep-alive 间隔。
 	monitorDialKeepAlive = 30 * time.Second
+
+	// MonitorLocalGatewayEndpoint 表示探测本机 Sub2API 网关（仅解析到 server loopback 端口，防 SSRF）。
+	MonitorLocalGatewayEndpoint = "internal://gateway"
+
+	// 自动同步新建主动探测监控项时的默认探测周期与抖动。
+	monitorDefaultAutoSyncIntervalSeconds = 60
+	monitorDefaultAutoSyncJitterSeconds   = 10
+
+	// 管理员按字段修改锁定键（auto_synced 监控被管理员编辑后，锁定已改字段避免被同步覆盖）。
+	MonitorLockFieldName         = "name"
+	MonitorLockFieldProvider     = "provider"
+	MonitorLockFieldAPIMode      = "api_mode"
+	MonitorLockFieldEndpoint     = "endpoint"
+	MonitorLockFieldAPIKey       = "api_key"
+	MonitorLockFieldPrimaryModel = "primary_model"
+	MonitorLockFieldExtraModels  = "extra_models"
+	MonitorLockFieldGroupName    = "group_name"
+	MonitorLockFieldEnabled      = "enabled"
+	MonitorLockFieldInterval     = "interval_seconds"
+	MonitorLockFieldJitter       = "jitter_seconds"
+	MonitorLockFieldCheckMode    = "check_mode"
+	MonitorLockFieldAdvanced     = "advanced"
 )
 
 // 业务错误（统一在此声明，避免散落）。

@@ -145,6 +145,40 @@ func (_c *ChannelMonitorCreate) SetNillableGroupName(v *string) *ChannelMonitorC
 	return _c
 }
 
+// SetGroupID sets the "group_id" field.
+func (_c *ChannelMonitorCreate) SetGroupID(v int64) *ChannelMonitorCreate {
+	_c.mutation.SetGroupID(v)
+	return _c
+}
+
+// SetNillableGroupID sets the "group_id" field if the given value is not nil.
+func (_c *ChannelMonitorCreate) SetNillableGroupID(v *int64) *ChannelMonitorCreate {
+	if v != nil {
+		_c.SetGroupID(*v)
+	}
+	return _c
+}
+
+// SetAutoSynced sets the "auto_synced" field.
+func (_c *ChannelMonitorCreate) SetAutoSynced(v bool) *ChannelMonitorCreate {
+	_c.mutation.SetAutoSynced(v)
+	return _c
+}
+
+// SetNillableAutoSynced sets the "auto_synced" field if the given value is not nil.
+func (_c *ChannelMonitorCreate) SetNillableAutoSynced(v *bool) *ChannelMonitorCreate {
+	if v != nil {
+		_c.SetAutoSynced(*v)
+	}
+	return _c
+}
+
+// SetLockedFields sets the "locked_fields" field.
+func (_c *ChannelMonitorCreate) SetLockedFields(v []string) *ChannelMonitorCreate {
+	_c.mutation.SetLockedFields(v)
+	return _c
+}
+
 // SetEnabled sets the "enabled" field.
 func (_c *ChannelMonitorCreate) SetEnabled(v bool) *ChannelMonitorCreate {
 	_c.mutation.SetEnabled(v)
@@ -347,6 +381,14 @@ func (_c *ChannelMonitorCreate) defaults() {
 		v := channelmonitor.DefaultGroupName
 		_c.mutation.SetGroupName(v)
 	}
+	if _, ok := _c.mutation.AutoSynced(); !ok {
+		v := channelmonitor.DefaultAutoSynced
+		_c.mutation.SetAutoSynced(v)
+	}
+	if _, ok := _c.mutation.LockedFields(); !ok {
+		v := channelmonitor.DefaultLockedFields
+		_c.mutation.SetLockedFields(v)
+	}
 	if _, ok := _c.mutation.Enabled(); !ok {
 		v := channelmonitor.DefaultEnabled
 		_c.mutation.SetEnabled(v)
@@ -436,6 +478,12 @@ func (_c *ChannelMonitorCreate) check() error {
 		if err := channelmonitor.GroupNameValidator(v); err != nil {
 			return &ValidationError{Name: "group_name", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitor.group_name": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.AutoSynced(); !ok {
+		return &ValidationError{Name: "auto_synced", err: errors.New(`ent: missing required field "ChannelMonitor.auto_synced"`)}
+	}
+	if _, ok := _c.mutation.LockedFields(); !ok {
+		return &ValidationError{Name: "locked_fields", err: errors.New(`ent: missing required field "ChannelMonitor.locked_fields"`)}
 	}
 	if _, ok := _c.mutation.Enabled(); !ok {
 		return &ValidationError{Name: "enabled", err: errors.New(`ent: missing required field "ChannelMonitor.enabled"`)}
@@ -544,6 +592,18 @@ func (_c *ChannelMonitorCreate) createSpec() (*ChannelMonitor, *sqlgraph.CreateS
 	if value, ok := _c.mutation.GroupName(); ok {
 		_spec.SetField(channelmonitor.FieldGroupName, field.TypeString, value)
 		_node.GroupName = value
+	}
+	if value, ok := _c.mutation.GroupID(); ok {
+		_spec.SetField(channelmonitor.FieldGroupID, field.TypeInt64, value)
+		_node.GroupID = &value
+	}
+	if value, ok := _c.mutation.AutoSynced(); ok {
+		_spec.SetField(channelmonitor.FieldAutoSynced, field.TypeBool, value)
+		_node.AutoSynced = value
+	}
+	if value, ok := _c.mutation.LockedFields(); ok {
+		_spec.SetField(channelmonitor.FieldLockedFields, field.TypeJSON, value)
+		_node.LockedFields = value
 	}
 	if value, ok := _c.mutation.Enabled(); ok {
 		_spec.SetField(channelmonitor.FieldEnabled, field.TypeBool, value)
@@ -825,6 +885,54 @@ func (u *ChannelMonitorUpsert) UpdateGroupName() *ChannelMonitorUpsert {
 // ClearGroupName clears the value of the "group_name" field.
 func (u *ChannelMonitorUpsert) ClearGroupName() *ChannelMonitorUpsert {
 	u.SetNull(channelmonitor.FieldGroupName)
+	return u
+}
+
+// SetGroupID sets the "group_id" field.
+func (u *ChannelMonitorUpsert) SetGroupID(v int64) *ChannelMonitorUpsert {
+	u.Set(channelmonitor.FieldGroupID, v)
+	return u
+}
+
+// UpdateGroupID sets the "group_id" field to the value that was provided on create.
+func (u *ChannelMonitorUpsert) UpdateGroupID() *ChannelMonitorUpsert {
+	u.SetExcluded(channelmonitor.FieldGroupID)
+	return u
+}
+
+// AddGroupID adds v to the "group_id" field.
+func (u *ChannelMonitorUpsert) AddGroupID(v int64) *ChannelMonitorUpsert {
+	u.Add(channelmonitor.FieldGroupID, v)
+	return u
+}
+
+// ClearGroupID clears the value of the "group_id" field.
+func (u *ChannelMonitorUpsert) ClearGroupID() *ChannelMonitorUpsert {
+	u.SetNull(channelmonitor.FieldGroupID)
+	return u
+}
+
+// SetAutoSynced sets the "auto_synced" field.
+func (u *ChannelMonitorUpsert) SetAutoSynced(v bool) *ChannelMonitorUpsert {
+	u.Set(channelmonitor.FieldAutoSynced, v)
+	return u
+}
+
+// UpdateAutoSynced sets the "auto_synced" field to the value that was provided on create.
+func (u *ChannelMonitorUpsert) UpdateAutoSynced() *ChannelMonitorUpsert {
+	u.SetExcluded(channelmonitor.FieldAutoSynced)
+	return u
+}
+
+// SetLockedFields sets the "locked_fields" field.
+func (u *ChannelMonitorUpsert) SetLockedFields(v []string) *ChannelMonitorUpsert {
+	u.Set(channelmonitor.FieldLockedFields, v)
+	return u
+}
+
+// UpdateLockedFields sets the "locked_fields" field to the value that was provided on create.
+func (u *ChannelMonitorUpsert) UpdateLockedFields() *ChannelMonitorUpsert {
+	u.SetExcluded(channelmonitor.FieldLockedFields)
 	return u
 }
 
@@ -1189,6 +1297,62 @@ func (u *ChannelMonitorUpsertOne) UpdateGroupName() *ChannelMonitorUpsertOne {
 func (u *ChannelMonitorUpsertOne) ClearGroupName() *ChannelMonitorUpsertOne {
 	return u.Update(func(s *ChannelMonitorUpsert) {
 		s.ClearGroupName()
+	})
+}
+
+// SetGroupID sets the "group_id" field.
+func (u *ChannelMonitorUpsertOne) SetGroupID(v int64) *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.SetGroupID(v)
+	})
+}
+
+// AddGroupID adds v to the "group_id" field.
+func (u *ChannelMonitorUpsertOne) AddGroupID(v int64) *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.AddGroupID(v)
+	})
+}
+
+// UpdateGroupID sets the "group_id" field to the value that was provided on create.
+func (u *ChannelMonitorUpsertOne) UpdateGroupID() *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.UpdateGroupID()
+	})
+}
+
+// ClearGroupID clears the value of the "group_id" field.
+func (u *ChannelMonitorUpsertOne) ClearGroupID() *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.ClearGroupID()
+	})
+}
+
+// SetAutoSynced sets the "auto_synced" field.
+func (u *ChannelMonitorUpsertOne) SetAutoSynced(v bool) *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.SetAutoSynced(v)
+	})
+}
+
+// UpdateAutoSynced sets the "auto_synced" field to the value that was provided on create.
+func (u *ChannelMonitorUpsertOne) UpdateAutoSynced() *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.UpdateAutoSynced()
+	})
+}
+
+// SetLockedFields sets the "locked_fields" field.
+func (u *ChannelMonitorUpsertOne) SetLockedFields(v []string) *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.SetLockedFields(v)
+	})
+}
+
+// UpdateLockedFields sets the "locked_fields" field to the value that was provided on create.
+func (u *ChannelMonitorUpsertOne) UpdateLockedFields() *ChannelMonitorUpsertOne {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.UpdateLockedFields()
 	})
 }
 
@@ -1743,6 +1907,62 @@ func (u *ChannelMonitorUpsertBulk) UpdateGroupName() *ChannelMonitorUpsertBulk {
 func (u *ChannelMonitorUpsertBulk) ClearGroupName() *ChannelMonitorUpsertBulk {
 	return u.Update(func(s *ChannelMonitorUpsert) {
 		s.ClearGroupName()
+	})
+}
+
+// SetGroupID sets the "group_id" field.
+func (u *ChannelMonitorUpsertBulk) SetGroupID(v int64) *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.SetGroupID(v)
+	})
+}
+
+// AddGroupID adds v to the "group_id" field.
+func (u *ChannelMonitorUpsertBulk) AddGroupID(v int64) *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.AddGroupID(v)
+	})
+}
+
+// UpdateGroupID sets the "group_id" field to the value that was provided on create.
+func (u *ChannelMonitorUpsertBulk) UpdateGroupID() *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.UpdateGroupID()
+	})
+}
+
+// ClearGroupID clears the value of the "group_id" field.
+func (u *ChannelMonitorUpsertBulk) ClearGroupID() *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.ClearGroupID()
+	})
+}
+
+// SetAutoSynced sets the "auto_synced" field.
+func (u *ChannelMonitorUpsertBulk) SetAutoSynced(v bool) *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.SetAutoSynced(v)
+	})
+}
+
+// UpdateAutoSynced sets the "auto_synced" field to the value that was provided on create.
+func (u *ChannelMonitorUpsertBulk) UpdateAutoSynced() *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.UpdateAutoSynced()
+	})
+}
+
+// SetLockedFields sets the "locked_fields" field.
+func (u *ChannelMonitorUpsertBulk) SetLockedFields(v []string) *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.SetLockedFields(v)
+	})
+}
+
+// UpdateLockedFields sets the "locked_fields" field to the value that was provided on create.
+func (u *ChannelMonitorUpsertBulk) UpdateLockedFields() *ChannelMonitorUpsertBulk {
+	return u.Update(func(s *ChannelMonitorUpsert) {
+		s.UpdateLockedFields()
 	})
 }
 

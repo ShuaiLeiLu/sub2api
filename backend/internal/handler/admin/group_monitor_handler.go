@@ -145,6 +145,34 @@ func (h *GroupMonitorHandler) SavePlazaSettings(c *gin.Context) {
 	response.Success(c, true)
 }
 
+func (h *GroupMonitorHandler) ProbeSyncPreview(c *gin.Context) {
+	rep, err := h.svc.RunProbeSync(c.Request.Context(), true, false)
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	response.Success(c, rep)
+}
+
+func (h *GroupMonitorHandler) ProbeSyncRun(c *gin.Context) {
+	rep, err := h.svc.RunProbeSync(c.Request.Context(), false, false)
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	response.Success(c, rep)
+}
+
+func (h *GroupMonitorHandler) SaveProbeSyncSettings(c *gin.Context) {
+	var cfg service.GroupMonitorProbeSyncSettings
+	if err := c.ShouldBindJSON(&cfg); err != nil {
+		response.BadRequest(c, "请求参数无效")
+		return
+	}
+	if response.ErrorFrom(c, h.svc.SaveProbeSyncSettings(c.Request.Context(), cfg)) {
+		return
+	}
+	response.Success(c, true)
+}
+
 func (h *GroupMonitorHandler) SaveWeChat(c *gin.Context) {
 	var input service.GroupMonitorWeChatInput
 	if err := c.ShouldBindJSON(&input); err != nil {

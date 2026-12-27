@@ -125,6 +125,15 @@ func registerRoutes(
 	// 防止高频刷管理面接口打爆数据库（阈值可在系统设置中调整）。
 	panelRateLimiter := middleware2.NewPanelRateLimiter(redisClient, settingService)
 
+	if h != nil {
+		if h.Announcement != nil {
+			h.Announcement.SetDataDir(cfg.Pricing.DataDir)
+		}
+		if h.Admin != nil && h.Admin.Announcement != nil {
+			h.Admin.Announcement.SetDataDir(cfg.Pricing.DataDir)
+		}
+	}
+
 	// 注册各模块路由
 	routes.RegisterAuthRoutes(v1, h, jwtAuth, auditLog, redisClient, settingService, panelRateLimiter)
 	routes.RegisterUserRoutes(v1, h, jwtAuth, auditLog, settingService, panelRateLimiter)

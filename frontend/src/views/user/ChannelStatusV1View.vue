@@ -17,13 +17,22 @@
       :loading="loading"
       :detail-cache="detailCache"
       @card-click="openDetail"
+      @iq-click="openIQReasoning"
     />
 
     <MonitorDetailDialog
       :show="showDetail"
       :monitor-id="detailTarget?.id ?? null"
       :title="detailTitle"
+      :window="currentWindow"
       @close="closeDetail"
+    />
+
+    <MonitorIQReasoningDialog
+      :show="showIQReasoning"
+      :record="iqTargetRecord"
+      :monitor-name="iqTargetMonitorName"
+      @close="closeIQReasoning"
     />
   </AppLayout>
 </template>
@@ -36,8 +45,9 @@ import { extractApiErrorMessage } from '@/utils/apiError'
 import {
   list as listChannelMonitorViews,
   status as fetchChannelMonitorDetail,
-  type UserMonitorView,
   type UserMonitorDetail,
+  type UserMonitorIQRecord,
+  type UserMonitorView,
 } from '@/api/channelMonitor'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import MonitorHero, {
@@ -46,6 +56,7 @@ import MonitorHero, {
 } from '@/components/user/monitor/MonitorHero.vue'
 import MonitorCardGrid from '@/components/user/monitor/MonitorCardGrid.vue'
 import MonitorDetailDialog from '@/components/user/MonitorDetailDialog.vue'
+import MonitorIQReasoningDialog from '@/components/user/MonitorIQReasoningDialog.vue'
 import { DEFAULT_INTERVAL_SECONDS, STATUS_OPERATIONAL } from '@/constants/channelMonitor'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 
@@ -59,6 +70,9 @@ const currentWindow = ref<MonitorWindow>('7d')
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
 const showDetail = ref(false)
 const detailTarget = ref<UserMonitorView | null>(null)
+const showIQReasoning = ref(false)
+const iqTargetRecord = ref<UserMonitorIQRecord | null>(null)
+const iqTargetMonitorName = ref('')
 
 let abortController: AbortController | null = null
 
@@ -111,10 +125,8 @@ async function reload(silent = false) {
 
 async function refresh(silent = false) {
   await reload(silent)
-  // After base reload, refresh any cached detail records so non-7d availability
-  // values stay in sync without forcing the user to switch tabs again.
   if (currentWindow.value !== '7d') {
-    await Promise.all(items.value.map(it => loadDetail(it.id, true)))
+    await Promise.all(items.value.map((it) => loadDetail(it.id, true)))
   }
 }
 
@@ -129,7 +141,7 @@ async function loadDetail(id: number, force = false) {
 
 async function ensureDetailsForWindow() {
   if (currentWindow.value === '7d') return
-  await Promise.all(items.value.map(it => loadDetail(it.id)))
+  await Promise.all(items.value.map((it) => loadDetail(it.id)))
 }
 
 // ── Handlers ──
@@ -146,6 +158,18 @@ function openDetail(row: UserMonitorView) {
 function closeDetail() {
   showDetail.value = false
   detailTarget.value = null
+}
+
+function openIQReasoning(record: UserMonitorIQRecord, item: UserMonitorView) {
+  iqTargetRecord.value = record
+  iqTargetMonitorName.value = item.name
+  showIQReasoning.value = true
+}
+
+function closeIQReasoning() {
+  showIQReasoning.value = false
+  iqTargetRecord.value = null
+  iqTargetMonitorName.value = ''
 }
 
 watch(items, () => {

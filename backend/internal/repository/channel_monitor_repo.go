@@ -48,6 +48,8 @@ func (r *channelMonitorRepository) Create(ctx context.Context, m *service.Channe
 		SetPrimaryModel(m.PrimaryModel).
 		SetExtraModels(emptySliceIfNil(m.ExtraModels)).
 		SetGroupName(m.GroupName).
+		SetAutoSynced(m.AutoSynced).
+		SetLockedFields(emptySliceIfNil(m.LockedFields)).
 		SetEnabled(m.Enabled).
 		SetIntervalSeconds(m.IntervalSeconds).
 		SetJitterSeconds(m.JitterSeconds).
@@ -55,6 +57,9 @@ func (r *channelMonitorRepository) Create(ctx context.Context, m *service.Channe
 		SetExtraHeaders(channelMonitorHeadersForPersistence(m)).
 		SetBodyOverrideMode(defaultBodyModeRepo(m.BodyOverrideMode)).
 		SetCheckMode(defaultCheckModeRepo(m.CheckMode))
+	if m.GroupID != nil && *m.GroupID > 0 {
+		builder = builder.SetGroupID(*m.GroupID)
+	}
 	if m.TemplateID != nil {
 		builder = builder.SetTemplateID(*m.TemplateID)
 	}
@@ -120,12 +125,19 @@ func (r *channelMonitorRepository) Update(ctx context.Context, m *service.Channe
 		SetPrimaryModel(m.PrimaryModel).
 		SetExtraModels(emptySliceIfNil(m.ExtraModels)).
 		SetGroupName(m.GroupName).
+		SetAutoSynced(m.AutoSynced).
+		SetLockedFields(emptySliceIfNil(m.LockedFields)).
 		SetEnabled(m.Enabled).
 		SetIntervalSeconds(m.IntervalSeconds).
 		SetJitterSeconds(m.JitterSeconds).
 		SetExtraHeaders(channelMonitorHeadersForPersistence(m)).
 		SetBodyOverrideMode(defaultBodyModeRepo(m.BodyOverrideMode)).
 		SetCheckMode(defaultCheckModeRepo(m.CheckMode))
+	if m.GroupID != nil && *m.GroupID > 0 {
+		updater = updater.SetGroupID(*m.GroupID)
+	} else {
+		updater = updater.ClearGroupID()
+	}
 	if m.TemplateID != nil {
 		updater = updater.SetTemplateID(*m.TemplateID)
 	} else {
@@ -202,6 +214,78 @@ func (r *channelMonitorRepository) List(ctx context.Context, params service.Chan
 		out = append(out, entToServiceMonitor(row))
 	}
 	return out, int64(total), nil
+}
+
+func (r *channelMonitorRepository) ListAll(ctx context.Context) ([]*service.ChannelMonitor, error) {
+	rows, err := r.client.ChannelMonitor.Query().
+		Order(dbent.Asc(channelmonitor.FieldID)).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list all monitors: %w", err)
+	}
+	out := make([]*service.ChannelMonitor, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, entToServiceMonitor(row))
+	}
+	return out, nil
+}
+
+// ComputeGroupCacheStats 按分组聚合 7d/15d/30d 的 V2 缓存占比：
+// 缓存读取 ÷ (普通输入 + 缓存创建 + 缓存读取)，与 V2 统计口径保持一致。
+func (r *channelMonitorRepository) ComputeGroupCacheStats(ctx context.Context, groupIDs []int64) (map[int64]service.ChannelMonitorGroupCacheStats, error) {
+	out := make(map[int64]service.ChannelMonitorGroupCacheStats, len(groupIDs))
+	if r.db == nil || len(groupIDs) == 0 {
+		return out, nil
+	}
+	const q = `
+		SELECT group_id,
+		       COALESCE(SUM(cache_read_tokens) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days'), 0) AS read_7d,
+		       COALESCE(SUM(input_tokens + cache_creation_tokens + cache_read_tokens) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days'), 0) AS denom_7d,
+		       COALESCE(SUM(cache_read_tokens) FILTER (WHERE created_at >= NOW() - INTERVAL '15 days'), 0) AS read_15d,
+		       COALESCE(SUM(input_tokens + cache_creation_tokens + cache_read_tokens) FILTER (WHERE created_at >= NOW() - INTERVAL '15 days'), 0) AS denom_15d,
+		       COALESCE(SUM(cache_read_tokens), 0) AS read_30d,
+		       COALESCE(SUM(input_tokens + cache_creation_tokens + cache_read_tokens), 0) AS denom_30d,
+		       MAX(created_at) AS latest_at
+		FROM usage_logs
+		WHERE group_id = ANY($1)
+		  AND created_at >= NOW() - INTERVAL '30 days'
+		GROUP BY group_id
+	`
+	rows, err := r.db.QueryContext(ctx, q, pq.Array(groupIDs))
+	if err != nil {
+		return nil, fmt.Errorf("query group cache stats: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	pct := func(num, denom int64) *float64 {
+		if denom <= 0 {
+			return nil
+		}
+		v := float64(num) * 100.0 / float64(denom)
+		return &v
+	}
+	for rows.Next() {
+		var gid, r7, d7, r15, d15, r30, d30 int64
+		var latestAt sql.NullTime
+		if err := rows.Scan(&gid, &r7, &d7, &r15, &d15, &r30, &d30, &latestAt); err != nil {
+			return nil, fmt.Errorf("scan group cache stats: %w", err)
+		}
+		item := service.ChannelMonitorGroupCacheStats{
+			GroupID:      gid,
+			CacheRate7d:  pct(r7, d7),
+			CacheRate15d: pct(r15, d15),
+			CacheRate30d: pct(r30, d30),
+		}
+		if latestAt.Valid {
+			t := latestAt.Time.UTC()
+			item.UpdatedAt = &t
+		}
+		out[gid] = item
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // ---------- 调度器辅助 ----------
@@ -779,6 +863,8 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 		PrimaryModel:         row.PrimaryModel,
 		ExtraModels:          extras,
 		GroupName:            row.GroupName,
+		AutoSynced:           row.AutoSynced,
+		LockedFields:         emptySliceIfNil(row.LockedFields),
 		Enabled:              row.Enabled,
 		IntervalSeconds:      row.IntervalSeconds,
 		JitterSeconds:        row.JitterSeconds,
@@ -791,6 +877,10 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 		BodyOverride:         row.BodyOverride,
 		CheckMode:            defaultCheckModeRepo(row.CheckMode),
 		DuplicateOperationID: duplicateOperationID,
+	}
+	if row.GroupID != nil {
+		id := *row.GroupID
+		out.GroupID = &id
 	}
 	if row.TemplateID != nil {
 		id := *row.TemplateID

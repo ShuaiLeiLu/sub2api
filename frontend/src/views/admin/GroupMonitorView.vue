@@ -94,6 +94,12 @@
         @refresh="refresh()"
       />
 
+      <GroupMonitorProbeSyncTab
+        v-if="activeTab === 'probeSync' && state"
+        :state="state"
+        @refresh="refresh()"
+      />
+
       <GroupMonitorWeChatTab
         v-if="activeTab === 'wechat' && state"
         :state="state"
@@ -113,6 +119,7 @@ import Icon from '@/components/icons/Icon.vue'
 import GroupMonitorGroupsTab from '@/components/admin/groupMonitor/GroupMonitorGroupsTab.vue'
 import GroupMonitorHistoryTab from '@/components/admin/groupMonitor/GroupMonitorHistoryTab.vue'
 import GroupMonitorPlazaTab from '@/components/admin/groupMonitor/GroupMonitorPlazaTab.vue'
+import GroupMonitorProbeSyncTab from '@/components/admin/groupMonitor/GroupMonitorProbeSyncTab.vue'
 import GroupMonitorWeChatTab from '@/components/admin/groupMonitor/GroupMonitorWeChatTab.vue'
 import GroupMonitorRecordModal from '@/components/admin/groupMonitor/GroupMonitorRecordModal.vue'
 import { extractErrMessage } from '@/components/admin/groupMonitor/utils'
@@ -130,10 +137,11 @@ const tabs = [
   { key: 'groups', labelKey: 'groupMonitor.tabs.groups' },
   { key: 'history', labelKey: 'groupMonitor.tabs.history' },
   { key: 'plaza', labelKey: 'groupMonitor.tabs.plaza' },
+  { key: 'probeSync', labelKey: 'groupMonitor.tabs.probeSync' },
   { key: 'wechat', labelKey: 'groupMonitor.tabs.wechat' },
 ] as const
 
-const activeTab = ref<'groups' | 'history' | 'plaza' | 'wechat'>('groups')
+const activeTab = ref<'groups' | 'history' | 'plaza' | 'probeSync' | 'wechat'>('groups')
 const state = ref<GroupMonitorState | null>(null)
 const loading = ref(false)
 const provisioning = ref(false)
@@ -214,7 +222,12 @@ let timer: number | undefined
 onMounted(() => {
   refresh(true)
   timer = window.setInterval(() => {
-    if (!document.hidden && (state.value?.groups.some((g) => g.running) || state.value?.plaza.running)) {
+    if (
+      !document.hidden &&
+      (state.value?.groups.some((g) => g.running) ||
+        state.value?.plaza.running ||
+        state.value?.probe_sync?.running)
+    ) {
       refresh(false)
     }
   }, 4000)

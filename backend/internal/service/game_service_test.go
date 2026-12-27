@@ -149,3 +149,12 @@ func TestGameEngineRunnerInternalCallbacks(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec3.Code)
 	require.Contains(t, rec3.Body.String(), `"validUntil"`)
 }
+
+func TestSanitizeGameHeaderAvatarURL(t *testing.T) {
+	require.Equal(t, "", sanitizeGameHeaderAvatarURL("data:image/jpeg;base64,/9j/4AAQSkZJRg=="))
+	require.Equal(t, "", sanitizeGameHeaderAvatarURL("DATA:image/png;base64,iVBORw0KGgo="))
+	require.Equal(t, "", sanitizeGameHeaderAvatarURL("javascript:alert(1)"))
+	require.Equal(t, "", sanitizeGameHeaderAvatarURL("https://cdn.example.com/"+string(bytes.Repeat([]byte("a"), 1100))))
+	require.Equal(t, "https://cdn.example.com/avatar.png", sanitizeGameHeaderAvatarURL("  https://cdn.example.com/avatar.png  "))
+	require.Equal(t, "/api/v1/avatars/1.png", sanitizeGameHeaderAvatarURL("/api/v1/avatars/1.png"))
+}

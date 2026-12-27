@@ -112,6 +112,44 @@ export interface GroupMonitorPlazaReport {
   errors: string[]
 }
 
+export interface GroupMonitorProbeSyncItem {
+  monitor_id: number
+  group_id: number
+  group_name: string
+  monitor_name: string
+  platform: string
+  provider: string
+  action: 'create' | 'update' | 'delete' | 'unchanged' | 'skip'
+  source: string
+  prev_model?: string
+  model?: string
+  locked_fields: string[]
+  changed: string[]
+  updated: boolean
+  error?: string | null
+}
+
+export interface GroupMonitorProbeSyncSkipped {
+  group_id: number
+  group_name: string
+  platform: string
+  reason: string
+}
+
+export interface GroupMonitorProbeSyncReport {
+  time: number
+  dry_run: boolean
+  scheduled: boolean
+  created_count: number
+  updated_count: number
+  deleted_count: number
+  unchanged_count: number
+  skipped_count: number
+  items: GroupMonitorProbeSyncItem[]
+  skipped_groups: GroupMonitorProbeSyncSkipped[]
+  errors: string[]
+}
+
 export interface GroupMonitorState {
   groups: GroupMonitorGroup[]
   records: GroupMonitorRecord[]
@@ -126,6 +164,12 @@ export interface GroupMonitorState {
     synced: number
     running: boolean
     report: GroupMonitorPlazaReport | null
+  }
+  probe_sync: {
+    enabled: boolean
+    synced: number
+    running: boolean
+    report: GroupMonitorProbeSyncReport | null
   }
   question: string
 }
@@ -204,6 +248,21 @@ export async function savePlazaSettings(enabled: boolean): Promise<boolean> {
   return data
 }
 
+export async function probeSyncPreview(): Promise<GroupMonitorProbeSyncReport> {
+  const { data } = await apiClient.post<GroupMonitorProbeSyncReport>('/admin/group-monitor/probe-sync/preview', {})
+  return data
+}
+
+export async function probeSyncRun(): Promise<GroupMonitorProbeSyncReport> {
+  const { data } = await apiClient.post<GroupMonitorProbeSyncReport>('/admin/group-monitor/probe-sync/sync', {})
+  return data
+}
+
+export async function saveProbeSyncSettings(enabled: boolean): Promise<boolean> {
+  const { data } = await apiClient.put<boolean>('/admin/group-monitor/probe-sync/settings', { enabled })
+  return data
+}
+
 export async function saveWeChat(body: {
   url: string
   username: string
@@ -237,6 +296,9 @@ export const groupMonitorAPI = {
   plazaPreview,
   plazaSync,
   savePlazaSettings,
+  probeSyncPreview,
+  probeSyncRun,
+  saveProbeSyncSettings,
   saveWeChat,
   verifyWeChat,
   testWeChat,

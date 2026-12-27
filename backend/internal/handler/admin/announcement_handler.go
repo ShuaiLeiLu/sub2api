@@ -17,6 +17,7 @@ import (
 // AnnouncementHandler handles admin announcement management
 type AnnouncementHandler struct {
 	announcementService *service.AnnouncementService
+	dataDir             string
 }
 
 // NewAnnouncementHandler creates a new admin announcement handler
@@ -24,6 +25,14 @@ func NewAnnouncementHandler(announcementService *service.AnnouncementService) *A
 	return &AnnouncementHandler{
 		announcementService: announcementService,
 	}
+}
+
+// SetDataDir sets the base data directory used for storing announcement assets.
+func (h *AnnouncementHandler) SetDataDir(dataDir string) {
+	if h == nil {
+		return
+	}
+	h.dataDir = strings.TrimSpace(dataDir)
 }
 
 type CreateAnnouncementRequest struct {

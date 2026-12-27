@@ -25,7 +25,11 @@ type ChannelMonitorRepository interface {
 	Update(ctx context.Context, m *ChannelMonitor) error
 	Delete(ctx context.Context, id int64) error
 	List(ctx context.Context, params ChannelMonitorListParams) ([]*ChannelMonitor, int64, error)
+	ListAll(ctx context.Context) ([]*ChannelMonitor, error)
 	FindByDuplicateOperationID(ctx context.Context, operationID string) (*ChannelMonitor, error)
+
+	// 用户端分组缓存占比聚合（V2 口径：cache_read / (input + cache_creation + cache_read)）
+	ComputeGroupCacheStats(ctx context.Context, groupIDs []int64) (map[int64]ChannelMonitorGroupCacheStats, error)
 
 	// 调度器辅助
 	ListEnabled(ctx context.Context) ([]*ChannelMonitor, error)
@@ -68,6 +72,16 @@ type channelMonitorRuntimeReader interface {
 	GetChannelMonitorRuntime(ctx context.Context) ChannelMonitorRuntime
 }
 
+// UserMonitorIQProvider 提供关联分组近 24 小时糖果题智商检测轨迹（由 GroupMonitorService 实现）。
+type UserMonitorIQProvider interface {
+	GetUserMonitorIQMap(ctx context.Context, groupIDs []int64) (map[int64]*UserMonitorIQSummary, error)
+}
+
+type channelMonitorCacheStatsEntry struct {
+	stats     map[int64]ChannelMonitorGroupCacheStats
+	expiresAt time.Time
+}
+
 // ChannelMonitorService 渠道监控管理服务。
 type ChannelMonitorService struct {
 	repo      ChannelMonitorRepository
@@ -82,6 +96,15 @@ type ChannelMonitorService struct {
 	// 之后构造，构造参数注入会破坏既有依赖顺序）。nil 时 fail-closed：
 	// 配额模式的检测产出「未配置」错误快照，Create/Update 关联账号直接报错。
 	quotaFetcher *ChannelMonitorQuotaFetcher
+	// localGatewayBase 本机回环网关基址，供 MonitorLocalGatewayEndpoint 探活使用。
+	localGatewayBase string
+	// groupRepo 可选：用于为用户端视图补充分组倍率与名称回退匹配。
+	groupRepo GroupRepository
+	// iqProvider 可选：用于为用户端视图补充 24h 糖果题智商检测轨迹。
+	iqProvider UserMonitorIQProvider
+
+	cacheStatsMu    sync.Mutex
+	cacheStatsEntry *channelMonitorCacheStatsEntry
 }
 
 const maxChannelMonitorNameRunes = 100
@@ -104,6 +127,30 @@ func (s *ChannelMonitorService) SetRuntimeReader(r channelMonitorRuntimeReader) 
 		return
 	}
 	s.settings = r
+}
+
+// SetLocalGatewayBase 注入本机回环网关地址（如 http://127.0.0.1:8080）。
+func (s *ChannelMonitorService) SetLocalGatewayBase(base string) {
+	if s == nil {
+		return
+	}
+	s.localGatewayBase = strings.TrimRight(strings.TrimSpace(base), "/")
+}
+
+// SetGroupRepo 注入分组仓储，用于用户端补齐倍率信息。
+func (s *ChannelMonitorService) SetGroupRepo(r GroupRepository) {
+	if s == nil {
+		return
+	}
+	s.groupRepo = r
+}
+
+// SetIQProvider 注入 24h 糖果题智商检测轨迹提供者。
+func (s *ChannelMonitorService) SetIQProvider(p UserMonitorIQProvider) {
+	if s == nil {
+		return
+	}
+	s.iqProvider = p
 }
 
 func (s *ChannelMonitorService) probeRuntime(ctx context.Context) ChannelMonitorRuntime {
@@ -172,6 +219,9 @@ func (s *ChannelMonitorService) Create(ctx context.Context, p ChannelMonitorCrea
 		PrimaryModel:     normalizeMonitorPrimaryModel(p.Provider, checkMode, p.PrimaryModel),
 		ExtraModels:      normalizeModels(p.ExtraModels),
 		GroupName:        strings.TrimSpace(p.GroupName),
+		GroupID:          cloneInt64Pointer(p.GroupID),
+		AutoSynced:       p.AutoSynced,
+		LockedFields:     normalizeLockedFields(p.LockedFields),
 		Enabled:          p.Enabled,
 		IntervalSeconds:  p.IntervalSeconds,
 		JitterSeconds:    p.JitterSeconds,
@@ -427,10 +477,36 @@ func (s *ChannelMonitorService) validateLinkedAccount(ctx context.Context, provi
 }
 
 // Update 更新监控。APIKey 字段：nil 或空字符串 = 不修改；非空 = 加密后覆盖。
+// 对 auto_synced 监控，管理员手动修改的字段会自动加入 LockedFields，防止后续自动同步覆盖。
 func (s *ChannelMonitorService) Update(ctx context.Context, id int64, p ChannelMonitorUpdateParams) (*ChannelMonitor, error) {
+	return s.updateInternal(ctx, id, p, true)
+}
+
+// SyncUpdate 由分组自动同步任务调用：更新未锁定字段，不触发管理员字段锁定。
+func (s *ChannelMonitorService) SyncUpdate(ctx context.Context, id int64, p ChannelMonitorUpdateParams) (*ChannelMonitor, error) {
+	return s.updateInternal(ctx, id, p, false)
+}
+
+// ListAllMonitors 列出全部监控项（已解密 APIKey），供分组自动同步对账使用。
+func (s *ChannelMonitorService) ListAllMonitors(ctx context.Context) ([]*ChannelMonitor, error) {
+	items, err := s.repo.ListAll(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list all channel monitors: %w", err)
+	}
+	for _, it := range items {
+		s.decryptInPlace(it)
+	}
+	return items, nil
+}
+
+func (s *ChannelMonitorService) updateInternal(ctx context.Context, id int64, p ChannelMonitorUpdateParams, trackAdminLocks bool) (*ChannelMonitor, error) {
 	existing, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	var pendingLocks []string
+	if trackAdminLocks && existing.AutoSynced && p.LockedFields == nil {
+		pendingLocks = detectAdminModifiedFields(existing, p)
 	}
 	if err := applyMonitorUpdate(existing, p); err != nil {
 		return nil, err
@@ -439,6 +515,14 @@ func (s *ChannelMonitorService) Update(ctx context.Context, id int64, p ChannelM
 	newPlainAPIKey, apiKeyUpdated, err := s.applyAPIKeyUpdate(existing, p.APIKey)
 	if err != nil {
 		return nil, err
+	}
+	if trackAdminLocks && existing.AutoSynced && p.LockedFields == nil {
+		if apiKeyUpdated {
+			pendingLocks = append(pendingLocks, MonitorLockFieldAPIKey)
+		}
+		if len(pendingLocks) > 0 {
+			existing.LockedFields = mergeLockedFields(existing.LockedFields, pendingLocks)
+		}
 	}
 	if err := s.validateProbeAPIKey(existing, newPlainAPIKey); err != nil {
 		return nil, err
@@ -700,7 +784,7 @@ func (s *ChannelMonitorService) runChecksConcurrent(ctx context.Context, m *Chan
 	results := make([]*CheckResult, len(models))
 
 	// ping 共享一次，所有模型记录同一个 ping 延迟。
-	pingMs := pingEndpointOrigin(ctx, m.Endpoint)
+	pingMs := pingEndpointOriginWithBase(ctx, m.Endpoint, s.localGatewayBase)
 
 	// 所有模型共用同一份 CheckOptions（来自监控的快照字段）。
 	opts := &CheckOptions{
@@ -708,6 +792,7 @@ func (s *ChannelMonitorService) runChecksConcurrent(ctx context.Context, m *Chan
 		ExtraHeaders:     m.ExtraHeaders,
 		BodyOverrideMode: m.BodyOverrideMode,
 		BodyOverride:     m.BodyOverride,
+		LocalGatewayBase: s.localGatewayBase,
 	}
 
 	var eg errgroup.Group
@@ -942,6 +1027,20 @@ func applyMonitorUpdate(existing *ChannelMonitor, p ChannelMonitorUpdateParams) 
 	}
 	if p.GroupName != nil {
 		existing.GroupName = strings.TrimSpace(*p.GroupName)
+	}
+	if p.GroupID != nil {
+		if *p.GroupID > 0 {
+			id := *p.GroupID
+			existing.GroupID = &id
+		} else {
+			existing.GroupID = nil
+		}
+	}
+	if p.AutoSynced != nil {
+		existing.AutoSynced = *p.AutoSynced
+	}
+	if p.LockedFields != nil {
+		existing.LockedFields = normalizeLockedFields(*p.LockedFields)
 	}
 	if p.Enabled != nil {
 		existing.Enabled = *p.Enabled

@@ -17,6 +17,12 @@ func RegisterUserRoutes(
 	settingService *service.SettingService,
 	panelRateLimiter *middleware.PanelRateLimiter,
 ) {
+	// 公告图片资源：浏览器 <img> 标签无法携带 Authorization 头，因此不要求 JWT；
+	// 文件名为不可预测的随机标识，且处理器严格限制后缀和路径边界。
+	if h != nil && h.Announcement != nil {
+		v1.GET("/announcements/images/:filename", h.Announcement.ServeImage)
+	}
+
 	authenticated := v1.Group("")
 	authenticated.Use(gin.HandlerFunc(jwtAuth))
 	authenticated.Use(middleware.BackendModeUserGuard(settingService))

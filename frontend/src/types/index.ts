@@ -412,6 +412,13 @@ export interface AnnouncementUserReadStatus {
   read_at?: string
 }
 
+export interface UploadedAnnouncementImage {
+  url: string
+  filename: string
+  content_type: string
+  size: number
+}
+
 // ==================== Proxy Node Types ====================
 
 export interface ProxyNode {

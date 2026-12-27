@@ -19,28 +19,31 @@ import (
 )
 
 type GroupMonitorService struct {
-	repo               GroupMonitorRepository
-	cfgApp             *config.Config
-	groupRepo          GroupRepository
-	apiKeyRepo         APIKeyRepository
-	apiKeyService      *APIKeyService
-	userRepo           UserRepository
-	channelRepo        ChannelRepository
-	channelService     *ChannelService
-	accountRepo        AccountRepository
-	accountTestService *AccountTestService
-	encryptor          SecretEncryptor
-	httpClient         *http.Client
+	repo                  GroupMonitorRepository
+	cfgApp                *config.Config
+	groupRepo             GroupRepository
+	apiKeyRepo            APIKeyRepository
+	apiKeyService         *APIKeyService
+	userRepo              UserRepository
+	channelRepo           ChannelRepository
+	channelService        *ChannelService
+	accountRepo           AccountRepository
+	accountTestService    *AccountTestService
+	encryptor             SecretEncryptor
+	channelMonitorService *ChannelMonitorService
+	httpClient            *http.Client
 
-	mu           sync.Mutex
-	cfg          gmStoredConfig
-	loaded       bool
-	running      map[int64]bool
-	plazaReport  *GroupMonitorPlazaReport
-	plazaRunning atomic.Bool
-	sendMu       sync.Mutex
-	jobs         chan struct{}
-	wg           sync.WaitGroup
+	mu               sync.Mutex
+	cfg              gmStoredConfig
+	loaded           bool
+	running          map[int64]bool
+	plazaReport      *GroupMonitorPlazaReport
+	plazaRunning     atomic.Bool
+	probeSyncReport  *GroupMonitorProbeSyncReport
+	probeSyncRunning atomic.Bool
+	sendMu           sync.Mutex
+	jobs             chan struct{}
+	wg               sync.WaitGroup
 }
 
 // NewGroupMonitorService creates a GroupMonitorService without starting background loops.
@@ -84,6 +87,14 @@ func NewGroupMonitorService(
 	}
 }
 
+// SetChannelMonitorService binds ChannelMonitorService for active-probe group auto-sync.
+func (s *GroupMonitorService) SetChannelMonitorService(cms *ChannelMonitorService) {
+	if s == nil {
+		return
+	}
+	s.channelMonitorService = cms
+}
+
 // ProvideGroupMonitorService wires GroupMonitorService for DI.
 func ProvideGroupMonitorService(
 	repo GroupMonitorRepository,
@@ -97,8 +108,9 @@ func ProvideGroupMonitorService(
 	accountRepo AccountRepository,
 	accountTestService *AccountTestService,
 	encryptor SecretEncryptor,
+	channelMonitorService *ChannelMonitorService,
 ) *GroupMonitorService {
-	return NewGroupMonitorService(
+	svc := NewGroupMonitorService(
 		repo,
 		cfg,
 		groupRepo,
@@ -111,6 +123,11 @@ func ProvideGroupMonitorService(
 		accountTestService,
 		encryptor,
 	)
+	svc.SetChannelMonitorService(channelMonitorService)
+	if channelMonitorService != nil {
+		channelMonitorService.SetIQProvider(svc)
+	}
+	return svc
 }
 
 // Wait blocks until all in-flight check and delivery goroutines complete.
@@ -334,6 +351,11 @@ func (s *GroupMonitorService) GetState(ctx context.Context, filter GroupMonitorF
 		cp := *s.plazaReport
 		plazaRep = &cp
 	}
+	var probeSyncRep *GroupMonitorProbeSyncReport
+	if s.probeSyncReport != nil {
+		cp := *s.probeSyncReport
+		probeSyncRep = &cp
+	}
 	s.mu.Unlock()
 
 	views := make([]GroupMonitorGroupView, 0, len(groups))
@@ -384,6 +406,12 @@ func (s *GroupMonitorService) GetState(ctx context.Context, filter GroupMonitorF
 			Synced:  cfg.PlazaSynced,
 			Running: s.plazaRunning.Load(),
 			Report:  plazaRep,
+		},
+		ProbeSync: GroupMonitorProbeSyncState{
+			Enabled: cfg.ProbeSync.Enabled,
+			Synced:  cfg.ProbeSynced,
+			Running: s.probeSyncRunning.Load(),
+			Report:  probeSyncRep,
 		},
 		Question: GroupMonitorQuestion,
 	}, nil
@@ -785,7 +813,7 @@ func (s *GroupMonitorService) startChecks(ctx context.Context, manualIDs []int64
 
 func (s *GroupMonitorService) executeCheck(ctx context.Context, job gmJob, scheduled, busy bool) GroupMonitorRecord {
 	start := time.Now()
-	var answer string
+	var answer, reasoning, fullReply string
 	var err error
 	if busy {
 		err = errors.New("该组已有检测在运行")
@@ -794,7 +822,7 @@ func (s *GroupMonitorService) executeCheck(ctx context.Context, job gmJob, sched
 	} else {
 		s.jobs <- struct{}{}
 		defer func() { <-s.jobs }()
-		answer, err = s.callGatewayCheck(ctx, job.key, job.opt)
+		answer, reasoning, fullReply, err = s.callGatewayCheck(ctx, job.key, job.opt)
 	}
 	status := "error"
 	if err == nil {
@@ -820,6 +848,8 @@ func (s *GroupMonitorService) executeCheck(ctx context.Context, job gmJob, sched
 		Scheduled: scheduled,
 		Status:    status,
 		Answer:    answer,
+		Reasoning: reasoning,
+		FullReply: fullReply,
 		MS:        time.Since(start).Milliseconds(),
 		Push:      "未推送",
 	}
@@ -854,7 +884,7 @@ func (s *GroupMonitorService) fetchModelsByKey(ctx context.Context, key string) 
 	return out, nil
 }
 
-func (s *GroupMonitorService) callGatewayCheck(ctx context.Context, key string, opt GroupMonitorOptions) (string, error) {
+func (s *GroupMonitorService) callGatewayCheck(ctx context.Context, key string, opt GroupMonitorOptions) (answer, reasoning, fullReply string, err error) {
 	messages := []map[string]string{{"role": "user", "content": GroupMonitorQuestion}}
 	var endpoint string
 	var payload map[string]any
@@ -872,30 +902,30 @@ func (s *GroupMonitorService) callGatewayCheck(ctx context.Context, key string, 
 			payload["reasoning_effort"] = effort
 		}
 	default:
-		return "", errors.New("未知接口")
+		return "", "", "", errors.New("未知接口")
 	}
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
-		return "", err
+		return "", "", "", err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
 	if err != nil {
-		return "", err
+		return "", "", "", err
 	}
 	req.Header.Set("Authorization", "Bearer "+key)
 	req.Header.Set("Content-Type", "application/json")
 	raw, err := s.doGatewayJSON(req)
 	if err != nil {
-		return "", err
+		return "", "", "", err
 	}
-	answer, err := extractGroupMonitorAnswer(raw)
+	answer, reasoning, fullReply, err = extractGroupMonitorAnswerDetailed(raw)
 	if err != nil {
-		return "", err
+		return "", "", "", err
 	}
-	if strings.Contains(answer, key) {
-		return "", errors.New("返回内容含敏感信息")
+	if strings.Contains(answer, key) || strings.Contains(reasoning, key) || strings.Contains(fullReply, key) {
+		return "", "", "", errors.New("返回内容含敏感信息")
 	}
-	return answer, nil
+	return answer, reasoning, fullReply, nil
 }
 
 func (s *GroupMonitorService) doGatewayJSON(req *http.Request) ([]byte, error) {
@@ -1016,10 +1046,16 @@ func (s *GroupMonitorService) RunHourlyMaintenance(ctx context.Context) {
 	}
 	s.mu.Lock()
 	plazaEnabled := s.cfg.Plaza.Enabled
+	probeSyncEnabled := s.cfg.ProbeSync.Enabled
 	s.mu.Unlock()
 	if plazaEnabled {
 		if _, err := s.RunPlazaSync(ctx, false, true); err != nil {
 			slog.Warn("group_monitor_plaza_sync_failed", "error", err)
+		}
+	}
+	if probeSyncEnabled {
+		if _, err := s.RunProbeSync(ctx, false, true); err != nil {
+			slog.Warn("group_monitor_probe_sync_failed", "error", err)
 		}
 	}
 }

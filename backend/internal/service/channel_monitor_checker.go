@@ -24,6 +24,27 @@ var monitorHTTPClient = newSSRFSafeHTTPClient(monitorRequestTimeout)
 // monitorPingHTTPClient 用于 endpoint origin 的 HEAD ping，超时更短。
 var monitorPingHTTPClient = newSSRFSafeHTTPClient(monitorPingTimeout)
 
+// monitorLocalHTTPClient / monitorLocalPingHTTPClient 仅用于 MonitorLocalGatewayEndpoint（指向本机回环网关），
+// 不走系统代理、不跟随重定向，避免外部 SSRF 与回环代理问题。
+var monitorLocalHTTPClient = newLocalGatewayHTTPClient(monitorRequestTimeout)
+var monitorLocalPingHTTPClient = newLocalGatewayHTTPClient(monitorPingTimeout)
+
+func newLocalGatewayHTTPClient(timeout time.Duration) *http.Client {
+	tr := &http.Transport{
+		Proxy:                 nil,
+		MaxIdleConns:          16,
+		IdleConnTimeout:       monitorIdleConnTimeout,
+		ResponseHeaderTimeout: monitorResponseHeaderTimeout,
+	}
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: servertiming.WrapRoundTripper(tr),
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
 // newSSRFSafeHTTPClient 返回一个使用 safeDialContext 的 http.Client。
 // 仅供监控模块对外发起请求使用——所有目标都应是公网 endpoint。
 func newSSRFSafeHTTPClient(timeout time.Duration) *http.Client {
@@ -50,6 +71,8 @@ type CheckOptions struct {
 	// BodyOverride 在 merge 模式下做浅合并（key 命中黑名单时静默丢弃），
 	// 在 replace 模式下直接当作完整 body。
 	BodyOverride map[string]any
+	// LocalGatewayBase 当 endpoint == MonitorLocalGatewayEndpoint 时解析到的本机网关基址（如 http://127.0.0.1:8080）。
+	LocalGatewayBase string
 }
 
 // runCheckForModel 对单个 (provider, model) 做一次完整检测。
@@ -130,7 +153,17 @@ func bodyOverrideMode(opts *CheckOptions) string {
 // pingEndpointOrigin 对 endpoint 的 origin (scheme://host) 发起 HEAD 请求，返回耗时。
 // 失败时返回 nil（不影响主状态判定）。
 func pingEndpointOrigin(ctx context.Context, endpoint string) *int {
-	origin, err := extractOrigin(endpoint)
+	return pingEndpointOriginWithBase(ctx, endpoint, "")
+}
+
+func pingEndpointOriginWithBase(ctx context.Context, endpoint, localBase string) *int {
+	client := monitorPingHTTPClient
+	target := endpoint
+	if strings.TrimSpace(endpoint) == MonitorLocalGatewayEndpoint {
+		client = monitorLocalPingHTTPClient
+		target = resolveLocalGatewayBase(localBase)
+	}
+	origin, err := extractOrigin(target)
 	if err != nil || origin == "" {
 		return nil
 	}
@@ -139,7 +172,7 @@ func pingEndpointOrigin(ctx context.Context, endpoint string) *int {
 		return nil
 	}
 	start := time.Now()
-	resp, err := monitorPingHTTPClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil
 	}
@@ -147,6 +180,14 @@ func pingEndpointOrigin(ctx context.Context, endpoint string) *int {
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, monitorPingDiscardMaxBytes))
 	ms := int(time.Since(start) / time.Millisecond)
 	return &ms
+}
+
+func resolveLocalGatewayBase(base string) string {
+	base = strings.TrimRight(strings.TrimSpace(base), "/")
+	if base != "" {
+		return base
+	}
+	return "http://127.0.0.1:8080"
 }
 
 // providerAdapter 描述某个 provider 在 challenge 检测中需要的几件事：
@@ -304,8 +345,18 @@ func callProvider(ctx context.Context, provider, endpoint, apiKey, model, prompt
 		return "", "", 0, err
 	}
 	headers := mergeHeaders(adapter.buildHeaders(apiKey), opts)
-	full := joinURL(endpoint, monitorRequestPath(provider, endpoint, adapter, model))
-	respBytes, status, err := postRawJSON(ctx, full, body, headers)
+	client := monitorHTTPClient
+	effectiveEndpoint := endpoint
+	if strings.TrimSpace(endpoint) == MonitorLocalGatewayEndpoint {
+		localBase := ""
+		if opts != nil {
+			localBase = opts.LocalGatewayBase
+		}
+		effectiveEndpoint = resolveLocalGatewayBase(localBase)
+		client = monitorLocalHTTPClient
+	}
+	full := joinURL(effectiveEndpoint, monitorRequestPath(provider, effectiveEndpoint, adapter, model))
+	respBytes, status, err := postRawJSONWithClient(ctx, client, full, body, headers)
 	if err != nil {
 		return "", "", status, err
 	}
@@ -543,6 +594,10 @@ func hasNonEmptyBodyValue(v any) bool {
 // postRawJSON 发送 POST + 已序列化好的 JSON 字节，限制响应体大小，返回响应字节、HTTP status、错误。
 // adapter 自行 marshal 是为了精确控制字段顺序与类型，所以这里直接收 []byte 而不是 any。
 func postRawJSON(ctx context.Context, fullURL string, payload []byte, headers map[string]string) ([]byte, int, error) {
+	return postRawJSONWithClient(ctx, monitorHTTPClient, fullURL, payload, headers)
+}
+
+func postRawJSONWithClient(ctx context.Context, client *http.Client, fullURL string, payload []byte, headers map[string]string) ([]byte, int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fullURL, bytes.NewReader(payload))
 	if err != nil {
 		return nil, 0, fmt.Errorf("build request: %w", err)
@@ -553,7 +608,7 @@ func postRawJSON(ctx context.Context, fullURL string, payload []byte, headers ma
 		req.Header.Set(k, v)
 	}
 
-	resp, err := monitorHTTPClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, 0, fmt.Errorf("do request: %w", err)
 	}

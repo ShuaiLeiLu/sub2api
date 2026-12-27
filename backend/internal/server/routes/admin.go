@@ -153,6 +153,9 @@ func registerGroupMonitorRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		gm.POST("/plaza/preview", h.Admin.GroupMonitor.PlazaPreview)
 		gm.POST("/plaza/sync", h.Admin.GroupMonitor.PlazaSync)
 		gm.PUT("/plaza/settings", h.Admin.GroupMonitor.SavePlazaSettings)
+		gm.POST("/probe-sync/preview", h.Admin.GroupMonitor.ProbeSyncPreview)
+		gm.POST("/probe-sync/sync", h.Admin.GroupMonitor.ProbeSyncRun)
+		gm.PUT("/probe-sync/settings", h.Admin.GroupMonitor.SaveProbeSyncSettings)
 		gm.PUT("/wechat", h.Admin.GroupMonitor.SaveWeChat)
 		gm.POST("/wechat/verify", h.Admin.GroupMonitor.VerifyWeChat)
 		gm.POST("/wechat/test", h.Admin.GroupMonitor.TestWeChat)
@@ -495,6 +498,7 @@ func registerAnnouncementRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	{
 		announcements.GET("", h.Admin.Announcement.List)
 		announcements.POST("", h.Admin.Announcement.Create)
+		announcements.POST("/images", h.Admin.Announcement.UploadImage)
 		announcements.GET("/:id", h.Admin.Announcement.GetByID)
 		announcements.PUT("/:id", h.Admin.Announcement.Update)
 		announcements.DELETE("/:id", h.Admin.Announcement.Delete)

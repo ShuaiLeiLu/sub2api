@@ -183,7 +183,13 @@
 
         <div>
           <label class="input-label">{{ t('admin.announcements.form.content') }}</label>
-          <textarea v-model="form.content" rows="6" class="input" required></textarea>
+          <AnnouncementContentEditor
+            ref="contentEditorRef"
+            v-model="form.content"
+            required
+            :disabled="saving"
+            @uploading-change="contentUploading = $event"
+          />
         </div>
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -222,7 +228,12 @@
           <button type="button" @click="closeEdit" class="btn btn-secondary">
             {{ t('common.cancel') }}
           </button>
-          <button type="submit" form="announcement-form" :disabled="saving" class="btn btn-primary">
+          <button
+            type="submit"
+            form="announcement-form"
+            :disabled="saving || contentUploading"
+            class="btn btn-primary"
+          >
             {{ saving ? t('common.saving') : t('common.save') }}
           </button>
         </div>
@@ -278,6 +289,7 @@ import Icon from '@/components/icons/Icon.vue'
 
 import AnnouncementTargetingEditor from '@/components/admin/announcements/AnnouncementTargetingEditor.vue'
 import AnnouncementReadStatusDialog from '@/components/admin/announcements/AnnouncementReadStatusDialog.vue'
+import AnnouncementContentEditor from '@/components/admin/announcements/AnnouncementContentEditor.vue'
 import AnnouncementPopup from '@/components/common/AnnouncementPopup.vue'
 
 const { t } = useI18n()
@@ -423,7 +435,9 @@ function handleSearch() {
 // ===== Create/Edit dialog =====
 const showEditDialog = ref(false)
 const saving = ref(false)
+const contentUploading = ref(false)
 const editingAnnouncement = ref<Announcement | null>(null)
+const contentEditorRef = ref<InstanceType<typeof AnnouncementContentEditor> | null>(null)
 
 const isEditing = computed(() => !!editingAnnouncement.value)
 
@@ -475,12 +489,14 @@ function fillFormFromAnnouncement(a: Announcement) {
 function openCreateDialog() {
   editingAnnouncement.value = null
   resetForm()
+  contentEditorRef.value?.resetTab()
   showEditDialog.value = true
 }
 
 function openEditDialog(row: Announcement) {
   editingAnnouncement.value = row
   fillFormFromAnnouncement(row)
+  contentEditorRef.value?.resetTab()
   showEditDialog.value = true
 }
 
@@ -535,6 +551,14 @@ function buildUpdatePayload(original: Announcement) {
 }
 
 async function handleSave() {
+  if (contentUploading.value) {
+    return
+  }
+  if (!form.content.trim()) {
+    appStore.showError(t('admin.announcements.form.contentRequired'))
+    return
+  }
+
   // Frontend validation for targeting (to avoid ANNOUNCEMENT_INVALID_TARGET)
   const anyOf = form.targeting?.any_of ?? []
   if (anyOf.length > 50) {

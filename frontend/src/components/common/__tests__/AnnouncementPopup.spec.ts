@@ -126,4 +126,32 @@ describe('AnnouncementPopup', () => {
     expect(wrapper.emitted('close')).toBeUndefined()
     wrapper.unmount()
   })
+
+  it('renders announcement images and opens lightbox when clicked', async () => {
+    const wrapper = mount(AnnouncementPopup, {
+      props: {
+        announcement: {
+          ...announcement,
+          content: '![promo](/api/v1/announcements/images/20261227_promo.png)',
+        },
+        preview: true,
+      },
+    })
+    await wrapper.vm.$nextTick()
+
+    const img = document.body.querySelector<HTMLImageElement>('.markdown-body img')
+    expect(img).not.toBeNull()
+    expect(img?.getAttribute('src')).toBe('/api/v1/announcements/images/20261227_promo.png')
+
+    img?.click()
+    await wrapper.vm.$nextTick()
+
+    const lightbox = document.body.querySelector('[data-testid="announcement-image-lightbox"]')
+    expect(lightbox).not.toBeNull()
+    expect(lightbox?.querySelector('img')?.getAttribute('src')).toBe(
+      '/api/v1/announcements/images/20261227_promo.png',
+    )
+
+    wrapper.unmount()
+  })
 })

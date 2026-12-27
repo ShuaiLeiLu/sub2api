@@ -113,14 +113,38 @@ func (s *GameService) ResolveUserProfile(ctx context.Context, userID int64) (*Ga
 		runes := []rune(name)
 		name = string(runes[:64])
 	}
+	avatar := sanitizeGameHeaderAvatarURL(user.AvatarURL)
 	profile := &GameUserProfile{
 		ID:       user.ID,
 		Username: name,
-		Avatar:   strings.TrimSpace(user.AvatarURL),
+		Avatar:   avatar,
 		Admin:    user.IsAdmin(),
 	}
 	_ = s.repo.UpsertWalletProfile(ctx, profile.ID, profile.Username, time.Now().UnixMilli())
 	return profile, nil
+}
+
+const maxGameHeaderAvatarBytes = 1024
+
+// sanitizeGameHeaderAvatarURL keeps X-Game-User-Profile well within HTTP header limits.
+// Uploaded inline data: URLs can be tens of kilobytes and would trigger 431/connection reset
+// when forwarded in the X-Game-User-Profile header to the internal Rust game engine.
+func sanitizeGameHeaderAvatarURL(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || len(trimmed) > maxGameHeaderAvatarBytes {
+		return ""
+	}
+	lower := strings.ToLower(trimmed)
+	if strings.HasPrefix(lower, "data:") {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, "/") && !strings.HasPrefix(trimmed, "//") {
+		return trimmed
+	}
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+		return trimmed
+	}
+	return ""
 }
 
 // DailyLeaderboard returns today's combined leaderboard and the viewer's own standing.

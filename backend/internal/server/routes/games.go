@@ -21,14 +21,17 @@ func RegisterGameRoutes(
 	}
 
 	games := v1.Group("/games")
-	games.Use(middleware.BackendModeUserGuard(settingService))
 	{
 		// Real-time SSE stream uses session-issued player_token query param (no global panel rate limit).
+		// Note: browser EventSource cannot attach Authorization headers, and player tokens can only be
+		// minted via POST /session (which enforces optionalJWT + BackendModeUserGuard).
 		games.GET("/events", h.Games.Events)
 
 		// Optional-auth endpoints (guests can browse, play unranked, or spectate; logged-in users play ranked).
+		// BackendModeUserGuard MUST come AFTER optionalJWT so admin role is populated in context.
 		opt := games.Group("")
 		opt.Use(gin.HandlerFunc(optionalJWT))
+		opt.Use(middleware.BackendModeUserGuard(settingService))
 		{
 			opt.POST("/session", h.Games.Session)
 			opt.POST("/action", h.Games.Action)
@@ -42,6 +45,7 @@ func RegisterGameRoutes(
 		// Authenticated-only endpoints for personal orders & prize redemption.
 		authed := games.Group("")
 		authed.Use(gin.HandlerFunc(jwtAuth))
+		authed.Use(middleware.BackendModeUserGuard(settingService))
 		authed.Use(panelRateLimiter.Global())
 		{
 			authed.GET("/rewards/orders", h.Games.RewardOrders)

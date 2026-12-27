@@ -268,6 +268,7 @@
                   <div
                     class="markdown-body prose prose-sm max-w-none dark:prose-invert"
                     v-html="renderMarkdown(selectedAnnouncement.content)"
+                    @click="handleContentClick"
                   ></div>
                 </div>
               </div>
@@ -308,6 +309,33 @@
         </div>
       </Transition>
     </Teleport>
+
+    <!-- 图片大图预览 Lightbox -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div
+          v-if="lightboxImage"
+          data-testid="announcement-bell-image-lightbox"
+          class="fixed inset-0 z-[140] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          @click="lightboxImage = null"
+        >
+          <button
+            type="button"
+            class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+            :aria-label="t('common.close')"
+            @click.stop="lightboxImage = null"
+          >
+            <Icon name="x" size="md" />
+          </button>
+          <img
+            :src="lightboxImage.src"
+            :alt="lightboxImage.alt"
+            class="max-h-[90vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+            @click.stop
+          />
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -315,11 +343,10 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
 import { useAppStore } from '@/stores/app'
 import { useAnnouncementStore } from '@/stores/announcements'
 import { formatRelativeTime, formatRelativeWithDateTime } from '@/utils/format'
+import { renderAnnouncementMarkdown } from '@/utils/announcementMarkdown'
 import type { UserAnnouncement } from '@/types'
 import Icon from '@/components/icons/Icon.vue'
 import '@/styles/announcement-markdown.css'
@@ -327,12 +354,6 @@ import '@/styles/announcement-markdown.css'
 const { t } = useI18n()
 const appStore = useAppStore()
 const announcementStore = useAnnouncementStore()
-
-// Configure marked
-marked.setOptions({
-  breaks: true,
-  gfm: true,
-})
 
 // Use store state (storeToRefs for reactivity)
 const { announcements, loading } = storeToRefs(announcementStore)
@@ -342,12 +363,22 @@ const unreadCount = computed(() => announcementStore.unreadCount)
 const isModalOpen = ref(false)
 const detailModalOpen = ref(false)
 const selectedAnnouncement = ref<UserAnnouncement | null>(null)
+const lightboxImage = ref<{ src: string; alt: string } | null>(null)
 
 // Methods
 function renderMarkdown(content: string): string {
-  if (!content) return ''
-  const html = marked.parse(content) as string
-  return DOMPurify.sanitize(html)
+  return renderAnnouncementMarkdown(content)
+}
+
+function handleContentClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  if (target && target.tagName === 'IMG') {
+    const img = target as HTMLImageElement
+    const src = img.getAttribute('src')
+    if (src) {
+      lightboxImage.value = { src, alt: img.alt || '' }
+    }
+  }
 }
 
 function openModal() {
@@ -367,6 +398,7 @@ function openDetail(announcement: UserAnnouncement) {
 }
 
 function closeDetail() {
+  lightboxImage.value = null
   detailModalOpen.value = false
   selectedAnnouncement.value = null
 }
@@ -399,7 +431,9 @@ async function markAllAsRead() {
 
 function handleEscape(e: KeyboardEvent) {
   if (e.key === 'Escape') {
-    if (detailModalOpen.value) {
+    if (lightboxImage.value) {
+      lightboxImage.value = null
+    } else if (detailModalOpen.value) {
       closeDetail()
     } else if (isModalOpen.value) {
       closeModal()

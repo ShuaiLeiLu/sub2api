@@ -75,6 +75,16 @@ func (ChannelMonitor) Fields() []ent.Field {
 			Optional().
 			Default("").
 			MaxLen(100),
+		field.Int64("group_id").
+			Optional().
+			Nillable().
+			Comment("Linked groups.id for auto-synced active probes and enrichment"),
+		field.Bool("auto_synced").
+			Default(false).
+			Comment("True when managed by Group Monitor channel-probe auto-sync"),
+		field.JSON("locked_fields", []string{}).
+			Default([]string{}).
+			Comment("Fields manually modified by admin and protected from auto-sync overwrite"),
 		field.Bool("enabled").
 			Default(true),
 		field.Int("interval_seconds").
@@ -131,6 +141,7 @@ func (ChannelMonitor) Indexes() []ent.Index {
 		index.Fields("provider"),
 		index.Fields("provider", "api_mode"),
 		index.Fields("group_name"),
+		index.Fields("group_id"),
 		index.Fields("template_id"),
 		index.Fields("account_id"),
 	}

@@ -135,6 +135,9 @@ func validateEndpoint(ep string) error {
 	if ep == "" {
 		return ErrChannelMonitorInvalidEndpoint
 	}
+	if ep == MonitorLocalGatewayEndpoint {
+		return nil
+	}
 	u, err := url.Parse(ep)
 	if err != nil {
 		return ErrChannelMonitorInvalidEndpoint

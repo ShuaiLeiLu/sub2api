@@ -41,6 +41,9 @@ type ChannelMonitor struct {
 	PrimaryModel    string
 	ExtraModels     []string
 	GroupName       string
+	GroupID         *int64
+	AutoSynced      bool
+	LockedFields    []string
 	Enabled         bool
 	IntervalSeconds int
 	JitterSeconds   int // 每次调度 ± [0, jitter] 的随机偏移（秒），0 = 固定间隔
@@ -90,6 +93,9 @@ type ChannelMonitorCreateParams struct {
 	PrimaryModel     string
 	ExtraModels      []string
 	GroupName        string
+	GroupID          *int64
+	AutoSynced       bool
+	LockedFields     []string
 	Enabled          bool
 	IntervalSeconds  int
 	JitterSeconds    int
@@ -114,6 +120,9 @@ type ChannelMonitorUpdateParams struct {
 	PrimaryModel    *string
 	ExtraModels     *[]string
 	GroupName       *string
+	GroupID         *int64
+	AutoSynced      *bool
+	LockedFields    *[]string
 	Enabled         *bool
 	IntervalSeconds *int
 	JitterSeconds   *int
@@ -144,22 +153,69 @@ type CheckResult struct {
 	Quota *domain.MonitorQuotaSnapshot
 }
 
-// UserMonitorView 用户只读视图：监控概览（含主模型最近状态 + 7d 可用率 + 附加模型最近状态）。
+// UserMonitorView 用户只读视图：监控概览（含主模型最近状态 + 多窗口可用率 + 缓存占比 + 24h 糖果题轨迹）。
 type UserMonitorView struct {
 	ID                   int64
 	Name                 string
 	Provider             string
 	GroupName            string
+	GroupID              *int64
+	RateMultiplier       *float64
 	PrimaryModel         string
 	PrimaryStatus        string
 	PrimaryLatencyMs     *int
-	PrimaryPingLatencyMs *int    // 主模型最近一次 ping 延迟
-	Availability7d       float64 // 0-100
+	PrimaryPingLatencyMs *int     // 主模型最近一次 ping 延迟
+	Availability7d       float64  // 0-100
+	Availability15d      *float64 // 0-100
+	Availability30d      *float64 // 0-100
+	CacheRate7d          *float64 // 0-100（V2 统计口径：cache_read / (input + cache_creation + cache_read)）
+	CacheRate15d         *float64 // 0-100
+	CacheRate30d         *float64 // 0-100
+	CacheRateUpdatedAt   *time.Time
 	ExtraModels          []ExtraModelStatus
 	Timeline             []UserMonitorTimelinePoint // 主模型最近 N 个历史点（按 checked_at DESC，最新在前）
 	// LatestQuota 主模型最近一次配额快照；channel_monitor_show_quota=false
 	// 时由 handler 服务端剥离。
 	LatestQuota *domain.MonitorQuotaSnapshot
+	// IQTest 关联分组的 24h 糖果题智商检测轨迹（未开启且近 24h 无记录时为 nil）。
+	IQTest *UserMonitorIQSummary
+}
+
+// UserMonitorIQSummary 卡片底部内嵌的糖果题智商检测 24h 概览。
+type UserMonitorIQSummary struct {
+	IntervalMinutes int64                `json:"interval_minutes"`
+	Latest          *UserMonitorIQRecord `json:"latest,omitempty"`
+	Slots           []UserMonitorIQSlot  `json:"slots"`
+}
+
+// UserMonitorIQSlot 24h 轨迹中的单个小时格。
+type UserMonitorIQSlot struct {
+	HourStart int64                `json:"hour_start"`
+	Status    string               `json:"status"` // full | fluctuating | deviated | incomplete | pending
+	Record    *UserMonitorIQRecord `json:"record,omitempty"`
+}
+
+// UserMonitorIQRecord 单次糖果题检测详情（含推理原文）。
+type UserMonitorIQRecord struct {
+	ID        int64  `json:"id"`
+	Time      int64  `json:"time"`
+	Model     string `json:"model"`
+	Expected  string `json:"expected"`
+	Answer    string `json:"answer"`
+	Status    string `json:"status"` // full | deviated | incomplete
+	RawStatus string `json:"raw_status"`
+	MS        int64  `json:"ms"`
+	Reasoning string `json:"reasoning,omitempty"`
+	FullReply string `json:"full_reply,omitempty"`
+}
+
+// ChannelMonitorGroupCacheStats 按分组聚合的 V2 缓存占比统计。
+type ChannelMonitorGroupCacheStats struct {
+	GroupID      int64
+	CacheRate7d  *float64
+	CacheRate15d *float64
+	CacheRate30d *float64
+	UpdatedAt    *time.Time
 }
 
 // UserMonitorTimelinePoint 用户视图 timeline 单点数据（去除 message 以减小响应体）。
@@ -177,13 +233,22 @@ type ExtraModelStatus struct {
 	LatencyMs *int
 }
 
-// UserMonitorDetail 用户只读视图：监控详情（含全部模型 7d/15d/30d 可用率与平均延迟）。
+// UserMonitorDetail 用户只读视图：监控详情（含全部模型 7d/15d/30d 可用率、延迟及 V2 缓存占比）。
 type UserMonitorDetail struct {
-	ID        int64
-	Name      string
-	Provider  string
-	GroupName string
-	Models    []ModelDetail
+	ID                 int64
+	Name               string
+	Provider           string
+	GroupName          string
+	GroupID            *int64
+	RateMultiplier     *float64
+	Availability7d     *float64
+	Availability15d    *float64
+	Availability30d    *float64
+	CacheRate7d        *float64
+	CacheRate15d       *float64
+	CacheRate30d       *float64
+	CacheRateUpdatedAt *time.Time
+	Models             []ModelDetail
 }
 
 // ModelDetail 单个模型的可用率/延迟统计。

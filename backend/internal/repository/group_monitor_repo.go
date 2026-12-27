@@ -79,9 +79,9 @@ func (r *groupMonitorRepository) AddCheck(ctx context.Context, rec service.Group
 	defer func() { _ = tx.Rollback() }()
 
 	_, err = tx.ExecContext(ctx, `
-		INSERT INTO group_monitor_checks (group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, ms, push, batch_id)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-	`, rec.Group, rec.Name, rec.Time, rec.Model, rec.API, rec.Effort, rec.Scheduled, rec.Status, rec.Answer, rec.MS, rec.Push, batchID)
+		INSERT INTO group_monitor_checks (group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, reasoning, full_reply, ms, push, batch_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+	`, rec.Group, rec.Name, rec.Time, rec.Model, rec.API, rec.Effort, rec.Scheduled, rec.Status, rec.Answer, rec.Reasoning, rec.FullReply, rec.MS, rec.Push, batchID)
 	if err != nil {
 		return false, err
 	}
@@ -152,7 +152,7 @@ func (r *groupMonitorRepository) ClaimBatch(ctx context.Context, id int64) (int6
 	}
 
 	rows, err := tx.QueryContext(ctx, `
-		SELECT id, group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, ms, push
+		SELECT id, group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, COALESCE(reasoning, ''), COALESCE(full_reply, ''), ms, push
 		FROM group_monitor_checks
 		WHERE batch_id = $1
 		ORDER BY group_id ASC
@@ -167,7 +167,7 @@ func (r *groupMonitorRepository) ClaimBatch(ctx context.Context, id int64) (int6
 		var rec service.GroupMonitorRecord
 		if err := rows.Scan(
 			&rec.ID, &rec.Group, &rec.Name, &rec.Time, &rec.Model, &rec.API,
-			&rec.Effort, &rec.Scheduled, &rec.Status, &rec.Answer, &rec.MS, &rec.Push,
+			&rec.Effort, &rec.Scheduled, &rec.Status, &rec.Answer, &rec.Reasoning, &rec.FullReply, &rec.MS, &rec.Push,
 		); err != nil {
 			return 0, nil, false, err
 		}
@@ -290,13 +290,13 @@ func (r *groupMonitorRepository) ReadHistory(
 	for _, gid := range gids {
 		var rec service.GroupMonitorRecord
 		err := r.db.QueryRowContext(ctx, `
-			SELECT id, group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, ms, push
+			SELECT id, group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, COALESCE(reasoning, ''), COALESCE(full_reply, ''), ms, push
 			FROM group_monitor_checks
 			WHERE group_id = $1
 			ORDER BY checked_at DESC, id DESC LIMIT 1
 		`, gid).Scan(
 			&rec.ID, &rec.Group, &rec.Name, &rec.Time, &rec.Model, &rec.API,
-			&rec.Effort, &rec.Scheduled, &rec.Status, &rec.Answer, &rec.MS, &rec.Push,
+			&rec.Effort, &rec.Scheduled, &rec.Status, &rec.Answer, &rec.Reasoning, &rec.FullReply, &rec.MS, &rec.Push,
 		)
 		if err == nil {
 			gs := stats.Groups[gid]
@@ -342,7 +342,7 @@ func (r *groupMonitorRepository) ReadHistory(
 	qArgs = append(qArgs, gmHistoryPageSize, page*gmHistoryPageSize)
 
 	listRows, err := r.db.QueryContext(ctx, fmt.Sprintf(`
-		SELECT id, group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, ms, push
+		SELECT id, group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, COALESCE(reasoning, ''), COALESCE(full_reply, ''), ms, push
 		FROM group_monitor_checks
 		WHERE %s
 		ORDER BY checked_at DESC, id DESC
@@ -358,7 +358,7 @@ func (r *groupMonitorRepository) ReadHistory(
 		var rec service.GroupMonitorRecord
 		if err := listRows.Scan(
 			&rec.ID, &rec.Group, &rec.Name, &rec.Time, &rec.Model, &rec.API,
-			&rec.Effort, &rec.Scheduled, &rec.Status, &rec.Answer, &rec.MS, &rec.Push,
+			&rec.Effort, &rec.Scheduled, &rec.Status, &rec.Answer, &rec.Reasoning, &rec.FullReply, &rec.MS, &rec.Push,
 		); err != nil {
 			return nil, 0, 0, stats, err
 		}
@@ -368,6 +368,40 @@ func (r *groupMonitorRepository) ReadHistory(
 		return nil, 0, 0, stats, err
 	}
 	return records, page, total, stats, nil
+}
+
+func (r *groupMonitorRepository) ReadRecentByGroups(ctx context.Context, groupIDs []int64, since int64) (map[int64][]service.GroupMonitorRecord, error) {
+	out := make(map[int64][]service.GroupMonitorRecord, len(groupIDs))
+	if r.db == nil || len(groupIDs) == 0 {
+		return out, nil
+	}
+	inClause, inArgs := gmInClause(groupIDs, 2)
+	args := append([]any{since}, inArgs...)
+	rows, err := r.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT id, group_id, group_name, checked_at, model, api, effort, scheduled, status, answer, COALESCE(reasoning, ''), COALESCE(full_reply, ''), ms, push
+		FROM group_monitor_checks
+		WHERE checked_at >= $1 AND group_id IN (%s)
+		ORDER BY checked_at DESC, id DESC
+	`, inClause), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var rec service.GroupMonitorRecord
+		if err := rows.Scan(
+			&rec.ID, &rec.Group, &rec.Name, &rec.Time, &rec.Model, &rec.API,
+			&rec.Effort, &rec.Scheduled, &rec.Status, &rec.Answer, &rec.Reasoning, &rec.FullReply, &rec.MS, &rec.Push,
+		); err != nil {
+			return nil, err
+		}
+		out[rec.Group] = append(out[rec.Group], rec)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (r *groupMonitorRepository) PruneOld(ctx context.Context, cutoff int64) error {

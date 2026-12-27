@@ -39,6 +39,12 @@ const (
 	FieldExtraModels = "extra_models"
 	// FieldGroupName holds the string denoting the group_name field in the database.
 	FieldGroupName = "group_name"
+	// FieldGroupID holds the string denoting the group_id field in the database.
+	FieldGroupID = "group_id"
+	// FieldAutoSynced holds the string denoting the auto_synced field in the database.
+	FieldAutoSynced = "auto_synced"
+	// FieldLockedFields holds the string denoting the locked_fields field in the database.
+	FieldLockedFields = "locked_fields"
 	// FieldEnabled holds the string denoting the enabled field in the database.
 	FieldEnabled = "enabled"
 	// FieldIntervalSeconds holds the string denoting the interval_seconds field in the database.
@@ -103,6 +109,9 @@ var Columns = []string{
 	FieldPrimaryModel,
 	FieldExtraModels,
 	FieldGroupName,
+	FieldGroupID,
+	FieldAutoSynced,
+	FieldLockedFields,
 	FieldEnabled,
 	FieldIntervalSeconds,
 	FieldJitterSeconds,
@@ -153,6 +162,10 @@ var (
 	DefaultGroupName string
 	// GroupNameValidator is a validator for the "group_name" field. It is called by the builders before save.
 	GroupNameValidator func(string) error
+	// DefaultAutoSynced holds the default value on creation for the "auto_synced" field.
+	DefaultAutoSynced bool
+	// DefaultLockedFields holds the default value on creation for the "locked_fields" field.
+	DefaultLockedFields []string
 	// DefaultEnabled holds the default value on creation for the "enabled" field.
 	DefaultEnabled bool
 	// IntervalSecondsValidator is a validator for the "interval_seconds" field. It is called by the builders before save.
@@ -262,6 +275,16 @@ func ByPrimaryModel(opts ...sql.OrderTermOption) OrderOption {
 // ByGroupName orders the results by the group_name field.
 func ByGroupName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldGroupName, opts...).ToFunc()
+}
+
+// ByGroupID orders the results by the group_id field.
+func ByGroupID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGroupID, opts...).ToFunc()
+}
+
+// ByAutoSynced orders the results by the auto_synced field.
+func ByAutoSynced(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoSynced, opts...).ToFunc()
 }
 
 // ByEnabled orders the results by the enabled field.

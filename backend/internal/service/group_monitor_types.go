@@ -29,6 +29,7 @@ type GroupMonitorRepository interface {
 	UpdateBatchPush(ctx context.Context, id int64, push string) error
 	LatestScheduledBatch(ctx context.Context) (*GroupMonitorLatestBatch, error)
 	ReadHistory(ctx context.Context, f GroupMonitorFilter, allowedIDs []int64, since int64) ([]GroupMonitorRecord, int64, int64, GroupMonitorStats, error)
+	ReadRecentByGroups(ctx context.Context, groupIDs []int64, since int64) (map[int64][]GroupMonitorRecord, error)
 	PruneOld(ctx context.Context, cutoff int64) error
 }
 
@@ -45,7 +46,8 @@ const GroupMonitorQuestion = `在一个黑色的袋子里放有三种口味的�
 圆形        7      9      8
 五角星形    7      6      4
 
-请认真推理，最终只输出一个阿拉伯数字整数，不要附带解释或单位。`
+请简要写出关键推理步骤，最后一行必须严格按以下格式输出最终答案：
+答案：<十进制整数>`
 
 const (
 	gmHourSeconds     int64 = 3600
@@ -264,12 +266,18 @@ type GroupMonitorPlazaSettings struct {
 	Enabled bool `json:"enabled"`
 }
 
+type GroupMonitorProbeSyncSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
 type gmStoredConfig struct {
 	Options     map[int64]GroupMonitorOptions `json:"options"`
 	WeChat      GroupMonitorWeChatSettings    `json:"wechat"`
 	NextPush    int64                         `json:"next_push"`
 	Plaza       GroupMonitorPlazaSettings     `json:"plaza"`
 	PlazaSynced int64                         `json:"plaza_synced"`
+	ProbeSync   GroupMonitorProbeSyncSettings `json:"probe_sync"`
+	ProbeSynced int64                         `json:"probe_synced"`
 }
 
 func defaultGMStoredConfig() gmStoredConfig {
@@ -302,6 +310,8 @@ type GroupMonitorRecord struct {
 	Scheduled bool    `json:"scheduled"`
 	Status    string  `json:"status"`
 	Answer    string  `json:"answer"`
+	Reasoning string  `json:"reasoning,omitempty"`
+	FullReply string  `json:"full_reply,omitempty"`
 	MS        int64   `json:"ms"`
 	Push      string  `json:"push"`
 }
@@ -406,17 +416,63 @@ type GroupMonitorPlazaState struct {
 	Report  *GroupMonitorPlazaReport `json:"report"`
 }
 
+type GroupMonitorProbeSyncItem struct {
+	MonitorID    int64    `json:"monitor_id"`
+	GroupID      int64    `json:"group_id"`
+	GroupName    string   `json:"group_name"`
+	MonitorName  string   `json:"monitor_name"`
+	Platform     string   `json:"platform"`
+	Provider     string   `json:"provider"`
+	Action       string   `json:"action"` // create | update | delete | unchanged | skip
+	Source       string   `json:"source"` // key | accounts | stale | error
+	PrevModel    string   `json:"prev_model,omitempty"`
+	Model        string   `json:"model,omitempty"`
+	LockedFields []string `json:"locked_fields"`
+	Changed      []string `json:"changed"`
+	Updated      bool     `json:"updated"`
+	Error        *string  `json:"error,omitempty"`
+}
+
+type GroupMonitorProbeSyncSkipped struct {
+	GroupID   int64  `json:"group_id"`
+	GroupName string `json:"group_name"`
+	Platform  string `json:"platform"`
+	Reason    string `json:"reason"`
+}
+
+type GroupMonitorProbeSyncReport struct {
+	Time           int64                          `json:"time"`
+	DryRun         bool                           `json:"dry_run"`
+	Scheduled      bool                           `json:"scheduled"`
+	CreatedCount   int                            `json:"created_count"`
+	UpdatedCount   int                            `json:"updated_count"`
+	DeletedCount   int                            `json:"deleted_count"`
+	UnchangedCount int                            `json:"unchanged_count"`
+	SkippedCount   int                            `json:"skipped_count"`
+	Items          []GroupMonitorProbeSyncItem    `json:"items"`
+	SkippedGroups  []GroupMonitorProbeSyncSkipped `json:"skipped_groups"`
+	Errors         []string                       `json:"errors"`
+}
+
+type GroupMonitorProbeSyncState struct {
+	Enabled bool                         `json:"enabled"`
+	Synced  int64                        `json:"synced"`
+	Running bool                         `json:"running"`
+	Report  *GroupMonitorProbeSyncReport `json:"report"`
+}
+
 type GroupMonitorState struct {
-	Groups      []GroupMonitorGroupView  `json:"groups"`
-	Records     []GroupMonitorRecord     `json:"records"`
-	Page        int64                    `json:"page"`
-	Total       int64                    `json:"total"`
-	Stats       GroupMonitorStats        `json:"stats"`
-	WeChat      GroupMonitorWeChatPublic `json:"wechat"`
-	NextPush    int64                    `json:"next_push"`
-	LatestBatch *GroupMonitorLatestBatch `json:"latest_batch"`
-	Plaza       GroupMonitorPlazaState   `json:"plaza"`
-	Question    string                   `json:"question"`
+	Groups      []GroupMonitorGroupView    `json:"groups"`
+	Records     []GroupMonitorRecord       `json:"records"`
+	Page        int64                      `json:"page"`
+	Total       int64                      `json:"total"`
+	Stats       GroupMonitorStats          `json:"stats"`
+	WeChat      GroupMonitorWeChatPublic   `json:"wechat"`
+	NextPush    int64                      `json:"next_push"`
+	LatestBatch *GroupMonitorLatestBatch   `json:"latest_batch"`
+	Plaza       GroupMonitorPlazaState     `json:"plaza"`
+	ProbeSync   GroupMonitorProbeSyncState `json:"probe_sync"`
+	Question    string                     `json:"question"`
 }
 
 type GroupMonitorFilter struct {
@@ -505,31 +561,42 @@ func gmValidModelName(model string) bool {
 }
 
 func extractGroupMonitorAnswer(raw []byte) (string, error) {
+	ans, _, _, err := extractGroupMonitorAnswerDetailed(raw)
+	return ans, err
+}
+
+func extractGroupMonitorAnswerDetailed(raw []byte) (answer, reasoning, fullReply string, err error) {
 	var body map[string]any
 	if err := json.Unmarshal(raw, &body); err != nil || body == nil {
-		return "", errors.New("返回格式错误")
+		return "", "", "", errors.New("返回格式错误")
 	}
 	if body["status"] == "incomplete" || body["status"] == "failed" || body["stop_reason"] == "max_tokens" {
-		return "", errors.New("模型输出不完整")
+		return "", "", "", errors.New("模型输出不完整")
 	}
 	if choices, ok := body["choices"].([]any); ok && len(choices) > 0 {
 		if first, ok := choices[0].(map[string]any); ok && first["finish_reason"] == "length" {
-			return "", errors.New("模型输出不完整")
+			return "", "", "", errors.New("模型输出不完整")
 		}
 	}
 	if cands, ok := body["candidates"].([]any); ok && len(cands) > 0 {
 		if first, ok := cands[0].(map[string]any); ok && first["finishReason"] == "MAX_TOKENS" {
-			return "", errors.New("模型输出不完整")
+			return "", "", "", errors.New("模型输出不完整")
 		}
 	}
 
 	var text strings.Builder
+	var reasonBuf strings.Builder
 	var direct string
 	if choices, ok := body["choices"].([]any); ok && len(choices) > 0 {
 		if first, ok := choices[0].(map[string]any); ok {
 			if msg, ok := first["message"].(map[string]any); ok {
 				if s, ok := msg["content"].(string); ok {
 					direct = s
+				}
+				if rs, ok := msg["reasoning_content"].(string); ok && strings.TrimSpace(rs) != "" {
+					reasonBuf.WriteString(strings.TrimSpace(rs))
+				} else if rs, ok := msg["reasoning"].(string); ok && strings.TrimSpace(rs) != "" {
+					reasonBuf.WriteString(strings.TrimSpace(rs))
 				}
 			}
 		}
@@ -539,36 +606,76 @@ func extractGroupMonitorAnswer(raw []byte) (string, error) {
 			direct = s
 		}
 	}
+	appendReason := func(s string) {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			return
+		}
+		if reasonBuf.Len() > 0 {
+			reasonBuf.WriteString("\n")
+		}
+		reasonBuf.WriteString(s)
+	}
+	collectReasonParts := func(v any) {
+		arr, ok := v.([]any)
+		if !ok {
+			return
+		}
+		for _, item := range arr {
+			p, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			if s, ok := p["text"].(string); ok {
+				appendReason(s)
+			}
+		}
+	}
+	addParts := func(v any) {
+		arr, ok := v.([]any)
+		if !ok {
+			return
+		}
+		for _, item := range arr {
+			p, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			typ, hasType := p["type"]
+			thought, _ := p["thought"].(bool)
+			if thought || typ == "thinking" {
+				if s, ok := p["thinking"].(string); ok {
+					appendReason(s)
+				} else if s, ok := p["text"].(string); ok {
+					appendReason(s)
+				}
+				continue
+			}
+			typeOK := !hasType || typ == nil || typ == "text" || typ == "output_text"
+			if typeOK {
+				if s, ok := p["text"].(string); ok {
+					text.WriteString(s)
+				}
+			}
+		}
+	}
+	if outputs, ok := body["output"].([]any); ok {
+		for _, item := range outputs {
+			m, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			if m["type"] == "reasoning" {
+				collectReasonParts(m["summary"])
+				collectReasonParts(m["content"])
+			} else if m["type"] == "message" && direct == "" {
+				addParts(m["content"])
+			}
+		}
+	}
 	if direct != "" {
 		text.WriteString(direct)
 	} else {
-		addParts := func(v any) {
-			arr, ok := v.([]any)
-			if !ok {
-				return
-			}
-			for _, item := range arr {
-				p, ok := item.(map[string]any)
-				if !ok {
-					continue
-				}
-				typ, hasType := p["type"]
-				typeOK := !hasType || typ == nil || typ == "text" || typ == "output_text"
-				thought, _ := p["thought"].(bool)
-				if typeOK && !thought {
-					if s, ok := p["text"].(string); ok {
-						text.WriteString(s)
-					}
-				}
-			}
-		}
-		if outputs, ok := body["output"].([]any); ok {
-			for _, item := range outputs {
-				if m, ok := item.(map[string]any); ok && m["type"] == "message" {
-					addParts(m["content"])
-				}
-			}
-		}
 		addParts(body["content"])
 		if cands, ok := body["candidates"].([]any); ok && len(cands) > 0 {
 			if first, ok := cands[0].(map[string]any); ok {
@@ -579,18 +686,27 @@ func extractGroupMonitorAnswer(raw []byte) (string, error) {
 		}
 	}
 
-	answer := strings.TrimSpace(text.String())
-	answer = strings.TrimLeft(answer, "*`\n")
-	answer = strings.TrimRight(answer, "*`。！!.\n")
-	answer = strings.TrimSpace(answer)
+	fullReply = truncateRunes(strings.TrimSpace(text.String()), iqLiveMaxReplyRunes)
+	reasoning = truncateRunes(strings.TrimSpace(reasonBuf.String()), iqLiveMaxReasoningRunes)
+	if fullReply == "" {
+		return "", reasoning, "", errors.New("模型未返回答案")
+	}
+
+	if extracted := extractIntegerAnswer(fullReply); extracted != "" {
+		answer = extracted
+	} else {
+		answer = strings.TrimSpace(fullReply)
+		answer = strings.TrimLeft(answer, "*`\n")
+		answer = strings.TrimRight(answer, "*`。！!.\n")
+		answer = strings.TrimSpace(answer)
+		if runes := []rune(answer); len(runes) > 500 {
+			answer = string(runes[:500])
+		}
+	}
 	if answer == "" {
-		return "", errors.New("模型未返回答案")
+		return "", reasoning, fullReply, errors.New("模型未返回答案")
 	}
-	runes := []rune(answer)
-	if len(runes) > 500 {
-		answer = string(runes[:500])
-	}
-	return answer, nil
+	return answer, reasoning, fullReply, nil
 }
 
 func formatGroupMonitorReport(started int64, records []GroupMonitorRecord) string {

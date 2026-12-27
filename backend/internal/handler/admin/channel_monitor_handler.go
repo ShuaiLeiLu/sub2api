@@ -96,6 +96,9 @@ type channelMonitorResponse struct {
 	PrimaryModel        string                               `json:"primary_model"`
 	ExtraModels         []string                             `json:"extra_models"`
 	GroupName           string                               `json:"group_name"`
+	GroupID             *int64                               `json:"group_id,omitempty"`
+	AutoSynced          bool                                 `json:"auto_synced"`
+	LockedFields        []string                             `json:"locked_fields"`
 	Enabled             bool                                 `json:"enabled"`
 	IntervalSeconds     int                                  `json:"interval_seconds"`
 	JitterSeconds       int                                  `json:"jitter_seconds"`
@@ -161,6 +164,10 @@ func channelMonitorToResponse(m *service.ChannelMonitor) *channelMonitorResponse
 	if headers == nil {
 		headers = map[string]string{}
 	}
+	locked := m.LockedFields
+	if locked == nil {
+		locked = []string{}
+	}
 	resp := &channelMonitorResponse{
 		ID:                  m.ID,
 		Name:                m.Name,
@@ -172,6 +179,9 @@ func channelMonitorToResponse(m *service.ChannelMonitor) *channelMonitorResponse
 		PrimaryModel:        m.PrimaryModel,
 		ExtraModels:         extras,
 		GroupName:           m.GroupName,
+		GroupID:             m.GroupID,
+		AutoSynced:          m.AutoSynced,
+		LockedFields:        locked,
 		Enabled:             m.Enabled,
 		IntervalSeconds:     m.IntervalSeconds,
 		JitterSeconds:       m.JitterSeconds,

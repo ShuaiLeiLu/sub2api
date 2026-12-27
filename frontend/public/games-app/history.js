@@ -1,6 +1,7 @@
 import { JUNQI_REASONS, junqiCoordinate } from './junqi.js';
 import { XIANGQI_PIECES, XIANGQI_REASONS, xiangqiCoordinate } from './xiangqi.js';
 import { goCoordinate } from './go.js';
+import { gameFetch, unwrapApi } from './auth.js';
 
 const dialog = document.querySelector('#history-dialog');
 const form = document.querySelector('#history-filter');
@@ -126,15 +127,11 @@ async function load() {
   if (pages.at(-1)) params.set('before', pages.at(-1));
   try {
     const url = matchId ? '/api/v1/games/history/' + matchId : '/api/v1/games/history?' + params;
-    const headers = {};
-    try {
-      const jwt = localStorage.getItem('auth_token');
-      if (jwt) headers.Authorization = `Bearer ${jwt}`;
-    } catch { /* ignore storage errors */ }
-    const response = await fetch(url, { headers, signal: current.signal });
-    if (!response.ok) throw new Error('读取失败');
-    const body = await response.json();
-    const data = body && typeof body === 'object' && 'code' in body && 'data' in body ? body.data : body;
+    const { response, body } = await gameFetch(url, { signal: current.signal, optionalAuth: true });
+    if (!response.ok || (body && typeof body === 'object' && 'code' in body && body.code !== 0)) {
+      throw new Error('读取失败');
+    }
+    const data = unwrapApi(body);
     if (request !== current || !dialog.open) return;
     showStatus();
     if (matchId) detail(data); else list(data);

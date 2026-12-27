@@ -56,6 +56,7 @@
                 <div
                   class="markdown-body prose prose-sm max-w-none dark:prose-invert"
                   v-html="renderedContent"
+                  @click="handleContentClick"
                 ></div>
               </div>
             </div>
@@ -85,15 +86,43 @@
       </div>
     </Transition>
   </Teleport>
+
+  <!-- Image Lightbox -->
+  <Teleport to="body">
+    <Transition name="popup-fade">
+      <div
+        v-if="lightboxImage"
+        data-testid="announcement-image-lightbox"
+        class="fixed inset-0 z-[140] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+        @click="lightboxImage = null"
+      >
+        <button
+          type="button"
+          class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+          :aria-label="t('common.close')"
+          @click.stop="lightboxImage = null"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <img
+          :src="lightboxImage.src"
+          :alt="lightboxImage.alt"
+          class="max-h-[90vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+          @click.stop
+        />
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
 import { useAnnouncementStore } from '@/stores/announcements'
 import { formatRelativeWithDateTime } from '@/utils/format'
+import { renderAnnouncementMarkdown } from '@/utils/announcementMarkdown'
 import type { Announcement, UserAnnouncement } from '@/types'
 import '@/styles/announcement-markdown.css'
 
@@ -116,20 +145,29 @@ const announcementStore = useAnnouncementStore()
 const displayedAnnouncement = computed(() => (
   props.preview ? props.announcement : announcementStore.currentPopup
 ))
+const lightboxImage = ref<{ src: string; alt: string } | null>(null)
 
-marked.setOptions({
-  breaks: true,
-  gfm: true,
-})
+const renderedContent = computed(() => renderAnnouncementMarkdown(displayedAnnouncement.value?.content))
 
-const renderedContent = computed(() => {
-  const content = displayedAnnouncement.value?.content
-  if (!content) return ''
-  const html = marked.parse(content) as string
-  return DOMPurify.sanitize(html)
-})
+function handleContentClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  if (target && target.tagName === 'IMG') {
+    const img = target as HTMLImageElement
+    const src = img.getAttribute('src')
+    if (src) {
+      lightboxImage.value = { src, alt: img.alt || '' }
+    }
+  }
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && lightboxImage.value) {
+    lightboxImage.value = null
+  }
+}
 
 function handleDismiss() {
+  lightboxImage.value = null
   if (props.preview) {
     emit('close')
     return
@@ -141,6 +179,9 @@ function handleDismiss() {
 watch(
   displayedAnnouncement,
   (popup) => {
+    if (!popup) {
+      lightboxImage.value = null
+    }
     if (popup) {
       document.body.style.overflow = 'hidden'
     } else if (props.preview) {
@@ -150,7 +191,12 @@ watch(
   { immediate: true },
 )
 
+onMounted(() => {
+  document.addEventListener('keydown', handleKeydown)
+})
+
 onBeforeUnmount(() => {
+  document.removeEventListener('keydown', handleKeydown)
   if (props.preview) {
     document.body.style.overflow = ''
   }

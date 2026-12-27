@@ -1,3 +1,5 @@
+import { gameFetch, unwrapApi } from './auth.js';
+
 export function createRewards({ $, post, escapeHTML, toast }) {
   const page = $('#reward-page');
   const confirm = $('#redeem-dialog');
@@ -5,22 +7,12 @@ export function createRewards({ $, post, escapeHTML, toast }) {
   const isVoucher = prize => prize?.category === '兑换券';
   let view, account, catalog, selected, request, orders = [], revision = 0;
 
-  function authHeaders() {
-    const headers = {};
-    try {
-      const jwt = localStorage.getItem('auth_token');
-      if (jwt) headers.Authorization = `Bearer ${jwt}`;
-    } catch { /* ignore storage errors */ }
-    return headers;
-  }
-
-  async function read(path) {
-    const response = await fetch(path, { headers: authHeaders(), signal: AbortSignal.timeout(10000) });
-    const body = await response.json().catch(() => ({}));
+  async function read(path, optionalAuth = true) {
+    const { response, body } = await gameFetch(path, { timeoutMs: 10000, optionalAuth });
     if (!response.ok || (body && typeof body === 'object' && 'code' in body && body.code !== 0)) {
       throw new Error(body?.message || body?.error || '读取失败，请刷新重试。');
     }
-    return body && typeof body === 'object' && 'data' in body ? body.data : body;
+    return unwrapApi(body);
   }
 
   function renderPrizes() {
@@ -57,7 +49,7 @@ export function createRewards({ $, post, escapeHTML, toast }) {
 
   async function loadOrders(current, append) {
     const cursor = append ? '?before=' + orders.at(-1).id : '';
-    const result = await read('/api/v1/games/rewards/orders' + cursor);
+    const result = await read('/api/v1/games/rewards/orders' + cursor, false);
     if (current !== revision) return;
     orders = append ? orders.concat(result.orders) : result.orders;
     renderOrders(result.more);
@@ -148,7 +140,7 @@ export function createRewards({ $, post, escapeHTML, toast }) {
     button.disabled = true;
     $('#redeem-error').hidden = true;
     try {
-      const receipt = await post('/api/v1/games/rewards/redeem', { prize: selected.id, cost: selected.cost, request });
+      const receipt = await post('/api/v1/games/rewards/redeem', { prize: selected.id, cost: selected.cost, request }, false, { optionalAuth: false });
       confirm.close();
       toast(`兑换成功，订单 #${receipt.id}`);
       refresh();

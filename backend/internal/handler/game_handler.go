@@ -189,6 +189,7 @@ func (h *GameHandler) proxyToEngine(c *gin.Context, enginePath string, streaming
 			req.URL.Scheme = target.Scheme
 			req.URL.Host = target.Host
 			req.URL.Path = enginePath
+			req.URL.RawPath = ""
 			req.Host = target.Host
 
 			// Strip any client-supplied internal headers before injecting verified ones.
@@ -206,11 +207,14 @@ func (h *GameHandler) proxyToEngine(c *gin.Context, enginePath string, streaming
 			}
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
-			if !streaming {
-				w.Header().Set("Content-Type", "application/json")
+			if streaming {
+				w.Header().Set("Cache-Control", "no-cache, no-store")
 				w.WriteHeader(http.StatusServiceUnavailable)
-				_, _ = w.Write([]byte(`{"error":"对局引擎正在启动或暂时不可用，请稍后重试。"}`))
+				return
 			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"error":"对局引擎正在启动或暂时不可用，请稍后重试。"}`))
 		},
 	}
 

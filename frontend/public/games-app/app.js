@@ -4,6 +4,7 @@ import { createRewards } from './rewards.js';
 import { XIANGQI_FACTS, XIANGQI_REASONS, XIANGQI_RULES, createXiangqiBoard, xiangqiArt, xiangqiColor, xiangqiCoordinate, xiangqiGrid, xiangqiMessage } from './xiangqi.js';
 import { createDdz } from './ddz.js';
 import { openHistory } from './history.js';
+import { gameFetch, getAuthToken, getStoredUserId, isJwtAuthFailure, unwrapApi } from './auth.js';
 
 const $ = selector => document.querySelector(selector);
 const PATHS = { hub: '/games', gomoku: '/games/wzq', go: '/games/go', xiangqi: '/games/xiangqi', junqi: '/games/junqi', ddz: '/games/ddz', rewards: '/games/rewards' };
@@ -59,6 +60,9 @@ let events = null;
 let connected = false;
 let syncedAt = 0;
 let retryTimer;
+let connectWatchdogTimer;
+let connectGeneration = 0;
+let lastAuthUserId = getStoredUserId();
 let visibleRoom = null;
 let renderedRooms = '';
 let filter = 'all';
@@ -93,18 +97,6 @@ function viewFromPath() {
   if (tab && tab in PATHS) return tab;
   const path = location.pathname.replace(/\/+$/, '');
   return Object.keys(PATHS).find(game => PATHS[game] === path) ?? 'hub';
-}
-
-function getAuthToken() {
-  try {
-    return localStorage.getItem('auth_token') || '';
-  } catch {
-    return '';
-  }
-}
-
-function unwrapApi(body) {
-  return body && typeof body === 'object' && 'code' in body && 'data' in body ? body.data : body;
 }
 
 function notifyHost(payload) {
@@ -177,20 +169,27 @@ function toast(message) {
 
 /* ---------- Network ---------- */
 
-async function post(path, data, authenticated = false) {
+async function post(path, data, authenticated = false, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  const jwt = getAuthToken();
-  if (jwt) headers.Authorization = `Bearer ${jwt}`;
   if (authenticated && token) headers['X-Game-Player-Token'] = token;
   let response;
+  let body;
   try {
-    response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal: AbortSignal.timeout(10_000) });
+    ({ response, body } = await gameFetch(path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(data),
+      timeoutMs: 10_000,
+      optionalAuth: options.optionalAuth ?? true,
+    }));
   } catch {
     throw new Error('连接暂时不可用，请稍后重试。');
   }
-  const body = await response.json().catch(() => ({}));
   if (!response.ok || (body && typeof body === 'object' && 'code' in body && body.code !== 0)) {
-    throw Object.assign(new Error(body?.message || body?.error || '操作未完成，请重试。'), { status: response.status });
+    throw Object.assign(
+      new Error(body?.message || body?.error || '操作未完成，请重试。'),
+      { status: response.status, code: body?.code }
+    );
   }
   return unwrapApi(body);
 }
@@ -207,6 +206,10 @@ async function run(action, data = {}, reportError = toast) {
     await post('/api/v1/games/action', { action, ...data }, true);
     return true;
   } catch (error) {
+    if (error?.status === 401 && !isJwtAuthFailure(error.status, { code: error.code })) {
+      // Player session expired or mismatched (e.g. engine restart or account switch); re-establish session.
+      connect(null);
+    }
     reportError(error.message);
     return false;
   } finally {
@@ -234,17 +237,43 @@ function claimStoredIdentity(value) {
   });
 }
 
+function scheduleReconnect(nextIdentity, delayMs = 1800) {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => connect(nextIdentity), delayMs);
+}
+
 async function connect(identity) {
   clearTimeout(retryTimer);
+  clearTimeout(connectWatchdogTimer);
+  const generation = ++connectGeneration;
+  lastAuthUserId = getStoredUserId();
+
   try {
     const session = await post('/api/v1/games/session', { token: identity });
+    if (generation !== connectGeneration) return;
     token = session.token;
     storage(token);
     if (events) events.close();
     const source = new EventSource(`/api/v1/games/events?token=${encodeURIComponent(token)}`);
     events = source;
+
+    const armWatchdog = () => {
+      clearTimeout(connectWatchdogTimer);
+      connectWatchdogTimer = setTimeout(() => {
+        if (events !== source || connected) return;
+        source.close();
+        events = null;
+        token = null;
+        storage(null);
+        render();
+        connect(null);
+      }, 10_000);
+    };
+    armWatchdog();
+
     source.onmessage = event => {
       if (events !== source) return;
+      clearTimeout(connectWatchdogTimer);
       connected = true;
       state = JSON.parse(event.data);
       syncedAt = performance.now();
@@ -259,9 +288,22 @@ async function connect(identity) {
       if (events !== source) return;
       connected = false;
       render();
+      if (source.readyState === EventSource.CLOSED) {
+        // Browser permanently closed EventSource (e.g. HTTP 401 after engine restart or 503).
+        // Clear stale player token and re-establish a fresh session.
+        clearTimeout(connectWatchdogTimer);
+        source.close();
+        events = null;
+        token = null;
+        storage(null);
+        scheduleReconnect(null, 1800);
+      } else {
+        armWatchdog();
+      }
     };
     source.addEventListener('expired', () => {
       if (events !== source) return;
+      clearTimeout(connectWatchdogTimer);
       source.close();
       events = null;
       connected = false;
@@ -270,9 +312,12 @@ async function connect(identity) {
       render();
       connect(null);
     });
-  } catch {
+  } catch (error) {
+    if (generation !== connectGeneration) return;
+    connected = false;
     setText($('#online span'), '正在重连');
-    retryTimer = setTimeout(() => connect(identity), 1800);
+    // If a stored player identity failed, retry cleanly on next attempt.
+    scheduleReconnect(error?.status === 401 ? null : identity, 1800);
   }
 }
 
@@ -390,12 +435,14 @@ function renderLobby() {
 }
 
 async function fetchRanking() {
-  const headers = {};
-  const jwt = getAuthToken();
-  if (jwt) headers.Authorization = `Bearer ${jwt}`;
-  const response = await fetch('/api/v1/games/leaderboard', { headers, signal: AbortSignal.timeout(7000) });
-  if (!response.ok) throw new Error('Ranking unavailable');
-  return unwrapApi(await response.json());
+  const { response, body } = await gameFetch('/api/v1/games/leaderboard', {
+    timeoutMs: 7000,
+    optionalAuth: true,
+  });
+  if (!response.ok || (body && typeof body === 'object' && 'code' in body && body.code !== 0)) {
+    throw new Error('Ranking unavailable');
+  }
+  return unwrapApi(body);
 }
 
 function ownRankText(ranking) {
@@ -968,9 +1015,8 @@ function render() {
   if (id !== visibleRoom || key !== visibleKey) {
     const points = document.querySelector(`[data-win-points="${view}"]`);
     if (!id && points) {
-      fetch('/api/v1/games/points/rules', { signal: AbortSignal.timeout(5000) })
-        .then(response => response.ok ? response.json() : null)
-        .then(body => unwrapApi(body))
+      gameFetch('/api/v1/games/points/rules', { timeoutMs: 5000, optionalAuth: true })
+        .then(({ response, body }) => response.ok ? unwrapApi(body) : null)
         .then(rules => { setText(points, rules?.[points.dataset.winPoints] ?? '—'); })
         .catch(() => { setText(points, '—'); });
     }
@@ -1379,11 +1425,21 @@ window.addEventListener('message', event => {
       run(msg.watch ? 'watch' : 'join', { id: String(msg.room) });
     }
   } else if (msg.type === 'games:auth-changed') {
-    connect(token);
+    const nextUserId = getStoredUserId();
+    const currentAccountId = state?.me?.account?.id ?? null;
+    if (!connected || nextUserId !== lastAuthUserId || nextUserId !== currentAccountId) {
+      connect(token);
+    }
   }
 });
 window.addEventListener('storage', event => {
-  if (event.key === 'auth_token') connect(token);
+  if (event.key === 'auth_token' || event.key === 'auth_user') {
+    const nextUserId = getStoredUserId();
+    const currentAccountId = state?.me?.account?.id ?? null;
+    if (!connected || nextUserId !== lastAuthUserId || nextUserId !== currentAccountId || !getAuthToken()) {
+      connect(token);
+    }
+  }
 });
 
 decorateBoards();

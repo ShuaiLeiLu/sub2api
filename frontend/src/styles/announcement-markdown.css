@@ -130,7 +130,7 @@
 }
 
 .markdown-body img {
-  @apply my-5 max-w-full rounded-[14px];
+  @apply my-5 block h-auto max-w-full cursor-zoom-in rounded-[14px];
   box-shadow: var(--shadow-card);
 }
 
