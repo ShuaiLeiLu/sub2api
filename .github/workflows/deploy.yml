@@ -201,10 +201,10 @@ jobs:
 
           echo "Detached deploy launched (run ${RUN_ID}); polling logs every 12s..."
 
-          # 4. Poll short-lived SSH connections every 12s (up to 15 minutes) and stream new log lines
+          # 4. Poll short-lived SSH connections every 12s (up to 20 minutes) and stream new log lines
           POLL_WIN="C:\\Users\\${DEPLOY_USER}\\dmit-services\\apps\\sub2api\\deploy-poll.ps1"
           OFFSET=0
-          MAX_POLLS=75
+          MAX_POLLS=100
           for i in $(seq 1 "${MAX_POLLS}"); do
             sleep 12
 
