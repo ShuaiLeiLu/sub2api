@@ -1,14 +1,12 @@
 <template>
   <AppLayout>
-    <div class="games-embed-layout">
-      <div class="card flex-1 min-h-0 overflow-hidden p-0">
-        <iframe
-          ref="frameRef"
-          :src="initialFrameUrl"
-          class="games-embed-frame"
-          allowfullscreen
-        />
-      </div>
+    <div class="games-embed-layout -m-3 sm:-m-4 md:-m-6 lg:-m-8">
+      <iframe
+        ref="frameRef"
+        :src="initialFrameUrl"
+        class="games-embed-frame"
+        allowfullscreen
+      />
     </div>
   </AppLayout>
 </template>
@@ -117,8 +115,8 @@ onUnmounted(() => {
 .games-embed-layout {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px - 3rem);
-  min-height: 620px;
+  height: calc(100dvh - 3.75rem - env(safe-area-inset-top, 0px));
+  min-height: 540px;
 }
 
 .games-embed-frame {
@@ -126,5 +124,6 @@ onUnmounted(() => {
   height: 100%;
   border: 0;
   display: block;
+  background: transparent;
 }
 </style>

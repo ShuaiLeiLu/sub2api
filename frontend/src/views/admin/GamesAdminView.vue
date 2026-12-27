@@ -17,16 +17,12 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <span
-              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
-              :class="
-                engineStatus.running
-                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                  : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
-              "
+              class="badge px-3 py-1"
+              :class="engineStatus.running ? 'badge-success' : 'badge-danger'"
             >
               <span
                 class="h-2 w-2 rounded-full"
-                :class="engineStatus.running ? 'bg-emerald-500' : 'bg-rose-500'"
+                :class="engineStatus.running ? 'bg-[#34C759]' : 'bg-[#FF3B30]'"
               />
               {{
                 engineStatus.running
@@ -63,7 +59,7 @@
               {{ t(tab.labelKey) }}
               <span
                 v-if="tab.key === 'reviews' && pendingReviewCount > 0"
-                class="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                class="ml-1.5 rounded-full bg-[#FF9500] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white"
               >
                 {{ pendingReviewCount }}
               </span>
@@ -85,7 +81,7 @@
           <div
             v-for="gameKey in gameKeys"
             :key="gameKey"
-            class="flex items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-[#F8F8FA] p-4"
+            class="flex items-center justify-between gap-3 rounded-[14px] bg-[#F2F2F7]/80 p-4"
           >
             <div class="min-w-0">
               <div class="text-sm font-semibold text-[#1D1D1F]">
@@ -105,7 +101,7 @@
                 type="number"
                 min="0"
                 step="1"
-                class="input h-9 w-20 text-center text-sm"
+                class="input h-9 w-20 text-center text-sm tabular-nums"
               />
               <button
                 type="button"
@@ -157,9 +153,9 @@
               </thead>
               <tbody class="divide-y divide-black/[0.06]">
                 <tr v-for="u in users" :key="u.id">
-                  <td class="py-3 pr-4 font-mono text-xs text-[#6E6E73]">#{{ u.id }}</td>
+                  <td class="py-3 pr-4 font-mono text-xs tabular-nums text-[#6E6E73]">#{{ u.id }}</td>
                   <td class="py-3 pr-4 font-medium text-[#1D1D1F]">{{ u.name || `ID ${u.id}` }}</td>
-                  <td class="py-3 pr-4 font-semibold text-[#1D1D1F]">{{ u.balance }}</td>
+                  <td class="py-3 pr-4 font-semibold tabular-nums text-[#1D1D1F]">{{ u.balance }}</td>
                   <td class="py-3 text-right">
                     <button
                       type="button"
@@ -251,12 +247,15 @@
                 class="flex flex-wrap items-center justify-between gap-2 py-2"
               >
                 <span class="text-[#1D1D1F]">
-                  <strong :class="item.delta > 0 ? 'text-emerald-600' : 'text-rose-600'">
+                  <strong
+                    class="tabular-nums"
+                    :class="item.delta > 0 ? 'text-[#1D7F38]' : 'text-[#C4271E]'"
+                  >
                     {{ item.delta > 0 ? `+${item.delta}` : item.delta }}
                   </strong>
                   · {{ item.reason }}
                 </span>
-                <span class="text-[#6E6E73]">
+                <span class="tabular-nums text-[#6E6E73]">
                   {{ t('games.admin.users.afterBalance', { balance: item.balance }) }} · Admin #{{ item.admin_id }} · {{ formatTime(item.created_at) }}
                 </span>
               </li>
@@ -288,7 +287,7 @@
           <!-- Prize editor form -->
           <form
             v-if="editingPrize"
-            class="mt-4 space-y-3 rounded-xl border border-black/[0.08] bg-[#F8F8FA] p-4"
+            class="mt-4 space-y-3 rounded-[14px] bg-[#F2F2F7]/80 p-4"
             @submit.prevent="submitPrize"
           >
             <div class="flex items-center justify-between">
@@ -398,27 +397,27 @@
             <div
               v-for="p in prizes"
               :key="p.id"
-              class="flex flex-col justify-between gap-3 rounded-xl border border-black/[0.08] bg-white p-4"
+              class="flex flex-col justify-between gap-3 rounded-[14px] bg-[#F2F2F7]/80 p-4"
             >
               <div>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-medium text-[#6E6E73]">{{ p.category }}</span>
                   <span
-                    class="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                    :class="
-                      p.active
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-gray-100 text-gray-500'
-                    "
+                    class="badge"
+                    :class="p.active ? 'badge-success' : 'badge-gray'"
                   >
+                    <span
+                      class="h-1.5 w-1.5 rounded-full"
+                      :class="p.active ? 'bg-[#34C759]' : 'bg-[#8E8E93]'"
+                    />
                     {{ p.active ? t('games.admin.prizes.active') : t('games.admin.prizes.inactive') }}
                   </span>
                 </div>
                 <div class="mt-1 text-sm font-semibold text-[#1D1D1F]">{{ p.name }}</div>
                 <p v-if="p.description" class="mt-1 text-xs text-[#6E6E73]">{{ p.description }}</p>
-                <div class="mt-2 text-xs font-medium text-[#1D1D1F]">
+                <div class="mt-2 text-xs font-semibold tabular-nums text-[#1D1D1F]">
                   {{ p.cost }} {{ t('games.admin.prizes.pointsUnit') }}
-                  <span class="text-[#6E6E73]">
+                  <span class="font-normal text-[#6E6E73]">
                     ·
                     {{
                       p.stock === null
@@ -466,16 +465,16 @@
                     <span class="font-medium text-[#1D1D1F]">{{ o.name }}</span>
                     <span class="ml-1.5 text-xs text-[#6E6E73]">({{ o.category }})</span>
                   </td>
-                  <td class="py-3 pr-4 font-semibold text-[#1D1D1F]">{{ o.cost }}</td>
+                  <td class="py-3 pr-4 font-semibold tabular-nums text-[#1D1D1F]">{{ o.cost }}</td>
                   <td class="py-3 pr-4">
                     <span
-                      class="rounded-full px-2 py-0.5 text-xs font-medium"
-                      :class="
-                        o.fulfilled_at
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
-                      "
+                      class="badge"
+                      :class="o.fulfilled_at ? 'badge-success' : 'badge-warning'"
                     >
+                      <span
+                        class="h-1.5 w-1.5 rounded-full"
+                        :class="o.fulfilled_at ? 'bg-[#34C759]' : 'bg-[#FF9500]'"
+                      />
                       {{
                         o.fulfilled_at
                           ? t('games.admin.orders.fulfilled')
@@ -522,11 +521,11 @@
           {{ t('games.admin.reviews.hint') }}
         </p>
 
-        <div class="mt-4 space-y-3">
+        <div class="mt-4 divide-y divide-black/[0.08]">
           <div
             v-for="r in reviews"
             :key="r.id"
-            class="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-black/[0.08] bg-white p-4"
+            class="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-2 last:pb-1"
           >
             <div class="min-w-0 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
@@ -534,15 +533,25 @@
                   {{ t(`games.names.${r.game}`) }}
                 </span>
                 <span
-                  class="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                  class="badge"
                   :class="
                     r.approved === null
-                      ? 'bg-amber-50 text-amber-700'
+                      ? 'badge-warning'
                       : r.approved
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-gray-100 text-gray-600'
+                        ? 'badge-success'
+                        : 'badge-gray'
                   "
                 >
+                  <span
+                    class="h-1.5 w-1.5 rounded-full"
+                    :class="
+                      r.approved === null
+                        ? 'bg-[#FF9500]'
+                        : r.approved
+                          ? 'bg-[#34C759]'
+                          : 'bg-[#8E8E93]'
+                    "
+                  />
                   {{
                     r.approved === null
                       ? t('games.admin.reviews.pending')
@@ -551,7 +560,7 @@
                         : t('games.admin.reviews.rejected')
                   }}
                 </span>
-                <span class="text-xs text-[#6E6E73]">
+                <span class="text-xs tabular-nums text-[#6E6E73]">
                   {{ t('games.admin.reviews.roomMeta', { room: r.room || '—', seconds: r.seconds }) }} · {{ formatTime(r.finishedAt) }}
                 </span>
               </div>
@@ -562,10 +571,10 @@
                     .join(' vs ')
                 }}
               </div>
-              <div class="text-xs font-medium text-amber-700">
+              <div class="text-xs font-medium text-[#AD5700]">
                 {{ r.reasons.map((code) => t(`games.admin.reviews.reasons.${code}`)).join('、') }}
               </div>
-              <div v-if="r.evidence" class="text-xs text-[#6E6E73]">
+              <div v-if="r.evidence" class="text-xs tabular-nums text-[#6E6E73]">
                 <span
                   v-for="(pair, idx) in r.evidence.repeatPairs || []"
                   :key="`rp-${idx}`"
