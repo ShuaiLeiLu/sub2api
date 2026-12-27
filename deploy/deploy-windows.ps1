@@ -132,6 +132,12 @@ try {
         [System.IO.File]::WriteAllText((Join-Path $tempDockerConfig "config.json"), $dockerConfigJson, [System.Text.UTF8Encoding]::new($false))
         $env:DOCKER_CONFIG = $tempDockerConfig
         Write-Log "Prepared isolated GHCR auth config."
+    } else {
+        $tempDockerConfig = Join-Path $env:TEMP ("docker-anon-" + [System.Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $tempDockerConfig -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $tempDockerConfig "config.json"), '{"auths":{"ghcr.io":{}},"credsStore":""}', [System.Text.UTF8Encoding]::new($false))
+        $env:DOCKER_CONFIG = $tempDockerConfig
+        Write-Log "Prepared isolated anonymous Docker config."
     }
 
     $pulled = $false

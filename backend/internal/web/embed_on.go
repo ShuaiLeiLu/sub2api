@@ -110,6 +110,13 @@ func (s *FrontendServer) Middleware() gin.HandlerFunc {
 			return
 		}
 
+		// Serve nested app index pages (e.g. /games-app/index.html or /games-app/)
+		// directly so http.FileServer does not 301-redirect /index.html to a trailing-slash
+		// path that fs.FS.Open rejects.
+		if tryServeEmbeddedSubIndex(c, s.distFS, cleanPath) {
+			return
+		}
+
 		// Missing embedded files: return 404 + no-store for /assets/* so version
 		// transitions never serve or cache index.html as a JS/CSS bundle.
 		if !s.fileExists(cleanPath) {
@@ -343,6 +350,9 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 			if tryServeOverrideFile(c, overrideDir, cleanPath) {
 				return
 			}
+			if tryServeEmbeddedSubIndex(c, distFS, cleanPath) {
+				return
+			}
 		}
 
 		if file, err := distFS.Open(cleanPath); err == nil {
@@ -359,6 +369,26 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 		}
 		serveIndexHTML(c, distFS)
 	}
+}
+
+func tryServeEmbeddedSubIndex(c *gin.Context, distFS fs.FS, cleanPath string) bool {
+	var target string
+	switch {
+	case strings.HasSuffix(cleanPath, "/index.html"):
+		target = cleanPath
+	case strings.HasSuffix(cleanPath, "/"):
+		target = cleanPath + "index.html"
+	default:
+		return false
+	}
+	content, err := fs.ReadFile(distFS, target)
+	if err != nil {
+		return false
+	}
+	applyHTMLNoCacheHeaders(c.Writer.Header())
+	c.Data(http.StatusOK, "text/html; charset=utf-8", content)
+	c.Abort()
+	return true
 }
 
 func serveMissingAsset(c *gin.Context) {
