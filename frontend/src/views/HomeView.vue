@@ -50,6 +50,14 @@
             <span class="hidden sm:inline">{{ t('nav.modelPlaza') }}</span>
           </router-link>
           <router-link
+            to="/iq-tests"
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.06] hover:text-[#1D1D1F]"
+            :title="t('nav.iqTests')"
+          >
+            <Icon name="beaker" size="md" />
+            <span class="hidden sm:inline">{{ t('nav.iqTests') }}</span>
+          </router-link>
+          <router-link
             :to="isAuthenticated ? dashboardPath : '/login'"
             class="btn btn-primary btn-sm min-h-10 px-4 text-sm"
           >
@@ -127,6 +135,16 @@
           >
             <Icon name="grid" size="md" />
             <span class="hidden sm:inline">{{ t('nav.modelPlaza') }}</span>
+          </router-link>
+
+          <!-- IQ Test Lab Link -->
+          <router-link
+            to="/iq-tests"
+            class="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.06] hover:text-[#1D1D1F]"
+            :title="t('nav.iqTests')"
+          >
+            <Icon name="beaker" size="md" />
+            <span class="hidden sm:inline">{{ t('nav.iqTests') }}</span>
           </router-link>
 
           <!-- Login / Dashboard Button -->

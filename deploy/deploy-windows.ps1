@@ -137,12 +137,30 @@ try {
     $pulled = $false
     for ($attempt = 1; $attempt -le 3; $attempt++) {
         Write-Log "Pulling image (attempt $attempt/3): $Image"
-        Invoke-Native -Exe "docker" -ArgsList @("pull", $Image)
-        if ($script:NativeExitCode -eq 0) {
-            $pulled = $true
-            break
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = "docker"
+        $psi.Arguments = "pull $Image"
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $proc = [System.Diagnostics.Process]::Start($psi)
+        $outTask = $proc.StandardOutput.ReadToEndAsync()
+        $errTask = $proc.StandardError.ReadToEndAsync()
+        if ($proc.WaitForExit(240000)) {
+            $outText = $outTask.Result
+            $errText = $errTask.Result
+            if ($outText) { Write-Output $outText.TrimEnd() }
+            if ($errText) { Write-Output $errText.TrimEnd() }
+            if ($proc.ExitCode -eq 0) {
+                $pulled = $true
+                break
+            }
+            Write-Log "docker pull attempt $attempt failed (exit $($proc.ExitCode)); retrying in 5s..."
+        } else {
+            Write-Log "docker pull attempt $attempt timed out after 240s; killing stalled pull and retrying..."
+            try { $proc.Kill() } catch {}
         }
-        Write-Log "docker pull attempt $attempt failed (exit $script:NativeExitCode); retrying in 5s..."
         Start-Sleep -Seconds 5
     }
     if (-not $pulled) {

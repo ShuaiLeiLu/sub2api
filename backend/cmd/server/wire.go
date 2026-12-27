@@ -144,6 +144,7 @@ func provideCleanup(
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
 	groupMonitorRunner *service.GroupMonitorRunner,
+	gameEngineRunner *service.GameEngineRunner,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
 	ollamaCloudUsage *service.OllamaCloudUsageService,
@@ -199,6 +200,7 @@ func provideCleanup(
 		channelMonitorRunner,
 		channelMonitorV2Aggregator,
 		groupMonitorRunner,
+		gameEngineRunner,
 		quotaFlusher,
 		upstreamBillingProbe,
 		ollamaCloudUsage,
@@ -256,6 +258,7 @@ func provideAppLifecycle(
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
 	groupMonitorRunner *service.GroupMonitorRunner,
+	gameEngineRunner *service.GameEngineRunner,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
 	ollamaCloudUsage *service.OllamaCloudUsageService,
@@ -413,6 +416,12 @@ func provideAppLifecycle(
 		{"GroupMonitorRunner", func() error {
 			if groupMonitorRunner != nil {
 				groupMonitorRunner.Stop()
+			}
+			return nil
+		}},
+		{"GameEngineRunner", func() error {
+			if gameEngineRunner != nil {
+				gameEngineRunner.Stop()
 			}
 			return nil
 		}},

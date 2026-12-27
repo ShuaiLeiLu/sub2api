@@ -69,6 +69,7 @@ const ROUTE_THEMES: Array<{ prefix: string; theme: ModuleTheme }> = [
   { prefix: '/orders', theme: MODULE_COLORS.green },
   { prefix: '/subscriptions', theme: MODULE_COLORS.pink },
   { prefix: '/model-plaza', theme: MODULE_COLORS.purple },
+  { prefix: '/iq-tests', theme: MODULE_COLORS.indigo },
   { prefix: '/channel-status', theme: MODULE_COLORS.mint },
   { prefix: '/available-channels', theme: MODULE_COLORS.mint },
   { prefix: '/affiliate', theme: MODULE_COLORS.yellow },

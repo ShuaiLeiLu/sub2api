@@ -124,6 +124,9 @@ func RegisterAdminRoutes(
 		// 分组监测（测智、模型广场同步、微信推送）
 		registerGroupMonitorRoutes(admin, h)
 
+		// 娱乐中心（积分规则、玩家积分、奖品兑换、反作弊复核）
+		registerGameAdminRoutes(admin, h)
+
 		// 风控中心
 		registerContentModerationRoutes(admin, h)
 
@@ -156,6 +159,27 @@ func registerGroupMonitorRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		gm.PUT("/wechat", h.Admin.GroupMonitor.SaveWeChat)
 		gm.POST("/wechat/verify", h.Admin.GroupMonitor.VerifyWeChat)
 		gm.POST("/wechat/test", h.Admin.GroupMonitor.TestWeChat)
+	}
+}
+
+func registerGameAdminRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+	if h.Admin.Games == nil {
+		return
+	}
+	g := admin.Group("/games")
+	{
+		g.GET("/engine/status", h.Admin.Games.EngineStatus)
+		g.GET("/prizes", h.Admin.Games.Prizes)
+		g.POST("/prizes", h.Admin.Games.SavePrize)
+		g.GET("/orders", h.Admin.Games.Orders)
+		g.POST("/fulfill", h.Admin.Games.FulfillOrder)
+		g.GET("/points/rules", h.Admin.Games.PointRules)
+		g.POST("/points/rules", h.Admin.Games.SavePointRule)
+		g.GET("/points/users", h.Admin.Games.PointUsers)
+		g.GET("/points/users/:id/adjustments", h.Admin.Games.PointAdjustments)
+		g.POST("/points/users/:id/adjustments", h.Admin.Games.AdjustPoints)
+		g.GET("/score-reviews", h.Admin.Games.ScoreReviews)
+		g.POST("/score-reviews", h.Admin.Games.ReviewScore)
 	}
 }
 

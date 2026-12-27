@@ -84,3 +84,5 @@ deploy/redis_data/
 .claude/
 issues/
 CLAUDE.md
+
+modules/games-engine/target/

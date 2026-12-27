@@ -185,6 +185,16 @@ const routes: RouteRecordRaw[] = [
       titleKey: 'modelPlaza.title'
     }
   },
+  {
+    path: '/iq-tests',
+    name: 'IQTests',
+    component: () => import('@/views/IQTestView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'IQ Test Lab',
+      titleKey: 'iqTest.title'
+    }
+  },
 
   // ==================== User Routes ====================
   {

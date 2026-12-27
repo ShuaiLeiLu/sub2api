@@ -1009,6 +1009,8 @@ var ProviderSet = wire.NewSet(
 	ProvideChannelMonitorRunner,
 	ProvideGroupMonitorService,
 	ProvideGroupMonitorRunner,
+	ProvideGameEngineRunner,
+	NewGameService,
 	NewChannelMonitorQuotaFetcher,
 	ProvideChannelMonitorV2Service,
 	ProvideChannelMonitorV2Aggregator,
@@ -1122,4 +1124,11 @@ func ProvideClaudeResetCreditService(accounts AccountRepository, tokens *ClaudeT
 	s := NewClaudeResetCreditService(accounts, tokens, proxies, settings)
 	s.ConfigureRedemption(idem, locks)
 	return s
+}
+
+// ProvideGameEngineRunner creates and starts the GameEngineRunner (callback listener + optional local Rust engine).
+func ProvideGameEngineRunner(repo GameRepository) *GameEngineRunner {
+	r := NewGameEngineRunner(repo)
+	r.Start()
+	return r
 }
