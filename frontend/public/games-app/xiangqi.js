@@ -4,7 +4,7 @@ export const XIANGQI_RULES = `<p>双方准备后开局，红方先行。选中�
   <li>将死和困毙都判负，可以中途认输。断线保留座位 45 秒，超时离开判负。</li>
   <li>休闲对局中，相同局面由同一方走棋第三次出现时判和。连续 60 回合未吃子或无进攻子力时也可判和。</li>
   <li>开局时已登录的棋手胜局按当前规则获得积分，输局和和棋记 0 分，胜负场次照常统计。</li>
-  </ul><p><a href="/licenses/xiangqi" target="_blank" rel="noopener">xiangqi.js 开源许可</a></p>`;
+  </ul><p><a href="/games-app/licenses/xiangqi.txt" target="_blank" rel="noopener">xiangqi.js 开源许可</a></p>`;
 
 export const XIANGQI_REASONS = {
   checkmate: '将死', stalemate: '困毙', 'xiangqi-draw': '无进攻子力或 60 回合未吃子',
