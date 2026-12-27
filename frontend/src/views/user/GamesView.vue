@@ -46,7 +46,7 @@ function buildInitialFrameUrl(): string {
   const view = typeof route.query.view === 'string' ? route.query.view : ''
   if (room) params.set('room', room)
   if (view === 'watch') params.set('view', 'watch')
-  return `/games-app/index.html?${params.toString()}`
+  return `/games-app/?${params.toString()}`
 }
 
 const initialFrameUrl = buildInitialFrameUrl()

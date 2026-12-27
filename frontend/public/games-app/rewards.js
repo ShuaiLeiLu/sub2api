@@ -77,18 +77,23 @@ export function createRewards({ $, post, escapeHTML, toast }) {
     account = profile;
     page.hidden = !view;
     if (!view) {
-      if (confirm.open) confirm.close();
+      if (confirm?.open) confirm.close();
       return;
     }
     if (!changed) return;
-    $('#reward-title').textContent = '积分兑换';
-    $('#reward-sub').textContent = '五款对战游戏共用永久积分余额，兑换仅扣除可用余额，不影响今日排行。';
-    $('#orders-title').textContent = '我的兑换记录';
+    const title = $('#reward-title');
+    if (title) title.textContent = '积分兑换';
+    const subtitle = $('#reward-subtitle');
+    if (subtitle) subtitle.textContent = '五款对战游戏共用永久积分余额，兑换仅扣除可用余额，不影响今日排行。';
+    const ordersTitle = $('#orders-title');
+    if (ordersTitle) ordersTitle.textContent = '我的兑换记录';
+    const loginBtn = $('#reward-login');
+    if (loginBtn) loginBtn.hidden = Boolean(account);
     const reviewSection = $('#score-review-section');
     if (reviewSection) reviewSection.hidden = true;
-    const pointsSection = $('#points-rules-section');
+    const pointsSection = $('#point-rules');
     if (pointsSection) pointsSection.hidden = true;
-    const usersSection = $('#points-users-section');
+    const usersSection = $('#point-users');
     if (usersSection) usersSection.hidden = true;
     $('#reward-balance').hidden = true;
     $('#prize-section').hidden = true;
@@ -100,6 +105,10 @@ export function createRewards({ $, post, escapeHTML, toast }) {
   page.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
+    if (button.id === 'reward-refresh') {
+      refresh();
+      return;
+    }
     if (button.id === 'order-more') {
       button.disabled = true;
       try { await loadOrders(revision, true); } catch (error) { toast(error.message); }
@@ -131,26 +140,33 @@ export function createRewards({ $, post, escapeHTML, toast }) {
       request = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
       $('#redeem-copy').textContent = `确认消耗 ${selected.cost} 积分兑换「${selected.name}」吗？${isVoucher(selected) ? '兑换成功后可立即在下方复制兑换码。' : ''}`;
       $('#redeem-error').hidden = true;
-      confirm.showModal();
+      confirm?.showModal();
     }
   });
 
-  $('#redeem-confirm').addEventListener('click', async () => {
-    const button = $('#redeem-confirm');
-    button.disabled = true;
+  const redeemForm = $('#redeem-form');
+  redeemForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!selected) return;
+    const button = event.submitter || redeemForm.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
     $('#redeem-error').hidden = true;
     try {
       const receipt = await post('/api/v1/games/rewards/redeem', { prize: selected.id, cost: selected.cost, request }, false, { optionalAuth: false });
-      confirm.close();
+      confirm?.close();
       toast(`兑换成功，订单 #${receipt.id}`);
       refresh();
     } catch (error) {
       $('#redeem-error').textContent = error.message;
       $('#redeem-error').hidden = false;
-    } finally { button.disabled = false; }
+    } finally {
+      if (button) button.disabled = false;
+    }
   });
 
-  $('#redeem-cancel').addEventListener('click', () => confirm.close());
+  confirm?.addEventListener('click', event => {
+    if (event.target.closest('[data-dismiss]')) confirm.close();
+  });
 
   return { show };
 }

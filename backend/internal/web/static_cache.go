@@ -52,10 +52,19 @@ func isFingerprintedEmbeddedAssetPath(cleanPath string) bool {
 	return true
 }
 
-// applyStaticAssetCacheHeaders sets Cache-Control for long-cacheable static paths.
-// index.html / SPA routes must keep no-cache and are not handled here.
+// applyStaticAssetCacheHeaders sets Cache-Control for static paths.
+// Fingerprinted Vite assets get immutable caching; unfingerprinted nested app
+// assets under games-app/ use no-cache so browsers revalidate after hot updates.
 func applyStaticAssetCacheHeaders(header http.Header, cleanPath string) {
-	if header == nil || !isFingerprintedEmbeddedAssetPath(cleanPath) {
+	if header == nil {
+		return
+	}
+	trimmed := strings.TrimPrefix(cleanPath, "/")
+	if strings.HasPrefix(trimmed, "games-app/") {
+		header.Set("Cache-Control", "no-cache")
+		return
+	}
+	if !isFingerprintedEmbeddedAssetPath(trimmed) {
 		return
 	}
 	header.Set("Cache-Control", staticAssetsCacheControl)
