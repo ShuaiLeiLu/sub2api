@@ -21,14 +21,13 @@ const (
 	// UserAutoCleanupInactiveDays is the inactivity threshold since last usage for zero-balance users.
 	UserAutoCleanupInactiveDays = 30
 
-	userAutoCleanupScheduleWeekday = time.Monday
-	userAutoCleanupScheduleHour    = 3
-	userAutoCleanupScheduleMinute  = 0
-	userAutoCleanupBatchSize       = 100
-	userAutoCleanupRunTimeout      = 15 * time.Minute
-	userAutoCleanupLeaderLockKey   = "user:auto_cleanup:leader"
-	userAutoCleanupLeaderLockTTL   = 15 * time.Minute
-	userAutoCleanupCacheTimeout    = 5 * time.Second
+	userAutoCleanupScheduleHour   = 3
+	userAutoCleanupScheduleMinute = 0
+	userAutoCleanupBatchSize      = 100
+	userAutoCleanupRunTimeout     = 15 * time.Minute
+	userAutoCleanupLeaderLockKey  = "user:auto_cleanup:leader"
+	userAutoCleanupLeaderLockTTL  = 15 * time.Minute
+	userAutoCleanupCacheTimeout   = 5 * time.Second
 )
 
 func userAutoCleanupLocation() *time.Location {
@@ -38,17 +37,16 @@ func userAutoCleanupLocation() *time.Location {
 	return time.FixedZone("Asia/Shanghai", 8*3600)
 }
 
-// nextUserAutoCleanupRun returns the next weekly cleanup time (Monday 03:00 in loc) strictly after now.
+// nextUserAutoCleanupRun returns the next daily cleanup time (03:00 in loc) strictly after now.
 func nextUserAutoCleanupRun(now time.Time, loc *time.Location) time.Time {
 	if loc == nil {
 		loc = userAutoCleanupLocation()
 	}
 	localNow := now.In(loc)
-	daysSinceTarget := (int(localNow.Weekday()) - int(userAutoCleanupScheduleWeekday) + 7) % 7
 	candidate := time.Date(
 		localNow.Year(),
 		localNow.Month(),
-		localNow.Day()-daysSinceTarget,
+		localNow.Day(),
 		userAutoCleanupScheduleHour,
 		userAutoCleanupScheduleMinute,
 		0,
@@ -56,7 +54,7 @@ func nextUserAutoCleanupRun(now time.Time, loc *time.Location) time.Time {
 		loc,
 	)
 	if !candidate.After(localNow) {
-		candidate = candidate.AddDate(0, 0, 7)
+		candidate = candidate.AddDate(0, 0, 1)
 	}
 	return candidate
 }

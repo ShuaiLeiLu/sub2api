@@ -342,11 +342,11 @@ func TestUserAutoCleanupService_TriggerExecutesImmediatelyDuringStartupDelay(t *
 	select {
 	case <-ranCh:
 	case <-time.After(2 * time.Second):
-		t.Fatal("expected Trigger() to run cleanup pass immediately without waiting for next weekly slot")
+		t.Fatal("expected Trigger() to run cleanup pass immediately without waiting for next daily slot")
 	}
 }
 
-func TestNextUserAutoCleanupRun_WeeklyMonday0300Shanghai(t *testing.T) {
+func TestNextUserAutoCleanupRun_Daily0300Shanghai(t *testing.T) {
 	loc := time.FixedZone("Asia/Shanghai", 8*3600)
 
 	cases := []struct {
@@ -355,29 +355,24 @@ func TestNextUserAutoCleanupRun_WeeklyMonday0300Shanghai(t *testing.T) {
 		want time.Time
 	}{
 		{
-			name: "sunday_night_runs_next_morning_monday_0300",
-			now:  time.Date(2026, 12, 27, 23, 30, 0, 0, loc), // Sunday
-			want: time.Date(2026, 12, 28, 3, 0, 0, 0, loc),   // Monday 03:00
-		},
-		{
-			name: "monday_before_0300_runs_same_morning",
-			now:  time.Date(2026, 12, 28, 2, 59, 59, 0, loc), // Monday
+			name: "before_0300_runs_same_morning",
+			now:  time.Date(2026, 12, 28, 2, 59, 59, 0, loc),
 			want: time.Date(2026, 12, 28, 3, 0, 0, 0, loc),
 		},
 		{
-			name: "monday_exact_0300_advances_to_next_monday",
+			name: "exact_0300_advances_to_next_day",
 			now:  time.Date(2026, 12, 28, 3, 0, 0, 0, loc),
-			want: time.Date(2027, 1, 4, 3, 0, 0, 0, loc),
+			want: time.Date(2026, 12, 29, 3, 0, 0, 0, loc),
 		},
 		{
-			name: "monday_noon_advances_to_next_monday",
+			name: "noon_advances_to_next_morning_0300",
 			now:  time.Date(2026, 12, 28, 12, 0, 0, 0, loc),
-			want: time.Date(2027, 1, 4, 3, 0, 0, 0, loc),
+			want: time.Date(2026, 12, 29, 3, 0, 0, 0, loc),
 		},
 		{
-			name: "wednesday_advances_to_following_monday",
-			now:  time.Date(2026, 12, 30, 10, 0, 0, 0, loc), // Wednesday
-			want: time.Date(2027, 1, 4, 3, 0, 0, 0, loc),
+			name: "year_boundary_rolls_over_cleanly",
+			now:  time.Date(2026, 12, 31, 23, 30, 0, 0, loc),
+			want: time.Date(2027, 1, 1, 3, 0, 0, 0, loc),
 		},
 	}
 
