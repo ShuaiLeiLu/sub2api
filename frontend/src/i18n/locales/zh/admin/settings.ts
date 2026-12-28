@@ -463,7 +463,7 @@ export default {
       },
       userAutoCleanup: {
         title: '用户自动清理',
-        description: '开启后系统将按规则定期自动真实删除不活跃普通用户，开启保存后立即触发执行一次',
+        description: '开启后系统将在每周一凌晨 03:00（北京时间）按规则自动真实删除不活跃普通用户，开启保存后也会立即执行一次',
         enabled: '开启用户自动清理',
         enabledHint: '关闭时不会执行自动清理任务',
         rulesTitle: '自动清理标准（直接物理删除，不可恢复）',

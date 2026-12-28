@@ -333,8 +333,6 @@ func TestUserAutoCleanupService_TriggerExecutesImmediatelyDuringStartupDelay(t *
 	}
 
 	svc := NewUserAutoCleanupService(repo, settingSvc, nil, nil, nil, nil)
-	svc.startupDelay = time.Hour
-	svc.checkInterval = time.Hour
 
 	svc.Start()
 	defer svc.Stop()
@@ -344,6 +342,49 @@ func TestUserAutoCleanupService_TriggerExecutesImmediatelyDuringStartupDelay(t *
 	select {
 	case <-ranCh:
 	case <-time.After(2 * time.Second):
-		t.Fatal("expected Trigger() to run cleanup pass immediately without waiting for startupDelay")
+		t.Fatal("expected Trigger() to run cleanup pass immediately without waiting for next weekly slot")
+	}
+}
+
+func TestNextUserAutoCleanupRun_WeeklyMonday0300Shanghai(t *testing.T) {
+	loc := time.FixedZone("Asia/Shanghai", 8*3600)
+
+	cases := []struct {
+		name string
+		now  time.Time
+		want time.Time
+	}{
+		{
+			name: "sunday_night_runs_next_morning_monday_0300",
+			now:  time.Date(2026, 12, 27, 23, 30, 0, 0, loc), // Sunday
+			want: time.Date(2026, 12, 28, 3, 0, 0, 0, loc),   // Monday 03:00
+		},
+		{
+			name: "monday_before_0300_runs_same_morning",
+			now:  time.Date(2026, 12, 28, 2, 59, 59, 0, loc), // Monday
+			want: time.Date(2026, 12, 28, 3, 0, 0, 0, loc),
+		},
+		{
+			name: "monday_exact_0300_advances_to_next_monday",
+			now:  time.Date(2026, 12, 28, 3, 0, 0, 0, loc),
+			want: time.Date(2027, 1, 4, 3, 0, 0, 0, loc),
+		},
+		{
+			name: "monday_noon_advances_to_next_monday",
+			now:  time.Date(2026, 12, 28, 12, 0, 0, 0, loc),
+			want: time.Date(2027, 1, 4, 3, 0, 0, 0, loc),
+		},
+		{
+			name: "wednesday_advances_to_following_monday",
+			now:  time.Date(2026, 12, 30, 10, 0, 0, 0, loc), // Wednesday
+			want: time.Date(2027, 1, 4, 3, 0, 0, 0, loc),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := nextUserAutoCleanupRun(tc.now, loc)
+			require.True(t, got.Equal(tc.want), "got %s, want %s", got.Format(time.RFC3339), tc.want.Format(time.RFC3339))
+		})
 	}
 }

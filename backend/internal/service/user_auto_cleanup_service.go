@@ -21,14 +21,45 @@ const (
 	// UserAutoCleanupInactiveDays is the inactivity threshold since last usage for zero-balance users.
 	UserAutoCleanupInactiveDays = 30
 
-	userAutoCleanupStartupDelay   = 1 * time.Minute
-	userAutoCleanupCheckInterval  = 1 * time.Hour
-	userAutoCleanupBatchSize      = 100
-	userAutoCleanupRunTimeout     = 15 * time.Minute
-	userAutoCleanupLeaderLockKey  = "user:auto_cleanup:leader"
-	userAutoCleanupLeaderLockTTL  = 15 * time.Minute
-	userAutoCleanupCacheTimeout   = 5 * time.Second
+	userAutoCleanupScheduleWeekday = time.Monday
+	userAutoCleanupScheduleHour    = 3
+	userAutoCleanupScheduleMinute  = 0
+	userAutoCleanupBatchSize       = 100
+	userAutoCleanupRunTimeout      = 15 * time.Minute
+	userAutoCleanupLeaderLockKey   = "user:auto_cleanup:leader"
+	userAutoCleanupLeaderLockTTL   = 15 * time.Minute
+	userAutoCleanupCacheTimeout    = 5 * time.Second
 )
+
+func userAutoCleanupLocation() *time.Location {
+	if loc, err := time.LoadLocation("Asia/Shanghai"); err == nil && loc != nil {
+		return loc
+	}
+	return time.FixedZone("Asia/Shanghai", 8*3600)
+}
+
+// nextUserAutoCleanupRun returns the next weekly cleanup time (Monday 03:00 in loc) strictly after now.
+func nextUserAutoCleanupRun(now time.Time, loc *time.Location) time.Time {
+	if loc == nil {
+		loc = userAutoCleanupLocation()
+	}
+	localNow := now.In(loc)
+	daysSinceTarget := (int(localNow.Weekday()) - int(userAutoCleanupScheduleWeekday) + 7) % 7
+	candidate := time.Date(
+		localNow.Year(),
+		localNow.Month(),
+		localNow.Day()-daysSinceTarget,
+		userAutoCleanupScheduleHour,
+		userAutoCleanupScheduleMinute,
+		0,
+		0,
+		loc,
+	)
+	if !candidate.After(localNow) {
+		candidate = candidate.AddDate(0, 0, 7)
+	}
+	return candidate
+}
 
 var userAutoCleanupReleaseLockScript = redis.NewScript(`
 if redis.call("GET", KEYS[1]) == ARGV[1] then
@@ -83,11 +114,10 @@ type UserAutoCleanupService struct {
 	billingCacheService  *BillingCacheService
 	refreshTokenCache    RefreshTokenCache
 
-	instanceID    string
-	nowFunc       func() time.Time
-	startupDelay  time.Duration
-	checkInterval time.Duration
-	batchSize     int
+	instanceID       string
+	nowFunc          func() time.Time
+	scheduleLocation *time.Location
+	batchSize        int
 
 	mu        sync.Mutex
 	started   bool
@@ -116,8 +146,7 @@ func NewUserAutoCleanupService(
 		refreshTokenCache:    refreshTokenCache,
 		instanceID:           uuid.NewString(),
 		nowFunc:              func() time.Time { return time.Now().UTC() },
-		startupDelay:         userAutoCleanupStartupDelay,
-		checkInterval:        userAutoCleanupCheckInterval,
+		scheduleLocation:     userAutoCleanupLocation(),
 		batchSize:            userAutoCleanupBatchSize,
 		triggerCh:            make(chan struct{}, 1),
 	}
@@ -176,34 +205,28 @@ func (s *UserAutoCleanupService) Trigger() {
 func (s *UserAutoCleanupService) runLoop() {
 	defer s.wg.Done()
 
-	if s.startupDelay > 0 {
-		startupTimer := time.NewTimer(s.startupDelay)
-		select {
-		case <-s.ctx.Done():
-			startupTimer.Stop()
-			return
-		case <-startupTimer.C:
-		case <-s.triggerCh:
-			startupTimer.Stop()
-		}
-	}
-
-	s.runScheduledPass()
-
-	interval := s.checkInterval
-	if interval <= 0 {
-		interval = userAutoCleanupCheckInterval
-	}
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
-
 	for {
+		now := s.nowFunc()
+		nextRun := nextUserAutoCleanupRun(now, s.scheduleLocation)
+		delay := nextRun.Sub(now)
+		if delay < time.Second {
+			delay = time.Second
+		}
+		timer := time.NewTimer(delay)
+
 		select {
 		case <-s.ctx.Done():
+			timer.Stop()
 			return
-		case <-ticker.C:
+		case <-timer.C:
 			s.runScheduledPass()
 		case <-s.triggerCh:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
 			s.runScheduledPass()
 		}
 	}

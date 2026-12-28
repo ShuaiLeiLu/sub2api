@@ -468,7 +468,7 @@ export default {
       },
       userAutoCleanup: {
         title: 'Automatic User Cleanup',
-        description: 'When enabled, automatically hard-deletes eligible inactive regular users on a schedule and runs immediately after saving',
+        description: 'When enabled, automatically hard-deletes eligible inactive regular users weekly on Mondays at 03:00 (UTC+8) and runs immediately after saving',
         enabled: 'Enable Automatic User Cleanup',
         enabledHint: 'No automatic user cleanup runs while disabled',
         rulesTitle: 'Cleanup Criteria (Permanent Physical Deletion)',
