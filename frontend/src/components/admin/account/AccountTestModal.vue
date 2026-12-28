@@ -12,8 +12,8 @@
         class="flex items-center justify-between rounded-[14px] bg-[#F5F5F7] p-3.5"
       >
         <div class="flex items-center gap-3">
-          <div class="module-tile module-tile-lg bg-[#0A84FF]">
-            <Icon name="play" size="md" class="text-white" :stroke-width="2" />
+          <div class="module-tile module-tile-lg">
+            <Icon name="play" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
           </div>
           <div>
             <div class="font-semibold text-gray-900 dark:text-gray-100">{{ account.name }}</div>

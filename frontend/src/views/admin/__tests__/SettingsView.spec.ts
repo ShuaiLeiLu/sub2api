@@ -2300,4 +2300,30 @@ describe("admin SettingsView platform quota matrix", () => {
     // 不管输入是什么，提交值应为 null（而非 "" 或 NaN）
     expect(quotas["anthropic"]?.["daily"]).toBe(null);
   });
+
+  it("用户自动清理开关可回显并提交 user_auto_cleanup_enabled", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      user_auto_cleanup_enabled: false,
+    });
+    updateSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      user_auto_cleanup_enabled: true,
+    });
+
+    const wrapper = mountView();
+    await flushPromises();
+    await openUsersTab(wrapper);
+
+    const toggle = wrapper.get<HTMLInputElement>('[data-testid="user-auto-cleanup-toggle"]');
+    expect(toggle.element.checked).toBe(false);
+    await toggle.setValue(true);
+    await flushPromises();
+
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    const payload = updateSettings.mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(payload["user_auto_cleanup_enabled"]).toBe(true);
+  });
 });

@@ -17,7 +17,7 @@
         </div>
         <div class="progress mt-3 h-2">
           <div
-            class="h-full rounded-full bg-[#FF375F] transition-all"
+            class="h-full rounded-full bg-[#0071E3] transition-all"
             :style="{ width: `${Math.min(100, Math.round((state.stats.total.rate ?? 0) * 100))}%` }"
           />
         </div>

@@ -8,19 +8,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 主操作色 - 电光蓝 Electric Blue (DESIGN.md §2.4)
+        // 主操作色 - macOS Apple Blue
         primary: {
-          50: '#EEF5FF',
-          100: '#DCEAFF',
-          200: '#B8D4FF',
-          300: '#85B5FF',
-          400: '#4D92FF',
-          500: '#2A7DFF',
-          600: '#0A6CFF',
-          700: '#005CE6',
-          800: '#004BBD',
-          900: '#003D99',
-          950: '#00255E'
+          50: '#F0F7FF',
+          100: '#E0EFFF',
+          200: '#B9DCFF',
+          300: '#7EC0FF',
+          400: '#3D9EFF',
+          500: '#1A85F5',
+          600: '#0071E3',
+          700: '#005BB5',
+          800: '#004A94',
+          900: '#003C78',
+          950: '#00244A'
         },
         // 中性辅助色 - Apple 浅色体系灰阶
         accent: {
@@ -98,9 +98,9 @@ export default {
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'brand-spark':
-          'linear-gradient(110deg, #00C2FF 0%, #2F6BFF 34%, #8A3FFC 66%, #FF4FA3 100%)',
+          'linear-gradient(180deg, #6E6E73 0%, #3A3A3C 100%)',
         'gradient-glass':
-          'linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.52) 100%)'
+          'linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.62) 100%)'
       },
       animation: {
         'fade-in': 'fadeIn 0.22s cubic-bezier(0.25, 1, 0.5, 1)',

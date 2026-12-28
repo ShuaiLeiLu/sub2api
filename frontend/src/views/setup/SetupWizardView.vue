@@ -6,9 +6,9 @@
       <!-- Logo & Title -->
       <div class="mb-8 text-center">
         <div
-          class="module-tile mb-4 inline-flex h-16 w-16 items-center justify-center rounded-[18px] bg-brand-spark shadow-card"
+          class="module-tile mb-4 inline-flex h-16 w-16 items-center justify-center rounded-[18px] shadow-card"
         >
-          <Icon name="cog" size="xl" class="text-white" />
+          <Icon name="cog" size="xl" class="text-[#1D1D1F]" />
         </div>
         <h1 class="text-3xl font-bold tracking-tight text-[#1D1D1F]">{{ t('setup.title') }}</h1>
         <p class="mt-2 text-[#6E6E73]">{{ t('setup.description') }}</p>

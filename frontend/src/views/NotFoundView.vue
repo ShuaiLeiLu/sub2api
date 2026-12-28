@@ -11,10 +11,10 @@
           >
           <div class="absolute inset-0 flex items-center justify-center">
             <div
-              class="module-tile flex h-24 w-24 items-center justify-center rounded-[24px] bg-[#FF9F0A] shadow-card"
+              class="module-tile flex h-24 w-24 items-center justify-center rounded-[24px] shadow-card"
             >
               <svg
-                class="h-12 w-12 text-white"
+                class="h-12 w-12 text-[#1D1D1F]"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

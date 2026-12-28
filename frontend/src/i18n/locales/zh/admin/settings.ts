@@ -461,6 +461,16 @@ export default {
         defaultPlatformQuotasHint: '后台创建或自行注册的普通用户会自动获得这里配置的限额；已有用户不受影响。留空 = 该平台该窗口不限制。',
         platformQuotaNotice: '月限额为 30 天滚动窗口，非自然月',
       },
+      userAutoCleanup: {
+        title: '用户自动清理',
+        description: '开启后系统将按规则定期自动真实删除不活跃普通用户，开启保存后立即触发执行一次',
+        enabled: '开启用户自动清理',
+        enabledHint: '关闭时不会执行自动清理任务',
+        rulesTitle: '自动清理标准（直接物理删除，不可恢复）',
+        ruleUnactivated: '自注册之日起满 7 天，仍无任何使用记录且无任何充值记录的普通用户，将被直接物理删除。',
+        ruleInactive: '已有使用记录但超过 30 天未使用，且当前余额小于等于 0（无冻结余额及有效订阅）的普通用户，将被直接物理删除。',
+        ruleSafeguard: '管理员账号始终受保护不会被清理；清理为真实删除（非软删除），请确认后再开启。',
+      },
       platformQuota: {
         platform:    '平台',
         daily:       '日限额 (USD)',

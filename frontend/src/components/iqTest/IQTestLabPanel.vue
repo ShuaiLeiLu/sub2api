@@ -17,7 +17,7 @@
       <!-- Guest Notice -->
       <div
         v-if="!isAuthenticated"
-        class="rounded-2xl border border-[#5E5CE6]/20 bg-[#5E5CE6]/[0.05] p-4"
+        class="rounded-2xl border border-[#0071E3]/15 bg-[#0071E3]/[0.04] p-4"
       >
         <p class="text-sm font-semibold text-[#1D1D1F]">
           {{ t('iqTest.lab.guestPromptTitle') }}
@@ -181,7 +181,7 @@
             class="block cursor-pointer rounded-2xl border p-3.5 transition-all"
             :class="
               selectedQuestionId === q.id
-                ? 'border-[#5E5CE6]/50 bg-[#5E5CE6]/[0.05] shadow-sm'
+                ? 'border-[#0071E3]/45 bg-[#0071E3]/[0.04] shadow-sm'
                 : 'border-black/[0.08] bg-white hover:border-black/[0.16]'
             "
           >
@@ -190,7 +190,7 @@
                 v-model="selectedQuestionId"
                 type="radio"
                 :value="q.id"
-                class="mt-1 h-4 w-4 accent-[#5E5CE6]"
+                class="mt-1 h-4 w-4 accent-[#0071E3]"
                 :disabled="running"
               />
               <div class="min-w-0 flex-1">
@@ -212,7 +212,7 @@
                 <!-- Original prompt disclosure -->
                 <details class="mt-2 group" @click.stop>
                   <summary
-                    class="inline-flex cursor-pointer select-none items-center gap-1 text-xs font-medium text-[#5E5CE6] hover:opacity-80"
+                    class="inline-flex cursor-pointer select-none items-center gap-1 text-xs font-medium text-[#0066CC] hover:opacity-80"
                   >
                     <span>{{ t('iqTest.lab.viewOriginalPrompt') }}</span>
                   </summary>
@@ -230,7 +230,7 @@
                   <input
                     v-model="randomized"
                     type="checkbox"
-                    class="mt-0.5 h-4 w-4 rounded accent-[#5E5CE6]"
+                    class="mt-0.5 h-4 w-4 rounded accent-[#0071E3]"
                     :disabled="running"
                   />
                   <span class="leading-snug">{{ t('iqTest.lab.randomizedLabel') }}</span>
@@ -283,10 +283,10 @@
         <!-- Running State -->
         <div v-if="running" class="py-12 text-center">
           <div
-            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#5E5CE6]/10"
+            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0071E3]/10"
           >
             <div
-              class="h-7 w-7 animate-spin rounded-full border-[3px] border-[#5E5CE6]/25 border-t-[#5E5CE6]"
+              class="h-7 w-7 animate-spin rounded-full border-[3px] border-[#0071E3]/25 border-t-[#0071E3]"
             ></div>
           </div>
           <h3 class="mt-4 text-base font-semibold text-[#1D1D1F]">
@@ -295,7 +295,7 @@
           <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#6E6E73]">
             {{ t('iqTest.lab.runningDesc') }}
           </p>
-          <p class="mt-3 font-mono text-sm font-semibold tabular-nums text-[#5E5CE6]">
+          <p class="mt-3 font-mono text-sm font-semibold tabular-nums text-[#0066CC]">
             {{ elapsedSec }}s · {{ selectedModel }}
           </p>
         </div>
@@ -303,7 +303,7 @@
         <!-- Empty State -->
         <div v-else-if="!activeResult" class="py-14 text-center">
           <div
-            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F2F2F7] text-[#5E5CE6]"
+            class="module-tile mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-[#1D1D1F]"
           >
             <Icon name="beaker" size="lg" />
           </div>
@@ -333,7 +333,7 @@
                   </span>
                   <span
                     v-if="activeResult.randomized"
-                    class="rounded-full bg-[#5E5CE6]/12 px-2 py-0.5 text-[11px] font-semibold text-[#5E5CE6]"
+                    class="rounded-full bg-[#0071E3]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0066CC]"
                   >
                     {{ t('iqTest.lab.randomizedTag') }}
                   </span>
@@ -491,7 +491,7 @@
             class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-all"
             :class="
               activeResult === item
-                ? 'border-[#5E5CE6]/50 bg-[#5E5CE6]/[0.06]'
+                ? 'border-[#0071E3]/45 bg-[#0071E3]/[0.05]'
                 : 'border-black/[0.08] bg-white hover:border-black/[0.18]'
             "
             @click="activeResult = item"
@@ -722,21 +722,8 @@ function categoryLabel(category: string): string {
   return translated === key ? category : translated
 }
 
-function categoryBadgeClass(category: string): string {
-  switch (category) {
-    case 'reasoning':
-      return 'bg-[#5E5CE6]/12 text-[#5E5CE6]'
-    case 'planning':
-      return 'bg-[#0A84FF]/12 text-[#006CD9]'
-    case 'combinatorics':
-      return 'bg-[#BF5AF2]/12 text-[#A921EE]'
-    case 'instruction':
-      return 'bg-[#00C7BE]/14 text-[#007A75]'
-    case 'coding':
-      return 'bg-[#FF375F]/12 text-[#DF002D]'
-    default:
-      return 'bg-black/[0.06] text-[#6E6E73]'
-  }
+function categoryBadgeClass(_category: string): string {
+  return 'bg-black/[0.05] text-[#424245]'
 }
 
 function verdictCardClass(verdict: IQTestRunResult['verdict']): string {

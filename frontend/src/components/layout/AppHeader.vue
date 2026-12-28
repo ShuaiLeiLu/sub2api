@@ -1,5 +1,5 @@
 <template>
-  <header class="glass safe-top sticky top-0 z-30 border-b border-black/[0.08]">
+  <header class="glass safe-top sticky top-0 z-30 border-b border-black/[0.06]">
     <div class="flex min-h-[3.75rem] items-center justify-between gap-2 px-3 sm:px-4 md:px-6">
       <!-- Left: Mobile Menu Toggle + Page Title -->
       <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
@@ -59,10 +59,10 @@
         <!-- Balance Display -->
         <div
           v-if="user"
-          class="group relative hidden items-center gap-2 rounded-full bg-black/[0.06] px-3 py-1.5 tabular-nums sm:flex"
+          class="group relative hidden items-center gap-2 rounded-full border border-black/[0.06] bg-white/75 px-3 py-1.5 tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(0,0,0,0.03)] sm:flex"
         >
           <svg
-            class="h-4 w-4 text-[#1C7F35]"
+            class="h-4 w-4 text-[#6E6E73]"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

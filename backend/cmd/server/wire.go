@@ -120,6 +120,7 @@ func provideCleanup(
 	proxyExpiry *service.ProxyExpiryService,
 	subscriptionExpiry *service.SubscriptionExpiryService,
 	usageCleanup *service.UsageCleanupService,
+	userAutoCleanup *service.UserAutoCleanupService,
 	idempotencyCleanup *service.IdempotencyCleanupService,
 	geminiCachedContent *service.GeminiCachedContentService,
 	batchImageCleanup *service.BatchImageCleanupService,
@@ -176,6 +177,7 @@ func provideCleanup(
 		proxyExpiry,
 		subscriptionExpiry,
 		usageCleanup,
+		userAutoCleanup,
 		idempotencyCleanup,
 		geminiCachedContent,
 		batchImageCleanup,
@@ -234,6 +236,7 @@ func provideAppLifecycle(
 	proxyExpiry *service.ProxyExpiryService,
 	subscriptionExpiry *service.SubscriptionExpiryService,
 	usageCleanup *service.UsageCleanupService,
+	userAutoCleanup *service.UserAutoCleanupService,
 	idempotencyCleanup *service.IdempotencyCleanupService,
 	geminiCachedContent *service.GeminiCachedContentService,
 	batchImageCleanup *service.BatchImageCleanupService,
@@ -326,6 +329,12 @@ func provideAppLifecycle(
 		{"UsageCleanupService", func() error {
 			if usageCleanup != nil {
 				usageCleanup.Stop()
+			}
+			return nil
+		}},
+		{"UserAutoCleanupService", func() error {
+			if userAutoCleanup != nil {
+				userAutoCleanup.Stop()
 			}
 			return nil
 		}},

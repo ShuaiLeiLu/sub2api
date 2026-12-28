@@ -334,6 +334,18 @@ func (s *SettingService) GetDefaultSubscriptions(ctx context.Context) []DefaultS
 	return parseDefaultSubscriptions(value)
 }
 
+// IsUserAutoCleanupEnabled 检查是否启用了用户自动清理任务（默认关闭）。
+func (s *SettingService) IsUserAutoCleanupEnabled(ctx context.Context) bool {
+	if s == nil || s.settingRepo == nil {
+		return false
+	}
+	value, err := s.settingRepo.GetValue(ctx, SettingKeyUserAutoCleanupEnabled)
+	if err != nil {
+		return false
+	}
+	return value == "true"
+}
+
 func (s *SettingService) GetAuthSourceDefaultSettings(ctx context.Context) (*AuthSourceDefaultSettings, error) {
 	keys := []string{
 		SettingKeyAuthSourceDefaultEmailBalance,

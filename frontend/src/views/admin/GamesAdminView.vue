@@ -5,8 +5,8 @@
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="min-w-0">
             <h1 class="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#1D1D1F]">
-              <span class="module-tile module-tile-md bg-[#FF9F0A]">
-                <Icon name="gift" size="sm" class="text-white" />
+              <span class="module-tile module-tile-md">
+                <Icon name="gift" size="sm" class="text-[#1D1D1F]" />
               </span>
               {{ t('games.admin.title') }}
             </h1>

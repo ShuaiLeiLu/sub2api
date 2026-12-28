@@ -62,6 +62,7 @@ type SettingHandler struct {
 	notificationEmailService *service.NotificationEmailService
 	totpService              *service.TotpService
 	userService              *service.UserService
+	userAutoCleanupService   *service.UserAutoCleanupService
 }
 
 // NewSettingHandler 创建系统设置处理器
@@ -96,6 +97,12 @@ func (h *SettingHandler) SetAliyunCaptchaService(aliyunCaptchaService *service.A
 func (h *SettingHandler) SetStepUpDeps(totpService *service.TotpService, userService *service.UserService) {
 	h.totpService = totpService
 	h.userService = userService
+}
+
+// SetUserAutoCleanupService attaches the automatic user cleanup background service
+// so enabling the switch triggers an immediate asynchronous cleanup pass.
+func (h *SettingHandler) SetUserAutoCleanupService(userAutoCleanupService *service.UserAutoCleanupService) {
+	h.userAutoCleanupService = userAutoCleanupService
 }
 
 // GetSettings 获取所有系统设置
@@ -274,6 +281,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		AdminRechargeRebateEnabled:                             settings.AdminRechargeRebateEnabled,
 		DefaultUserRPMLimit:                                    settings.DefaultUserRPMLimit,
 		DefaultSubscriptions:                                   defaultSubscriptions,
+		UserAutoCleanupEnabled:                                 settings.UserAutoCleanupEnabled,
 		EnableModelFallback:                                    settings.EnableModelFallback,
 		FallbackModelAnthropic:                                 settings.FallbackModelAnthropic,
 		FallbackModelOpenAI:                                    settings.FallbackModelOpenAI,

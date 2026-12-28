@@ -2,7 +2,7 @@
   <section class="space-y-3 pb-4">
     <!-- Status patrol broadcast bar -->
     <div
-      class="flex items-center gap-3 rounded-2xl border border-gray-200/80 bg-white px-4 py-3 shadow-xs dark:border-dark-700/70 dark:bg-dark-800/80"
+      class="card flex items-center gap-3 rounded-[18px] px-4 py-3"
     >
       <span
         class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
@@ -26,7 +26,7 @@
     <div class="flex flex-wrap items-center justify-end gap-2.5">
       <div
         role="tablist"
-        class="inline-flex rounded-xl border border-gray-200/70 bg-gray-100/90 p-0.5 text-xs dark:border-dark-700/60 dark:bg-dark-800"
+        class="tabs inline-flex text-xs"
       >
         <button
           v-for="opt in windowOptions"
@@ -34,10 +34,8 @@
           type="button"
           role="tab"
           :aria-selected="window === opt.value"
-          class="rounded-lg px-3 py-1 transition-colors"
-          :class="window === opt.value
-            ? 'bg-white font-semibold text-gray-900 shadow-xs dark:bg-dark-700 dark:text-white'
-            : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+          class="tab rounded-full px-3 py-1 text-xs"
+          :class="window === opt.value ? 'tab-active' : ''"
           @click="emit('update:window', opt.value)"
         >
           {{ opt.label }}

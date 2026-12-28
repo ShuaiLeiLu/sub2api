@@ -5,9 +5,9 @@
       <div class="card overflow-hidden">
         <div class="px-6 py-8 text-center">
           <div
-            class="module-tile mx-auto mb-4 h-14 w-14 rounded-[16px] bg-[#FF453A]"
+            class="module-tile mx-auto mb-4 h-14 w-14 rounded-[16px]"
           >
-            <Icon name="creditCard" size="lg" class="text-white" />
+            <Icon name="creditCard" size="lg" class="text-[#1D1D1F]" />
           </div>
           <p class="text-sm font-medium text-[#6E6E73]">{{ t('redeem.currentBalance') }}</p>
           <p class="mt-2 text-4xl font-bold tracking-tight text-[#1D1D1F] tabular-nums">
@@ -233,55 +233,34 @@
               class="flex items-center justify-between rounded-xl bg-gray-50 p-4 dark:bg-dark-800"
             >
               <div class="flex items-center gap-4">
-                <div
-                  :class="[
-                    'flex h-10 w-10 items-center justify-center rounded-xl',
-                    isBalanceType(item.type)
-                      ? item.value >= 0
-                        ? 'bg-emerald-100 dark:bg-emerald-900/30'
-                        : 'bg-red-100 dark:bg-red-900/30'
-                      : isSubscriptionType(item.type)
-                        ? 'bg-purple-100 dark:bg-purple-900/30'
-                        : item.value >= 0
-                          ? 'bg-blue-100 dark:bg-blue-900/30'
-                          : 'bg-orange-100 dark:bg-orange-900/30'
-                  ]"
-                >
+                <div class="module-tile module-tile-lg">
                   <!-- 余额类型图标 -->
                   <Icon
                     v-if="isBalanceType(item.type)"
                     name="dollar"
                     size="md"
-                    :class="
-                      item.value >= 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-red-600 dark:text-red-400'
-                    "
+                    class="text-[#1D1D1F]"
                   />
                   <!-- 订阅类型图标 -->
                   <Icon
                     v-else-if="isSubscriptionType(item.type)"
                     name="badge"
                     size="md"
-                    class="text-purple-600 dark:text-purple-400"
+                    class="text-[#1D1D1F]"
                   />
                   <!-- 并发类型图标 -->
                   <Icon
                     v-else
                     name="bolt"
                     size="md"
-                    :class="
-                      item.value >= 0
-                        ? 'text-blue-600 dark:text-blue-400'
-                        : 'text-orange-600 dark:text-orange-400'
-                    "
+                    class="text-[#1D1D1F]"
                   />
                 </div>
                 <div>
-                  <p class="text-sm font-medium text-gray-900 dark:text-white">
+                  <p class="text-sm font-medium text-[#1D1D1F]">
                     {{ getHistoryItemTitle(item) }}
                   </p>
-                  <p class="text-xs text-gray-500 dark:text-dark-400">
+                  <p class="text-xs text-[#6E6E73]">
                     {{ formatDateTime(item.used_at) }}
                   </p>
                 </div>
@@ -289,16 +268,12 @@
               <div class="text-right">
                 <p
                   :class="[
-                    'text-sm font-semibold',
+                    'text-sm font-semibold tabular-nums',
                     isBalanceType(item.type)
                       ? item.value >= 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-red-600 dark:text-red-400'
-                      : isSubscriptionType(item.type)
-                        ? 'text-purple-600 dark:text-purple-400'
-                        : item.value >= 0
-                          ? 'text-blue-600 dark:text-blue-400'
-                          : 'text-orange-600 dark:text-orange-400'
+                        ? 'text-[#1C7F35]'
+                        : 'text-[#C4271E]'
+                      : 'text-[#1D1D1F]'
                   ]"
                 >
                   {{ formatHistoryValue(item) }}

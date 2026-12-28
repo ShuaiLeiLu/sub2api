@@ -1,7 +1,7 @@
 <template>
-  <div class="safe-top safe-bottom relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-white p-4">
-    <!-- Spark Soft Atmospheric Glow (DESIGN.md §2.3) -->
-    <div class="auth-spark-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <div class="safe-top safe-bottom relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#F5F5F7] p-4">
+    <!-- Subtle macOS 26 Liquid Glass Ambient Light -->
+    <div class="auth-glass-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
     <!-- Content Container -->
     <div class="relative z-10 w-full max-w-md">
@@ -23,7 +23,7 @@
       </div>
 
       <!-- Card Container -->
-      <div class="card rounded-[20px] p-6 sm:p-8">
+      <div class="glass-card rounded-[22px] p-6 sm:p-8">
         <slot />
       </div>
 
@@ -60,11 +60,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.auth-spark-glow {
+.auth-glass-glow {
   background:
-    radial-gradient(50% 42% at 25% 18%, rgba(0, 194, 255, 0.2), transparent 70%),
-    radial-gradient(45% 40% at 52% 12%, rgba(47, 107, 255, 0.16), transparent 70%),
-    radial-gradient(46% 42% at 76% 20%, rgba(138, 63, 252, 0.16), transparent 70%),
-    radial-gradient(42% 38% at 64% 32%, rgba(255, 79, 163, 0.14), transparent 70%);
+    radial-gradient(60% 45% at 50% 0%, rgba(255, 255, 255, 0.92), transparent 72%),
+    radial-gradient(45% 40% at 72% 18%, rgba(0, 113, 227, 0.05), transparent 70%);
 }
 </style>

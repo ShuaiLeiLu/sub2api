@@ -6,8 +6,8 @@
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div class="min-w-0">
             <h1 class="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#1D1D1F] sm:text-2xl">
-              <span class="module-tile module-tile-md bg-[#5E5CE6]">
-                <Icon name="beaker" size="sm" class="text-white" />
+              <span class="module-tile module-tile-md">
+                <Icon name="beaker" size="sm" class="text-[#1D1D1F]" />
               </span>
               {{ t('iqTest.title') }}
             </h1>
@@ -19,7 +19,7 @@
                 <span class="h-1.5 w-1.5 rounded-full bg-[#30D158]"></span>
                 {{ t('iqTest.badges.directGateway') }}
               </span>
-              <span class="rounded-full bg-[#5E5CE6]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#5E5CE6]">
+              <span class="rounded-full bg-[#0071E3]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0066CC]">
                 {{ t('iqTest.badges.liveDiscovery') }}
               </span>
               <span class="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-[#6E6E73]">
@@ -122,8 +122,8 @@
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div class="min-w-0">
             <h1 class="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#1D1D1F] sm:text-2xl">
-              <span class="module-tile module-tile-md bg-[#5E5CE6]">
-                <Icon name="beaker" size="sm" class="text-white" />
+              <span class="module-tile module-tile-md">
+                <Icon name="beaker" size="sm" class="text-[#1D1D1F]" />
               </span>
               {{ t('iqTest.title') }}
             </h1>
@@ -135,7 +135,7 @@
                 <span class="h-1.5 w-1.5 rounded-full bg-[#30D158]"></span>
                 {{ t('iqTest.badges.directGateway') }}
               </span>
-              <span class="rounded-full bg-[#5E5CE6]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#5E5CE6]">
+              <span class="rounded-full bg-[#0071E3]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0066CC]">
                 {{ t('iqTest.badges.liveDiscovery') }}
               </span>
               <span class="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-[#6E6E73]">

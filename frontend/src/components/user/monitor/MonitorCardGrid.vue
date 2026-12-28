@@ -46,8 +46,8 @@
           class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all"
           :class="
             selectedProvider === 'all'
-              ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:ring-indigo-400/40'
-              : 'border border-gray-200/80 bg-white text-gray-700 hover:border-gray-300 dark:border-dark-700 dark:bg-dark-800 dark:text-gray-300'
+              ? 'bg-[#1D1D1F] text-white shadow-sm'
+              : 'bg-white/80 text-[#424245] ring-1 ring-black/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(0,0,0,0.03)] hover:bg-white hover:text-[#1D1D1F]'
           "
           @click="selectedProvider = 'all'"
         >
@@ -56,8 +56,8 @@
             class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
             :class="
               selectedProvider === 'all'
-                ? 'bg-indigo-100/90 text-indigo-700 dark:bg-indigo-500/30 dark:text-indigo-200'
-                : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'
+                ? 'bg-white/20 text-white'
+                : 'bg-black/[0.06] text-[#6E6E73]'
             "
           >
             {{ totalHealthy }}/{{ items.length }}
@@ -71,8 +71,8 @@
           class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all"
           :class="
             selectedProvider === group.provider
-              ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:ring-indigo-400/40'
-              : 'border border-gray-200/80 bg-white text-gray-700 hover:border-gray-300 dark:border-dark-700 dark:bg-dark-800 dark:text-gray-300'
+              ? 'bg-[#1D1D1F] text-white shadow-sm'
+              : 'bg-white/80 text-[#424245] ring-1 ring-black/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(0,0,0,0.03)] hover:bg-white hover:text-[#1D1D1F]'
           "
           @click="selectedProvider = group.provider"
         >
@@ -82,8 +82,8 @@
             class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
             :class="
               selectedProvider === group.provider
-                ? 'bg-indigo-100/90 text-indigo-700 dark:bg-indigo-500/30 dark:text-indigo-200'
-                : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'
+                ? 'bg-white/20 text-white'
+                : 'bg-black/[0.06] text-[#6E6E73]'
             "
           >
             {{ group.healthy }}/{{ group.items.length }}

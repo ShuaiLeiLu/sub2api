@@ -1,6 +1,6 @@
 <template>
   <article
-    class="group flex w-full flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-200 hover:border-gray-300 hover:shadow-md dark:border-dark-700/70 dark:bg-dark-800/80 dark:hover:border-primary-500/30"
+    class="card card-hover group flex w-full flex-col overflow-hidden rounded-[20px]"
   >
     <!-- Clickable main probe body -->
     <button
@@ -11,37 +11,35 @@
       <!-- Header: icon + name/badges + status pill -->
       <div class="flex items-start gap-3">
         <span
-          class="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl ring-1 ring-black/5 dark:ring-white/10"
-          :class="[providerGradient(item.provider), providerTintClass]"
+          class="module-tile h-10 w-10 rounded-[12px] text-[#1D1D1F]"
         >
           <ProviderIcon :provider="item.provider" :size="20" />
         </span>
 
         <div class="min-w-0 flex-1">
-          <div class="truncate text-[15px] font-bold text-gray-900 dark:text-gray-100">
+          <div class="truncate text-[15px] font-bold text-[#1D1D1F]">
             {{ item.name }}
           </div>
           <div class="mt-1 flex flex-wrap items-center gap-1.5">
             <span
-              class="inline-flex flex-shrink-0 items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium"
-              :class="providerBadgeClass(item.provider)"
+              class="inline-flex flex-shrink-0 items-center rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-medium text-[#424245]"
             >
               {{ providerLabel(item.provider) }}
             </span>
             <span
-              class="inline-flex max-w-[200px] items-center truncate rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-gray-700 dark:bg-dark-700 dark:text-gray-200"
+              class="inline-flex max-w-[200px] items-center truncate rounded-md bg-black/[0.04] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#424245]"
             >
               {{ formatMonitorModel(item.primary_model) }}
             </span>
             <span
               v-if="rateMultiplierText"
-              class="inline-flex flex-shrink-0 items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"
+              class="inline-flex flex-shrink-0 items-center rounded-md bg-black/[0.04] px-1.5 py-0.5 text-[11px] font-medium text-[#6E6E73]"
             >
               {{ rateMultiplierText }}
             </span>
             <span
               v-if="extraModelsCountLabel"
-              class="inline-flex flex-shrink-0 items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-dark-700 dark:text-gray-400"
+              class="inline-flex flex-shrink-0 items-center rounded-md bg-black/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-[#6E6E73]"
             >
               {{ extraModelsCountLabel }}
             </span>
@@ -59,24 +57,24 @@
       <!-- 3-Column KPI Strip: Dialog Latency · Availability · Cache Ratio -->
       <dl class="mt-4 grid grid-cols-3 gap-2.5">
         <div
-          class="rounded-xl border border-gray-100 bg-gray-50/80 px-3 py-2.5 dark:border-dark-700/60 dark:bg-dark-900/40"
+          class="rounded-[14px] bg-black/[0.025] px-3 py-2.5"
         >
-          <dt class="truncate text-[11px] font-medium text-gray-500 dark:text-gray-400">
+          <dt class="truncate text-[11px] font-medium text-[#6E6E73]">
             {{ t('monitorCommon.dialogLatency') }}
           </dt>
-          <dd class="mt-1 flex items-baseline gap-1 font-bold text-gray-900 tabular-nums dark:text-white">
+          <dd class="mt-1 flex items-baseline gap-1 font-bold text-[#1D1D1F] tabular-nums">
             <span class="text-base sm:text-lg">{{ formatLatency(item.primary_latency_ms) }}</span>
             <span
               v-if="item.primary_latency_ms != null"
-              class="text-[11px] font-medium text-gray-400"
+              class="text-[11px] font-medium text-[#8E8E93]"
             >ms</span>
           </dd>
         </div>
 
         <div
-          class="rounded-xl border border-gray-100 bg-gray-50/80 px-3 py-2.5 dark:border-dark-700/60 dark:bg-dark-900/40"
+          class="rounded-[14px] bg-black/[0.025] px-3 py-2.5"
         >
-          <dt class="truncate text-[11px] font-medium text-gray-500 dark:text-gray-400">
+          <dt class="truncate text-[11px] font-medium text-[#6E6E73]">
             {{ availabilityLabel }}
           </dt>
           <dd
@@ -88,12 +86,12 @@
         </div>
 
         <div
-          class="rounded-xl border border-gray-100 bg-gray-50/80 px-3 py-2.5 dark:border-dark-700/60 dark:bg-dark-900/40"
+          class="rounded-[14px] bg-black/[0.025] px-3 py-2.5"
         >
-          <dt class="truncate text-[11px] font-medium text-gray-500 dark:text-gray-400">
+          <dt class="truncate text-[11px] font-medium text-[#6E6E73]">
             {{ t('monitorCommon.cacheRatio') }}
           </dt>
-          <dd class="mt-1 text-base font-bold text-gray-900 tabular-nums dark:text-white sm:text-lg">
+          <dd class="mt-1 text-base font-bold text-[#1D1D1F] tabular-nums sm:text-lg">
             {{ formattedCacheRate }}
           </dd>
         </div>
@@ -113,7 +111,7 @@
     <!-- Embedded 24h Candy-Puzzle IQ Trajectory (matches ai.lcodex.cc/monitor) -->
     <div
       v-if="item.iq_test"
-      class="border-t border-gray-100 bg-gray-50/40 px-5 py-3.5 dark:border-dark-700/60 dark:bg-dark-900/30"
+      class="border-t border-black/[0.06] bg-black/[0.015] px-5 py-3.5"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -196,7 +194,7 @@
         <button
           v-if="item.iq_test.latest"
           type="button"
-          class="font-medium text-indigo-600 transition-colors hover:text-indigo-700 hover:underline dark:text-indigo-400 dark:hover:text-indigo-300"
+          class="font-medium text-[#0066CC] transition-colors hover:text-[#005BB5] hover:underline"
           @click.stop="emit('iqClick', item.iq_test.latest, item)"
         >
           {{ t('channelStatus.iq.viewLatestReasoning') }} ›
@@ -216,29 +214,12 @@ import type {
   UserMonitorIQSlotStatus,
   UserMonitorView,
 } from '@/api/channelMonitor'
-import {
-  useChannelMonitorFormat,
-  providerGradient,
-} from '@/composables/useChannelMonitorFormat'
+import { useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
 import { isChannelMonitorQuotaVisible } from '@/utils/featureFlags'
 import { STATUS_DEGRADED, STATUS_ERROR, STATUS_FAILED, STATUS_OPERATIONAL } from '@/constants/channelMonitor'
 import ProviderIcon from './ProviderIcon.vue'
 import MonitorTimeline from './MonitorTimeline.vue'
 import MonitorQuotaView from '@/components/common/MonitorQuotaView.vue'
-
-const PROVIDER_TINT: Record<string, string> = {
-  openai: 'text-emerald-600 dark:text-emerald-300',
-  anthropic: 'text-orange-600 dark:text-orange-300',
-  gemini: 'text-sky-600 dark:text-sky-300',
-  grok: 'text-zinc-700 dark:text-zinc-200',
-  antigravity: 'text-purple-600 dark:text-purple-300',
-  kimi: 'text-pink-600 dark:text-pink-300',
-  zhipu: 'text-indigo-600 dark:text-indigo-300',
-  deepseek: 'text-teal-600 dark:text-teal-300',
-  minimax: 'text-rose-600 dark:text-rose-300',
-  opencode_go: 'text-amber-700 dark:text-amber-300',
-  ollama_cloud: 'text-stone-600 dark:text-stone-300',
-}
 
 const props = withDefaults(defineProps<{
   item: UserMonitorView
@@ -259,14 +240,9 @@ const { t } = useI18n()
 const {
   statusLabel,
   providerLabel,
-  providerBadgeClass,
   formatLatency,
   formatMonitorModel,
 } = useChannelMonitorFormat()
-
-const providerTintClass = computed(() =>
-  PROVIDER_TINT[props.item.provider] ?? 'text-gray-500 dark:text-gray-300'
-)
 
 const quotaVisible = computed(
   () => isChannelMonitorQuotaVisible() && !!props.item.latest_quota

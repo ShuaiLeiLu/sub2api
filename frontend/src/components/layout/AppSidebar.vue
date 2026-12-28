@@ -48,8 +48,11 @@
                 :title="sidebarCollapsed ? item.label : undefined"
                 @click="handleGroupClick(item)"
               >
-                <span class="module-tile module-tile-sm" :style="{ backgroundColor: getNavColor(item.path) }">
-                  <component :is="item.icon" class="h-3.5 w-3.5 flex-shrink-0" />
+                <span
+                  class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
+                  :class="isGroupActive(item) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+                >
+                  <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
                 </span>
                 <span
                   class="sidebar-label sidebar-label-flex"
@@ -97,8 +100,12 @@
               @click="handleMenuItemClick(item.path)"
             >
               <span v-if="item.iconSvg" class="h-6 w-6 flex-shrink-0 sidebar-svg-icon flex items-center justify-center" v-html="sanitizeSvg(item.iconSvg)"></span>
-              <span v-else class="module-tile module-tile-sm" :style="{ backgroundColor: getNavColor(item.path) }">
-                <component :is="item.icon" class="h-3.5 w-3.5 flex-shrink-0" />
+              <span
+                v-else
+                class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
+                :class="isActive(item.path) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+              >
+                <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
               </span>
               <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
             </router-link>
@@ -124,8 +131,12 @@
             @click="handleMenuItemClick(item.path)"
           >
             <span v-if="item.iconSvg" class="h-6 w-6 flex-shrink-0 sidebar-svg-icon flex items-center justify-center" v-html="sanitizeSvg(item.iconSvg)"></span>
-            <span v-else class="module-tile module-tile-sm" :style="{ backgroundColor: getNavColor(item.path) }">
-              <component :is="item.icon" class="h-3.5 w-3.5 flex-shrink-0" />
+            <span
+              v-else
+              class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
+              :class="isActive(item.path) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+            >
+              <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
             </span>
             <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
           </router-link>
@@ -146,8 +157,12 @@
             @click="handleMenuItemClick(item.path)"
           >
             <span v-if="item.iconSvg" class="h-6 w-6 flex-shrink-0 sidebar-svg-icon flex items-center justify-center" v-html="sanitizeSvg(item.iconSvg)"></span>
-            <span v-else class="module-tile module-tile-sm" :style="{ backgroundColor: getNavColor(item.path) }">
-              <component :is="item.icon" class="h-3.5 w-3.5 flex-shrink-0" />
+            <span
+              v-else
+              class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
+              :class="isActive(item.path) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+            >
+              <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
             </span>
             <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
           </router-link>
@@ -190,7 +205,6 @@ import VersionBadge from '@/components/common/VersionBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { sanitizeSvg } from '@/utils/sanitize'
 import { sanitizeUrl } from '@/utils/url'
-import { resolveModuleTheme } from '@/utils/moduleTheme'
 import { FeatureFlags, makeSidebarFlag } from '@/utils/featureFlags'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
@@ -245,10 +259,6 @@ const sidebarCollapsed = computed(() => appStore.sidebarCollapsed)
 const mobileOpen = computed(() => appStore.mobileOpen)
 const isAdmin = computed(() => authStore.isAdmin)
 const sidebarNavRef = ref<HTMLElement | null>(null)
-
-function getNavColor(path: string): string {
-  return resolveModuleTheme(path).fill
-}
 
 const homePath = computed(() => (isAdmin.value ? '/admin/dashboard' : '/dashboard'))
 

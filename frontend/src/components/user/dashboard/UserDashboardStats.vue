@@ -4,14 +4,14 @@
     <!-- Balance -->
     <div v-if="!isSimple" class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#30D158]">
-          <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="module-tile module-tile-lg">
+          <svg class="h-5 w-5 text-[#1D1D1F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
           </svg>
         </div>
         <div class="min-w-0">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.balance') }}</p>
-          <p class="truncate text-xl font-bold text-[#1C7F35] tabular-nums">${{ formatBalance(balance) }}</p>
+          <p class="truncate text-xl font-bold text-[#1D1D1F] tabular-nums">${{ formatBalance(balance) }}</p>
           <p class="text-xs text-[#6E6E73]">{{ t('common.available') }}</p>
         </div>
       </div>
@@ -20,8 +20,8 @@
     <!-- API Keys -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#FF9F0A]">
-          <Icon name="key" size="md" class="text-white" :stroke-width="2" />
+        <div class="module-tile module-tile-lg">
+          <Icon name="key" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
         </div>
         <div class="min-w-0">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.apiKeys') }}</p>
@@ -34,8 +34,8 @@
     <!-- Today Requests -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#32ADE6]">
-          <Icon name="chart" size="md" class="text-white" :stroke-width="2" />
+        <div class="module-tile module-tile-lg">
+          <Icon name="chart" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
         </div>
         <div class="min-w-0">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.todayRequests') }}</p>
@@ -48,18 +48,18 @@
     <!-- Today Cost -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#BF5AF2]">
-          <Icon name="dollar" size="md" class="text-white" :stroke-width="2" />
+        <div class="module-tile module-tile-lg">
+          <Icon name="dollar" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
         </div>
         <div class="min-w-0">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.todayCost') }}</p>
           <p class="truncate text-xl font-bold text-[#1D1D1F] tabular-nums">
-            <span class="text-[#A921EE]" :title="t('dashboard.actual')">${{ formatCost(stats?.today_actual_cost || 0) }}</span>
+            <span class="text-[#1D1D1F]" :title="t('dashboard.actual')">${{ formatCost(stats?.today_actual_cost || 0) }}</span>
             <span class="text-sm font-normal text-[#8E8E93]" :title="t('dashboard.standard')"> / ${{ formatCost(stats?.today_cost || 0) }}</span>
           </p>
           <p class="truncate text-xs tabular-nums">
             <span class="text-[#6E6E73]">{{ t('common.total') }}: </span>
-            <span class="text-[#A921EE]" :title="t('dashboard.actual')">${{ formatCost(stats?.total_actual_cost || 0) }}</span>
+            <span class="font-medium text-[#1D1D1F]" :title="t('dashboard.actual')">${{ formatCost(stats?.total_actual_cost || 0) }}</span>
             <span class="text-[#8E8E93]" :title="t('dashboard.standard')"> / ${{ formatCost(stats?.total_cost || 0) }}</span>
           </p>
         </div>
@@ -72,8 +72,8 @@
     <!-- Today Tokens -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#0A84FF]">
-          <Icon name="cube" size="md" class="text-white" :stroke-width="2" />
+        <div class="module-tile module-tile-lg">
+          <Icon name="cube" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
         </div>
         <div class="min-w-0">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.todayTokens') }}</p>
@@ -86,8 +86,8 @@
     <!-- Total Tokens -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#5E5CE6]">
-          <Icon name="database" size="md" class="text-white" :stroke-width="2" />
+        <div class="module-tile module-tile-lg">
+          <Icon name="database" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
         </div>
         <div class="min-w-0">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.totalTokens') }}</p>
@@ -100,8 +100,8 @@
     <!-- Performance (RPM/TPM) -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#00C7BE]">
-          <Icon name="bolt" size="md" class="text-white" :stroke-width="2" />
+        <div class="module-tile module-tile-lg">
+          <Icon name="bolt" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
         </div>
         <div class="min-w-0 flex-1">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.performance') }}</p>
@@ -110,7 +110,7 @@
             <span class="text-xs text-[#6E6E73]">RPM</span>
           </div>
           <div class="flex items-baseline gap-2 tabular-nums">
-            <p class="text-sm font-semibold text-[#007A75]">{{ formatTokens(stats?.tpm || 0) }}</p>
+            <p class="text-sm font-semibold text-[#6E6E73]">{{ formatTokens(stats?.tpm || 0) }}</p>
             <span class="text-xs text-[#6E6E73]">TPM</span>
           </div>
         </div>
@@ -120,8 +120,8 @@
     <!-- Avg Response Time -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
-        <div class="module-tile module-tile-lg bg-[#FF375F]">
-          <Icon name="clock" size="md" class="text-white" :stroke-width="2" />
+        <div class="module-tile module-tile-lg">
+          <Icon name="clock" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
         </div>
         <div class="min-w-0">
           <p class="text-xs font-medium text-[#6E6E73]">{{ t('dashboard.avgResponse') }}</p>
@@ -157,7 +157,7 @@
           <span class="text-sm font-semibold text-gray-900 dark:text-white">
             {{ item.isOther ? t('dashboard.platformOther') : platformLabel(item.platform) }}
           </span>
-          <span class="font-mono text-sm text-purple-600 dark:text-purple-400" :title="t('dashboard.actual')">
+          <span class="font-mono text-sm font-semibold text-[#1D1D1F]" :title="t('dashboard.actual')">
             ${{ formatCost(item.total_actual_cost) }}
           </span>
         </div>

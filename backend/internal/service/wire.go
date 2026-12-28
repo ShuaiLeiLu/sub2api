@@ -616,6 +616,28 @@ func ProvideAuditLogService(repo AuditLogRepository, settingService *SettingServ
 	return svc
 }
 
+// ProvideUserAutoCleanupService 创建并启动用户自动清理服务（物理删除符合条件的非管理员用户）。
+// 停止逻辑挂在 cmd/server 的 provideAppLifecycle。
+func ProvideUserAutoCleanupService(
+	repo UserAutoCleanupRepository,
+	settingService *SettingService,
+	redisClient *redis.Client,
+	authCacheInvalidator APIKeyAuthCacheInvalidator,
+	billingCacheService *BillingCacheService,
+	refreshTokenCache RefreshTokenCache,
+) *UserAutoCleanupService {
+	svc := NewUserAutoCleanupService(
+		repo,
+		settingService,
+		redisClient,
+		authCacheInvalidator,
+		billingCacheService,
+		refreshTokenCache,
+	)
+	svc.Start()
+	return svc
+}
+
 func buildIdempotencyConfig(cfg *config.Config) IdempotencyConfig {
 	idempotencyCfg := DefaultIdempotencyConfig()
 	if cfg != nil {
@@ -947,6 +969,7 @@ var ProviderSet = wire.NewSet(
 	ProvideOpsService,
 	ProvideOpsIngressRejectAggregator,
 	ProvideAuditLogService,
+	ProvideUserAutoCleanupService,
 	ProvideOpsMetricsCollector,
 	ProvideOpsAggregationService,
 	ProvideOpsAlertEvaluatorService,

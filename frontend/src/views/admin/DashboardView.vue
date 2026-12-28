@@ -12,8 +12,8 @@
           <!-- Total API Keys -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#FF9F0A]">
-                <Icon name="key" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="key" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -32,8 +32,8 @@
           <!-- Service Accounts -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#0A84FF]">
-                <Icon name="server" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="server" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -57,8 +57,8 @@
           <!-- Today Requests -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#32ADE6]">
-                <Icon name="chart" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="chart" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -77,14 +77,14 @@
           <!-- New Users Today -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#30D158]">
-                <Icon name="userPlus" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="userPlus" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
                   {{ t('admin.dashboard.users') }}
                 </p>
-                <p class="text-xl font-bold text-[#1C7F35] tabular-nums">
+                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
                   +{{ stats.today_new_users }}
                 </p>
                 <p class="text-xs text-[#6E6E73] tabular-nums">
@@ -100,8 +100,8 @@
           <!-- Today Tokens -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#BF5AF2]">
-                <Icon name="cube" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="cube" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -130,8 +130,8 @@
           <!-- Total Tokens -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#5E5CE6]">
-                <Icon name="database" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="database" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -160,8 +160,8 @@
           <!-- Performance (RPM/TPM) -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#00C7BE]">
-                <Icon name="bolt" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="bolt" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0 flex-1">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -174,7 +174,7 @@
                   <span class="text-xs text-[#6E6E73]">RPM</span>
                 </div>
                 <div class="flex items-baseline gap-2 tabular-nums">
-                  <p class="text-sm font-semibold text-[#007A75]">
+                  <p class="text-sm font-semibold text-[#6E6E73]">
                     {{ formatTokens(stats.tpm) }}
                   </p>
                   <span class="text-xs text-[#6E6E73]">TPM</span>
@@ -186,8 +186,8 @@
           <!-- Avg Response Time -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg bg-[#FF375F]">
-                <Icon name="clock" size="md" class="text-white" :stroke-width="2" />
+              <div class="module-tile module-tile-lg">
+                <Icon name="clock" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -215,11 +215,11 @@
             <button
               v-if="canUseBatchImage"
               type="button"
-              class="group flex items-center gap-3 rounded-lg bg-gray-50 p-3 text-left transition-colors hover:bg-sky-50 dark:bg-dark-800/50 dark:hover:bg-sky-900/20"
+              class="group flex items-center gap-3 rounded-[14px] bg-black/[0.03] p-3 text-left transition-colors hover:bg-black/[0.06]"
               @click="router.push('/batch-image')"
             >
-              <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400">
-                <Icon name="sparkles" size="md" :stroke-width="2" />
+              <span class="module-tile module-tile-lg">
+                <Icon name="sparkles" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block text-sm font-medium text-gray-900 dark:text-white">

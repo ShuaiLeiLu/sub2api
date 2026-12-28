@@ -253,25 +253,25 @@
         <!-- Feature Tags - Centered -->
         <div class="mb-12 flex flex-wrap items-center justify-center gap-3 md:gap-4">
           <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.08] bg-white/90 px-4 py-2 shadow-card"
+            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/80 px-4 py-2 shadow-card backdrop-blur-md"
           >
-            <Icon name="swap" size="sm" class="text-[#0A84FF]" />
+            <Icon name="swap" size="sm" class="text-[#1D1D1F]" />
             <span class="text-sm font-medium text-[#1D1D1F]">{{
               t('home.tags.subscriptionToApi')
             }}</span>
           </div>
           <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.08] bg-white/90 px-4 py-2 shadow-card"
+            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/80 px-4 py-2 shadow-card backdrop-blur-md"
           >
-            <Icon name="shield" size="sm" class="text-[#30D158]" />
+            <Icon name="shield" size="sm" class="text-[#1D1D1F]" />
             <span class="text-sm font-medium text-[#1D1D1F]">{{
               t('home.tags.stickySession')
             }}</span>
           </div>
           <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.08] bg-white/90 px-4 py-2 shadow-card"
+            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/80 px-4 py-2 shadow-card backdrop-blur-md"
           >
-            <Icon name="chart" size="sm" class="text-[#BF5AF2]" />
+            <Icon name="chart" size="sm" class="text-[#1D1D1F]" />
             <span class="text-sm font-medium text-[#1D1D1F]">{{
               t('home.tags.realtimeBilling')
             }}</span>
@@ -282,8 +282,8 @@
         <div class="mb-14 grid gap-6 md:grid-cols-3">
           <!-- Feature 1: Unified Gateway -->
           <div class="card card-hover p-6">
-            <div class="module-tile module-tile-lg mb-4 bg-[#0A84FF]">
-              <Icon name="server" size="md" class="text-white" />
+            <div class="module-tile module-tile-lg mb-4">
+              <Icon name="server" size="md" class="text-[#1D1D1F]" />
             </div>
             <h3 class="mb-2 text-lg font-semibold tracking-tight text-[#1D1D1F]">
               {{ t('home.features.unifiedGateway') }}
@@ -295,9 +295,9 @@
 
           <!-- Feature 2: Account Pool -->
           <div class="card card-hover p-6">
-            <div class="module-tile module-tile-lg mb-4 bg-[#FF9F0A]">
+            <div class="module-tile module-tile-lg mb-4">
               <svg
-                class="h-5 w-5 text-white"
+                class="h-5 w-5 text-[#1D1D1F]"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -320,9 +320,9 @@
 
           <!-- Feature 3: Billing & Quota -->
           <div class="card card-hover p-6">
-            <div class="module-tile module-tile-lg mb-4 bg-[#BF5AF2]">
+            <div class="module-tile module-tile-lg mb-4">
               <svg
-                class="h-5 w-5 text-white"
+                class="h-5 w-5 text-[#1D1D1F]"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -356,15 +356,15 @@
 
         <div class="mb-14 flex flex-wrap items-center justify-center gap-3">
           <!-- Claude - Supported -->
-          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.08] bg-white px-4 py-2 shadow-card">
-            <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#D97757]">
+          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/85 px-4 py-2 shadow-card">
+            <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#1D1D1F]">
               <span class="text-xs font-bold text-white">C</span>
             </div>
             <span class="text-sm font-semibold text-[#1D1D1F]">{{ t('home.providers.claude') }}</span>
             <span class="badge badge-success">{{ t('home.providers.supported') }}</span>
           </div>
           <!-- GPT - Supported -->
-          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.08] bg-white px-4 py-2 shadow-card">
+          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/85 px-4 py-2 shadow-card">
             <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#1D1D1F]">
               <span class="text-xs font-bold text-white">G</span>
             </div>
@@ -372,16 +372,16 @@
             <span class="badge badge-success">{{ t('home.providers.supported') }}</span>
           </div>
           <!-- Gemini - Supported -->
-          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.08] bg-white px-4 py-2 shadow-card">
-            <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#0A84FF]">
+          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/85 px-4 py-2 shadow-card">
+            <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#1D1D1F]">
               <span class="text-xs font-bold text-white">G</span>
             </div>
             <span class="text-sm font-semibold text-[#1D1D1F]">{{ t('home.providers.gemini') }}</span>
             <span class="badge badge-success">{{ t('home.providers.supported') }}</span>
           </div>
           <!-- Antigravity - Supported -->
-          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.08] bg-white px-4 py-2 shadow-card">
-            <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF375F]">
+          <div class="flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/85 px-4 py-2 shadow-card">
+            <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#1D1D1F]">
               <span class="text-xs font-bold text-white">A</span>
             </div>
             <span class="text-sm font-semibold text-[#1D1D1F]">{{ t('home.providers.antigravity') }}</span>
@@ -495,13 +495,11 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Spark Hero Glow */
+/* Subtle Liquid Glass Hero Sheen */
 .home-spark-glow {
   background:
-    radial-gradient(45% 80% at 22% 18%, rgba(0, 194, 255, 0.24), transparent 70%),
-    radial-gradient(40% 75% at 46% 12%, rgba(47, 107, 255, 0.2), transparent 70%),
-    radial-gradient(42% 80% at 68% 18%, rgba(138, 63, 252, 0.2), transparent 70%),
-    radial-gradient(38% 72% at 84% 26%, rgba(255, 79, 163, 0.18), transparent 70%);
+    radial-gradient(60% 75% at 50% 0%, rgba(0, 113, 227, 0.055), transparent 72%),
+    radial-gradient(45% 65% at 25% 12%, rgba(245, 245, 247, 0.8), transparent 70%);
 }
 
 /* Terminal Container */

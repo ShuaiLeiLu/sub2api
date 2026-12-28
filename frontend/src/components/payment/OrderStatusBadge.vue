@@ -19,19 +19,19 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const statusMap: Record<OrderStatus, { key: string; class: string }> = {
-  PENDING: { key: 'payment.status.pending', class: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' },
-  PAID: { key: 'payment.status.paid', class: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  RECHARGING: { key: 'payment.status.recharging', class: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  COMPLETED: { key: 'payment.status.completed', class: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-  EXPIRED: { key: 'payment.status.expired', class: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400' },
-  CANCELLED: { key: 'payment.status.cancelled', class: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400' },
-  FAILED: { key: 'payment.status.failed', class: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' },
-  REFUND_REQUESTED: { key: 'payment.status.refund_requested', class: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' },
-  REFUNDING: { key: 'payment.status.refunding', class: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' },
-  REFUND_PENDING: { key: 'payment.status.refund_pending', class: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' },
-  REFUNDED: { key: 'payment.status.refunded', class: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' },
-  PARTIALLY_REFUNDED: { key: 'payment.status.partially_refunded', class: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' },
-  REFUND_FAILED: { key: 'payment.status.refund_failed', class: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' },
+  PENDING: { key: 'payment.status.pending', class: 'bg-[#FF9500]/12 text-[#A35200]' },
+  PAID: { key: 'payment.status.paid', class: 'bg-[#0071E3]/10 text-[#0066CC]' },
+  RECHARGING: { key: 'payment.status.recharging', class: 'bg-[#0071E3]/10 text-[#0066CC]' },
+  COMPLETED: { key: 'payment.status.completed', class: 'bg-[#30D158]/12 text-[#1C7F35]' },
+  EXPIRED: { key: 'payment.status.expired', class: 'bg-black/[0.06] text-[#6E6E73]' },
+  CANCELLED: { key: 'payment.status.cancelled', class: 'bg-black/[0.06] text-[#6E6E73]' },
+  FAILED: { key: 'payment.status.failed', class: 'bg-[#FF3B30]/10 text-[#C4271E]' },
+  REFUND_REQUESTED: { key: 'payment.status.refund_requested', class: 'bg-[#FF9500]/12 text-[#A35200]' },
+  REFUNDING: { key: 'payment.status.refunding', class: 'bg-[#FF9500]/12 text-[#A35200]' },
+  REFUND_PENDING: { key: 'payment.status.refund_pending', class: 'bg-[#FF9500]/12 text-[#A35200]' },
+  REFUNDED: { key: 'payment.status.refunded', class: 'bg-black/[0.06] text-[#424245]' },
+  PARTIALLY_REFUNDED: { key: 'payment.status.partially_refunded', class: 'bg-black/[0.06] text-[#424245]' },
+  REFUND_FAILED: { key: 'payment.status.refund_failed', class: 'bg-[#FF3B30]/10 text-[#C4271E]' },
 }
 
 const statusLabel = computed(() => {

@@ -1,7 +1,7 @@
 /**
- * Apple Vibrant Module Color System (DESIGN.md §2.5 & §2.8)
- * Maps routes and sidebar navigation items to their dedicated vibrant fill,
- * accessible text ink (>= 4.5:1 on #F2F2F7), and secondary wash gradient pair.
+ * macOS 26 Liquid Glass Restrained Theme System
+ * Keeps the interface calm, monochrome-first, with a single Apple Blue accent
+ * and zero multi-color rainbow page washes.
  */
 
 export interface ModuleTheme {
@@ -11,28 +11,35 @@ export interface ModuleTheme {
   softWash?: boolean
 }
 
+const NEUTRAL_GLASS_THEME: ModuleTheme = {
+  fill: '#6E6E73',
+  ink: '#1D1D1F',
+  secondary: '#0071E3',
+  softWash: true
+}
+
 export const MODULE_COLORS = {
-  blue: { fill: '#0A84FF', ink: '#006CD9', secondary: '#5E5CE6' },
-  orange: { fill: '#FF9F0A', ink: '#9E6000', secondary: '#FF375F' },
-  cyan: { fill: '#32ADE6', ink: '#1476A3', secondary: '#0A84FF' },
-  green: { fill: '#30D158', ink: '#1C7F35', secondary: '#00C7BE' },
-  pink: { fill: '#FF375F', ink: '#DF002D', secondary: '#BF5AF2' },
-  purple: { fill: '#BF5AF2', ink: '#A921EE', secondary: '#FF375F' },
-  mint: { fill: '#00C7BE', ink: '#007A75', secondary: '#32ADE6' },
-  yellow: { fill: '#FFCC00', ink: '#876C00', secondary: '#FF9F0A' },
-  indigo: { fill: '#5E5CE6', ink: '#5E5CE6', secondary: '#0A84FF' },
-  teal: { fill: '#30B0C7', ink: '#217989', secondary: '#0A84FF' },
-  red: { fill: '#FF453A', ink: '#DD0C00', secondary: '#FF9F0A' },
-  gray: { fill: '#8E8E93', ink: '#6E6E73', secondary: '#AEAEB2', softWash: true }
+  blue: { fill: '#0071E3', ink: '#0066CC', secondary: '#8E8E93', softWash: true },
+  orange: NEUTRAL_GLASS_THEME,
+  cyan: NEUTRAL_GLASS_THEME,
+  green: NEUTRAL_GLASS_THEME,
+  pink: NEUTRAL_GLASS_THEME,
+  purple: NEUTRAL_GLASS_THEME,
+  mint: NEUTRAL_GLASS_THEME,
+  yellow: NEUTRAL_GLASS_THEME,
+  indigo: NEUTRAL_GLASS_THEME,
+  teal: NEUTRAL_GLASS_THEME,
+  red: NEUTRAL_GLASS_THEME,
+  gray: NEUTRAL_GLASS_THEME
 } as const satisfies Record<string, ModuleTheme>
 
 export const APPLE_CHART_PALETTE = [
-  '#0A84FF', // Blue
-  '#BF5AF2', // Purple
-  '#32ADE6', // Cyan
-  '#FF375F', // Pink
-  '#00C7BE', // Mint
-  '#5E5CE6' // Indigo
+  '#0071E3', // Apple Blue
+  '#64748B', // Cool Slate
+  '#38BDF8', // Soft Sky
+  '#5E5CE6', // Subtle Indigo
+  '#10B981', // Clean Emerald
+  '#94A3B8'  // Light Mist
 ] as const
 
 const ROUTE_THEMES: Array<{ prefix: string; theme: ModuleTheme }> = [

@@ -4407,6 +4407,49 @@
               </div>
             </div>
           </div>
+
+          <!-- Automatic User Cleanup -->
+          <div class="card">
+            <div
+              class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
+            >
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                {{ t("admin.settings.userAutoCleanup.title") }}
+              </h2>
+              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                {{ t("admin.settings.userAutoCleanup.description") }}
+              </p>
+            </div>
+            <div class="space-y-4 p-6">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <label class="font-medium text-gray-900 dark:text-white">
+                    {{ t("admin.settings.userAutoCleanup.enabled") }}
+                  </label>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.userAutoCleanup.enabledHint") }}
+                  </p>
+                </div>
+                <Toggle
+                  v-model="form.user_auto_cleanup_enabled"
+                  data-testid="user-auto-cleanup-toggle"
+                />
+              </div>
+
+              <div
+                class="rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200"
+              >
+                <p class="font-medium">
+                  {{ t("admin.settings.userAutoCleanup.rulesTitle") }}
+                </p>
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
+                  <li>{{ t("admin.settings.userAutoCleanup.ruleUnactivated") }}</li>
+                  <li>{{ t("admin.settings.userAutoCleanup.ruleInactive") }}</li>
+                  <li>{{ t("admin.settings.userAutoCleanup.ruleSafeguard") }}</li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
         <!-- /Tab: Users -->
 
@@ -9783,6 +9826,7 @@ const form = reactive<SettingsForm>({
   default_subscriptions: [],
   force_email_on_third_party_signup: false,
   default_user_rpm_limit: 0,
+  user_auto_cleanup_enabled: false,
   site_name: "Sub2API",
   site_logo: "",
   site_subtitle: "Subscription to API Conversion Platform",
@@ -11583,6 +11627,7 @@ async function saveSettings() {
       default_subscriptions: normalizedDefaultSubscriptions,
       force_email_on_third_party_signup: form.force_email_on_third_party_signup,
       default_user_rpm_limit: form.default_user_rpm_limit,
+      user_auto_cleanup_enabled: form.user_auto_cleanup_enabled,
       site_name: form.site_name,
       site_logo: form.site_logo,
       site_subtitle: form.site_subtitle,

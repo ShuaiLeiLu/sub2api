@@ -466,6 +466,16 @@ export default {
         defaultPlatformQuotasHint: 'Applied to regular users created by an administrator or through signup; existing users are not affected. Leave blank = no limit for that platform and window.',
         platformQuotaNotice: 'Monthly quota uses a 30-day rolling window, not a calendar month.',
       },
+      userAutoCleanup: {
+        title: 'Automatic User Cleanup',
+        description: 'When enabled, automatically hard-deletes eligible inactive regular users on a schedule and runs immediately after saving',
+        enabled: 'Enable Automatic User Cleanup',
+        enabledHint: 'No automatic user cleanup runs while disabled',
+        rulesTitle: 'Cleanup Criteria (Permanent Physical Deletion)',
+        ruleUnactivated: 'Regular users registered for 7+ days with no usage records and no recharge records are permanently deleted.',
+        ruleInactive: 'Regular users whose latest usage record is more than 30 days ago and whose balance is <= 0 (with no frozen balance or active subscription) are permanently deleted.',
+        ruleSafeguard: 'Admin accounts are always protected. Deletions are permanent physical deletes rather than soft deletes—enable with caution.',
+      },
       platformQuota: {
         platform:    'Platform',
         daily:       'Daily (USD)',

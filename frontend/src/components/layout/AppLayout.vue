@@ -1,7 +1,7 @@
 <template>
-  <div class="relative min-h-[100dvh] bg-[#F2F2F7]">
-    <!-- Subtle Apple Module Atmospheric Wash -->
-    <div class="page-wash" :style="washStyle" aria-hidden="true"></div>
+  <div class="relative min-h-[100dvh] bg-[#F5F5F7]">
+    <!-- Subtle macOS 26 Liquid Glass Top Sheen -->
+    <div class="page-wash" aria-hidden="true"></div>
 
     <!-- Sidebar -->
     <AppSidebar />
@@ -25,29 +25,17 @@
 <script setup lang="ts">
 import '@/styles/onboarding.css'
 import { computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
 import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useOnboardingTour } from '@/composables/useOnboardingTour'
 import { useOnboardingStore } from '@/stores/onboarding'
-import { resolveModuleTheme } from '@/utils/moduleTheme'
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
 
-const route = useRoute()
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const sidebarCollapsed = computed(() => appStore.sidebarCollapsed)
 const isAdmin = computed(() => authStore.user?.role === 'admin')
-
-const washStyle = computed(() => {
-  const theme = resolveModuleTheme(route.path)
-  return {
-    '--module': theme.fill,
-    '--module-2': theme.secondary,
-    '--wash-strength': theme.softWash ? '0.11' : '0.22'
-  }
-})
 
 const { replayTour } = useOnboardingTour({
   storageKey: isAdmin.value ? 'admin_guide' : 'user_guide',
