@@ -11,35 +11,37 @@
       <!-- Header: icon + name/badges + status pill -->
       <div class="flex items-start gap-3">
         <span
-          class="module-tile h-10 w-10 rounded-[12px] text-[#1D1D1F]"
+          class="module-tile h-10 w-10 rounded-[13px]"
+          :class="providerTileClass"
         >
           <ProviderIcon :provider="item.provider" :size="20" />
         </span>
 
         <div class="min-w-0 flex-1">
-          <div class="truncate text-[15px] font-bold text-[#1D1D1F]">
+          <div class="truncate text-[15px] font-bold text-[#141C2B]">
             {{ item.name }}
           </div>
           <div class="mt-1 flex flex-wrap items-center gap-1.5">
             <span
-              class="inline-flex flex-shrink-0 items-center rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-medium text-[#424245]"
+              class="inline-flex flex-shrink-0 items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium"
+              :class="providerPillClass"
             >
               {{ providerLabel(item.provider) }}
             </span>
             <span
-              class="inline-flex max-w-[200px] items-center truncate rounded-md bg-black/[0.04] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#424245]"
+              class="inline-flex max-w-[200px] items-center truncate rounded-md border border-white/80 bg-white/65 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#334155]"
             >
               {{ formatMonitorModel(item.primary_model) }}
             </span>
             <span
               v-if="rateMultiplierText"
-              class="inline-flex flex-shrink-0 items-center rounded-md bg-black/[0.04] px-1.5 py-0.5 text-[11px] font-medium text-[#6E6E73]"
+              class="inline-flex flex-shrink-0 items-center rounded-md bg-[#0071E3]/[0.09] px-1.5 py-0.5 text-[11px] font-medium text-[#0066CC]"
             >
               {{ rateMultiplierText }}
             </span>
             <span
               v-if="extraModelsCountLabel"
-              class="inline-flex flex-shrink-0 items-center rounded-md bg-black/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-[#6E6E73]"
+              class="inline-flex flex-shrink-0 items-center rounded-md bg-white/60 px-1.5 py-0.5 text-[10px] font-medium text-[#536075]"
             >
               {{ extraModelsCountLabel }}
             </span>
@@ -57,24 +59,24 @@
       <!-- 3-Column KPI Strip: Dialog Latency · Availability · Cache Ratio -->
       <dl class="mt-4 grid grid-cols-3 gap-2.5">
         <div
-          class="rounded-[14px] bg-black/[0.025] px-3 py-2.5"
+          class="rounded-[14px] border border-white/80 bg-white/55 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
         >
-          <dt class="truncate text-[11px] font-medium text-[#6E6E73]">
+          <dt class="truncate text-[11px] font-medium text-[#536075]">
             {{ t('monitorCommon.dialogLatency') }}
           </dt>
-          <dd class="mt-1 flex items-baseline gap-1 font-bold text-[#1D1D1F] tabular-nums">
+          <dd class="mt-1 flex items-baseline gap-1 font-bold text-[#141C2B] tabular-nums">
             <span class="text-base sm:text-lg">{{ formatLatency(item.primary_latency_ms) }}</span>
             <span
               v-if="item.primary_latency_ms != null"
-              class="text-[11px] font-medium text-[#8E8E93]"
+              class="text-[11px] font-medium text-[#64748B]"
             >ms</span>
           </dd>
         </div>
 
         <div
-          class="rounded-[14px] bg-black/[0.025] px-3 py-2.5"
+          class="rounded-[14px] border border-white/80 bg-white/55 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
         >
-          <dt class="truncate text-[11px] font-medium text-[#6E6E73]">
+          <dt class="truncate text-[11px] font-medium text-[#536075]">
             {{ availabilityLabel }}
           </dt>
           <dd
@@ -86,12 +88,12 @@
         </div>
 
         <div
-          class="rounded-[14px] bg-black/[0.025] px-3 py-2.5"
+          class="rounded-[14px] border border-white/80 bg-white/55 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
         >
-          <dt class="truncate text-[11px] font-medium text-[#6E6E73]">
+          <dt class="truncate text-[11px] font-medium text-[#536075]">
             {{ t('monitorCommon.cacheRatio') }}
           </dt>
-          <dd class="mt-1 text-base font-bold text-[#1D1D1F] tabular-nums sm:text-lg">
+          <dd class="mt-1 text-base font-bold text-[#141C2B] tabular-nums sm:text-lg">
             {{ formattedCacheRate }}
           </dd>
         </div>
@@ -111,7 +113,7 @@
     <!-- Embedded 24h Candy-Puzzle IQ Trajectory (matches ai.lcodex.cc/monitor) -->
     <div
       v-if="item.iq_test"
-      class="border-t border-black/[0.06] bg-black/[0.015] px-5 py-3.5"
+      class="border-t border-white/75 bg-white/35 px-5 py-3.5"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -243,6 +245,42 @@ const {
   formatLatency,
   formatMonitorModel,
 } = useChannelMonitorFormat()
+
+const PROVIDER_TILE_FAMILY: Record<string, string> = {
+  openai: 'module-tile-emerald',
+  deepseek: 'module-tile-sky',
+  gemini: 'module-tile-blue',
+  anthropic: 'module-tile-amber',
+  opencode_go: 'module-tile-amber',
+  zhipu: 'module-tile-indigo',
+  antigravity: 'module-tile-indigo',
+  kimi: 'module-tile-indigo',
+  minimax: 'module-tile-sky',
+  grok: 'module-tile-blue',
+  ollama_cloud: 'module-tile-blue',
+}
+
+const PROVIDER_PILL_FAMILY: Record<string, string> = {
+  openai: 'bg-emerald-500/[0.10] text-emerald-700',
+  deepseek: 'bg-sky-500/[0.11] text-sky-700',
+  gemini: 'bg-[#0071E3]/[0.10] text-[#0066CC]',
+  anthropic: 'bg-amber-500/[0.11] text-amber-800',
+  opencode_go: 'bg-amber-500/[0.11] text-amber-800',
+  zhipu: 'bg-indigo-500/[0.10] text-indigo-700',
+  antigravity: 'bg-indigo-500/[0.10] text-indigo-700',
+  kimi: 'bg-indigo-500/[0.10] text-indigo-700',
+  minimax: 'bg-sky-500/[0.11] text-sky-700',
+  grok: 'bg-slate-500/[0.10] text-slate-700',
+  ollama_cloud: 'bg-slate-500/[0.10] text-slate-700',
+}
+
+const providerTileClass = computed(() =>
+  PROVIDER_TILE_FAMILY[props.item.provider] ?? 'module-tile-blue'
+)
+
+const providerPillClass = computed(() =>
+  PROVIDER_PILL_FAMILY[props.item.provider] ?? 'bg-[#0071E3]/[0.10] text-[#0066CC]'
+)
 
 const quotaVisible = computed(
   () => isChannelMonitorQuotaVisible() && !!props.item.latest_quota

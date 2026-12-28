@@ -48,8 +48,8 @@
               <span class="text-xs font-medium text-[#6E6E73]">{{
                 t('admin.accounts.stats.totalCost')
               }}</span>
-              <div class="module-tile module-tile-md">
-                <Icon name="dollar" size="sm" class="text-[#1D1D1F]" />
+              <div class="module-tile module-tile-md module-tile-emerald">
+                <Icon name="dollar" size="sm" />
               </div>
             </div>
             <p class="text-2xl font-bold text-[#1D1D1F] tabular-nums">
@@ -72,8 +72,8 @@
               <span class="text-xs font-medium text-[#6E6E73]">{{
                 t('admin.accounts.stats.totalRequests')
               }}</span>
-              <div class="module-tile module-tile-md">
-                <Icon name="bolt" size="sm" class="text-[#1D1D1F]" />
+              <div class="module-tile module-tile-md module-tile-blue">
+                <Icon name="bolt" size="sm" />
               </div>
             </div>
             <p class="text-2xl font-bold text-[#1D1D1F] tabular-nums">
@@ -90,12 +90,8 @@
               <span class="text-xs font-medium text-[#6E6E73]">{{
                 t('admin.accounts.stats.avgDailyCost')
               }}</span>
-              <div class="module-tile module-tile-md">
-                <Icon
-                  name="calculator"
-                  size="sm"
-                  class="text-[#1D1D1F]"
-                />
+              <div class="module-tile module-tile-md module-tile-amber">
+                <Icon name="calculator" size="sm" />
               </div>
             </div>
             <p class="text-2xl font-bold text-[#1D1D1F] tabular-nums">
@@ -119,9 +115,9 @@
               <span class="text-xs font-medium text-[#6E6E73]">{{
                 t('admin.accounts.stats.avgDailyRequests')
               }}</span>
-              <div class="module-tile module-tile-md">
+              <div class="module-tile module-tile-md module-tile-indigo">
                 <svg
-                  class="h-4 w-4 text-[#1D1D1F]"
+                  class="h-4 w-4"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -149,8 +145,8 @@
           <!-- Today Overview -->
           <div class="card p-4">
             <div class="mb-3 flex items-center gap-2">
-              <div class="module-tile module-tile-md">
-                <Icon name="clock" size="sm" class="text-[#1D1D1F]" />
+              <div class="module-tile module-tile-md module-tile-sky">
+                <Icon name="clock" size="sm" />
               </div>
               <span class="text-sm font-semibold text-gray-900 dark:text-white">{{
                 t('admin.accounts.stats.todayOverview')
@@ -209,8 +205,8 @@
           <!-- Highest Cost Day -->
           <div class="card p-4">
             <div class="mb-3 flex items-center gap-2">
-              <div class="module-tile module-tile-md">
-                <Icon name="fire" size="sm" class="text-[#1D1D1F]" />
+              <div class="module-tile module-tile-md module-tile-amber">
+                <Icon name="fire" size="sm" />
               </div>
               <span class="text-sm font-semibold text-gray-900 dark:text-white">{{
                 t('admin.accounts.stats.highestCostDay')
@@ -251,12 +247,8 @@
           <!-- Highest Request Day -->
           <div class="card p-4">
             <div class="mb-3 flex items-center gap-2">
-              <div class="module-tile module-tile-md">
-                <Icon
-                  name="trendingUp"
-                  size="sm"
-                  class="text-[#1D1D1F]"
-                />
+              <div class="module-tile module-tile-md module-tile-indigo">
+                <Icon name="trendingUp" size="sm" />
               </div>
               <span class="text-sm font-semibold text-gray-900 dark:text-white">{{
                 t('admin.accounts.stats.highestRequestDay')

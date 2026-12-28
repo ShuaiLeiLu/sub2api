@@ -98,9 +98,9 @@ export default {
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'brand-spark':
-          'linear-gradient(180deg, #6E6E73 0%, #3A3A3C 100%)',
+          'linear-gradient(135deg, #38BDF8 0%, #0071E3 100%)',
         'gradient-glass':
-          'linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.62) 100%)'
+          'linear-gradient(155deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.58) 100%)'
       },
       animation: {
         'fade-in': 'fadeIn 0.22s cubic-bezier(0.25, 1, 0.5, 1)',

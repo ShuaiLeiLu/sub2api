@@ -25,32 +25,84 @@ export type Platform =
   | 'ollama_cloud'
   | 'composite'
 
-// ── macOS 26 Liquid Glass Restrained Platform Palette ───────────────
-// Keeps multi-platform views (Model Plaza, Channels, Keys, Plans)
-// clean and calm with monochrome glass neutrals + single Apple Blue accent.
+// ── macOS 26 Tahoe Liquid Glass Harmonious 4-Family Palette ─────────
+// Soft translucent glass tints (4 calm families: Glacier Blue, Emerald Mint,
+// Soft Periwinkle, Soft Sand) — lively and scannable without neon clutter.
 
-const NEUTRAL_BADGE = 'bg-black/[0.045] text-[#424245] border-black/[0.08]'
-const NEUTRAL_BADGE_LIGHT = 'bg-black/[0.05] text-[#424245]'
-const NEUTRAL_BORDER = 'border-black/[0.07]'
-const NEUTRAL_BORDER_STRONG = 'border-black/[0.11]'
-const ACCENT_DEFAULT = '#0071E3'
-const ACCENT_BAR_DEFAULT = 'bg-[#1D1D1F]/12'
-const TEXT_DEFAULT = 'text-[#1D1D1F]'
+type PaletteFamily = 'emerald' | 'blue' | 'indigo' | 'amber' | 'slate'
+
+function familyOf(p: string): PaletteFamily {
+  switch (p) {
+    case 'openai':
+    case 'deepseek':
+      return 'emerald'
+    case 'anthropic':
+    case 'opencode_go':
+      return 'amber'
+    case 'antigravity':
+    case 'zhipu':
+    case 'kimi':
+    case 'cline':
+      return 'indigo'
+    case 'grok':
+    case 'ollama_cloud':
+    case 'command_code':
+      return 'slate'
+    default:
+      return 'blue'
+  }
+}
+
+const BADGE_BY_FAMILY: Record<PaletteFamily, string> = {
+  emerald: 'bg-emerald-500/[0.09] text-emerald-800 border-emerald-500/20',
+  blue: 'bg-[#0071E3]/[0.09] text-[#0066CC] border-[#0071E3]/20',
+  indigo: 'bg-indigo-500/[0.09] text-indigo-700 border-indigo-500/20',
+  amber: 'bg-amber-500/[0.10] text-amber-800 border-amber-500/20',
+  slate: 'bg-slate-500/[0.09] text-slate-700 border-slate-500/20',
+}
+
+const BADGE_LIGHT_BY_FAMILY: Record<PaletteFamily, string> = {
+  emerald: 'bg-emerald-500/[0.10] text-emerald-700',
+  blue: 'bg-[#0071E3]/[0.09] text-[#0066CC]',
+  indigo: 'bg-indigo-500/[0.09] text-indigo-700',
+  amber: 'bg-amber-500/[0.10] text-amber-800',
+  slate: 'bg-slate-500/[0.09] text-slate-700',
+}
+
+const ACCENT_BY_FAMILY: Record<PaletteFamily, string> = {
+  emerald: '#0D9488',
+  blue: '#0071E3',
+  indigo: '#4F46E5',
+  amber: '#D97706',
+  slate: '#475569',
+}
+
+const TEXT_BY_FAMILY: Record<PaletteFamily, string> = {
+  emerald: 'text-emerald-700',
+  blue: 'text-[#0066CC]',
+  indigo: 'text-indigo-700',
+  amber: 'text-amber-700',
+  slate: 'text-slate-700',
+}
+
+const NEUTRAL_BORDER = 'border-white/75'
+const NEUTRAL_BORDER_STRONG = 'border-white/85'
+const ACCENT_BAR_DEFAULT = 'bg-gradient-to-r from-[#38BDF8]/70 to-[#0071E3]/80'
 const ICON_DEFAULT = 'text-[#0071E3]'
-const BUTTON_DEFAULT = 'bg-[#0071E3] text-white hover:bg-[#005BB5] active:bg-[#004C99]'
-const DISCOUNT_DEFAULT = 'bg-[#0071E3]/10 text-[#0066CC]'
-const GRADIENT_DEFAULT = 'from-[#2C2C2E] to-[#1D1D1F]'
-const GRADIENT_TEXT_DEFAULT = 'text-white/85'
-const GRADIENT_SUBTEXT_DEFAULT = 'text-white/65'
+const BUTTON_DEFAULT = 'bg-gradient-to-b from-[#1D90FF] to-[#0071E3] text-white shadow-[0_4px_12px_rgba(0,113,227,0.24)] hover:from-[#0F82F5] hover:to-[#0062C9]'
+const DISCOUNT_DEFAULT = 'bg-[#0071E3]/[0.10] text-[#0066CC]'
+const GRADIENT_DEFAULT = 'from-[#0F7AE5] to-[#005BB5]'
+const GRADIENT_TEXT_DEFAULT = 'text-sky-100'
+const GRADIENT_SUBTEXT_DEFAULT = 'text-sky-200'
 
 // ── Public API ──────────────────────────────────────────────────────
 
-export function platformBadgeClass(_p: string): string {
-  return NEUTRAL_BADGE
+export function platformBadgeClass(p: string): string {
+  return BADGE_BY_FAMILY[familyOf(p)]
 }
 
-export function platformBadgeLightClass(_p: string): string {
-  return NEUTRAL_BADGE_LIGHT
+export function platformBadgeLightClass(p: string): string {
+  return BADGE_LIGHT_BY_FAMILY[familyOf(p)]
 }
 
 export function platformBorderClass(_p: string): string {
@@ -61,16 +113,16 @@ export function platformBorderStrongClass(_p: string): string {
   return NEUTRAL_BORDER_STRONG
 }
 
-export function platformAccentColor(_p: string): string {
-  return ACCENT_DEFAULT
+export function platformAccentColor(p: string): string {
+  return ACCENT_BY_FAMILY[familyOf(p)]
 }
 
 export function platformAccentBarClass(_p: string): string {
   return ACCENT_BAR_DEFAULT
 }
 
-export function platformTextClass(_p: string): string {
-  return TEXT_DEFAULT
+export function platformTextClass(p: string): string {
+  return TEXT_BY_FAMILY[familyOf(p)]
 }
 
 export function platformIconClass(_p: string): string {

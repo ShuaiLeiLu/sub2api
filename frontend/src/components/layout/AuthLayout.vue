@@ -1,6 +1,6 @@
 <template>
-  <div class="safe-top safe-bottom relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#F5F5F7] p-4">
-    <!-- Subtle macOS 26 Liquid Glass Ambient Light -->
+  <div class="safe-top safe-bottom relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#EDF2F9] p-4">
+    <!-- macOS 26 Tahoe Liquid Glass Backdrop -->
     <div class="auth-glass-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
     <!-- Content Container -->
@@ -62,7 +62,9 @@ onMounted(() => {
 <style scoped>
 .auth-glass-glow {
   background:
-    radial-gradient(60% 45% at 50% 0%, rgba(255, 255, 255, 0.92), transparent 72%),
-    radial-gradient(45% 40% at 72% 18%, rgba(0, 113, 227, 0.05), transparent 70%);
+    radial-gradient(55% 48% at 18% 14%, rgba(114, 194, 255, 0.38), transparent 68%),
+    radial-gradient(48% 44% at 84% 18%, rgba(154, 178, 255, 0.32), transparent 68%),
+    radial-gradient(46% 48% at 72% 84%, rgba(103, 224, 238, 0.26), transparent 70%),
+    linear-gradient(180deg, #eaf1fb 0%, #f1f5fb 50%, #e9f2f9 100%);
 }
 </style>

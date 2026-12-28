@@ -46,8 +46,8 @@
           class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all"
           :class="
             selectedProvider === 'all'
-              ? 'bg-[#1D1D1F] text-white shadow-sm'
-              : 'bg-white/80 text-[#424245] ring-1 ring-black/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(0,0,0,0.03)] hover:bg-white hover:text-[#1D1D1F]'
+              ? 'bg-gradient-to-b from-[#1D90FF] to-[#0071E3] text-white shadow-[0_4px_14px_rgba(0,113,227,0.28),inset_0_1px_0_rgba(255,255,255,0.42)]'
+              : 'border border-white/80 bg-white/60 text-[#334155] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(15,35,70,0.04)] hover:bg-white/85 hover:text-[#0066CC]'
           "
           @click="selectedProvider = 'all'"
         >
@@ -56,8 +56,8 @@
             class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
             :class="
               selectedProvider === 'all'
-                ? 'bg-white/20 text-white'
-                : 'bg-black/[0.06] text-[#6E6E73]'
+                ? 'bg-white/22 text-white'
+                : 'bg-[#0071E3]/[0.08] text-[#0066CC]'
             "
           >
             {{ totalHealthy }}/{{ items.length }}
@@ -71,19 +71,19 @@
           class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all"
           :class="
             selectedProvider === group.provider
-              ? 'bg-[#1D1D1F] text-white shadow-sm'
-              : 'bg-white/80 text-[#424245] ring-1 ring-black/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(0,0,0,0.03)] hover:bg-white hover:text-[#1D1D1F]'
+              ? 'bg-gradient-to-b from-[#1D90FF] to-[#0071E3] text-white shadow-[0_4px_14px_rgba(0,113,227,0.28),inset_0_1px_0_rgba(255,255,255,0.42)]'
+              : 'border border-white/80 bg-white/60 text-[#334155] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(15,35,70,0.04)] hover:bg-white/85 hover:text-[#0066CC]'
           "
           @click="selectedProvider = group.provider"
         >
-          <ProviderIcon :provider="group.provider" :size="14" class="opacity-80" />
+          <ProviderIcon :provider="group.provider" :size="14" class="opacity-85" />
           <span>{{ providerLabel(group.provider) }}</span>
           <span
             class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
             :class="
               selectedProvider === group.provider
-                ? 'bg-white/20 text-white'
-                : 'bg-black/[0.06] text-[#6E6E73]'
+                ? 'bg-white/22 text-white'
+                : 'bg-[#0071E3]/[0.08] text-[#0066CC]'
             "
           >
             {{ group.healthy }}/{{ group.items.length }}

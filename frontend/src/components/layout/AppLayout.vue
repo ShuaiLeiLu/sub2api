@@ -1,6 +1,6 @@
 <template>
-  <div class="relative min-h-[100dvh] bg-[#F5F5F7]">
-    <!-- Subtle macOS 26 Liquid Glass Top Sheen -->
+  <div class="relative min-h-[100dvh] bg-[#EDF2F9]">
+    <!-- macOS 26 Tahoe Liquid Glass Atmospheric Backdrop -->
     <div class="page-wash" aria-hidden="true"></div>
 
     <!-- Sidebar -->

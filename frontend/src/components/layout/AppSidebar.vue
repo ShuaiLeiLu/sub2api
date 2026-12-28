@@ -49,10 +49,10 @@
                 @click="handleGroupClick(item)"
               >
                 <span
-                  class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
-                  :class="isGroupActive(item) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+                  class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg transition-colors"
+                  :class="isGroupActive(item) ? 'bg-[#0071E3]/10 text-[#0071E3]' : 'text-[#5B6B82]'"
                 >
-                  <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
+                  <component :is="item.icon" class="h-[17px] w-[17px] flex-shrink-0" />
                 </span>
                 <span
                   class="sidebar-label sidebar-label-flex"
@@ -102,10 +102,10 @@
               <span v-if="item.iconSvg" class="h-6 w-6 flex-shrink-0 sidebar-svg-icon flex items-center justify-center" v-html="sanitizeSvg(item.iconSvg)"></span>
               <span
                 v-else
-                class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
-                :class="isActive(item.path) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+                class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg transition-colors"
+                :class="isActive(item.path) ? 'bg-[#0071E3]/10 text-[#0071E3]' : 'text-[#5B6B82]'"
               >
-                <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
+                <component :is="item.icon" class="h-[17px] w-[17px] flex-shrink-0" />
               </span>
               <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
             </router-link>
@@ -133,10 +133,10 @@
             <span v-if="item.iconSvg" class="h-6 w-6 flex-shrink-0 sidebar-svg-icon flex items-center justify-center" v-html="sanitizeSvg(item.iconSvg)"></span>
             <span
               v-else
-              class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
-              :class="isActive(item.path) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+              class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg transition-colors"
+              :class="isActive(item.path) ? 'bg-[#0071E3]/10 text-[#0071E3]' : 'text-[#5B6B82]'"
             >
-              <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
+              <component :is="item.icon" class="h-[17px] w-[17px] flex-shrink-0" />
             </span>
             <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
           </router-link>
@@ -159,10 +159,10 @@
             <span v-if="item.iconSvg" class="h-6 w-6 flex-shrink-0 sidebar-svg-icon flex items-center justify-center" v-html="sanitizeSvg(item.iconSvg)"></span>
             <span
               v-else
-              class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center transition-colors"
-              :class="isActive(item.path) ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+              class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg transition-colors"
+              :class="isActive(item.path) ? 'bg-[#0071E3]/10 text-[#0071E3]' : 'text-[#5B6B82]'"
             >
-              <component :is="item.icon" class="h-[18px] w-[18px] flex-shrink-0" />
+              <component :is="item.icon" class="h-[17px] w-[17px] flex-shrink-0" />
             </span>
             <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
           </router-link>

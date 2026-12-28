@@ -6,8 +6,8 @@
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div class="min-w-0">
             <h1 class="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#1D1D1F] sm:text-2xl">
-              <span class="module-tile module-tile-md">
-                <Icon name="beaker" size="sm" class="text-[#1D1D1F]" />
+              <span class="module-tile module-tile-md module-tile-indigo">
+                <Icon name="beaker" size="sm" />
               </span>
               {{ t('iqTest.title') }}
             </h1>
@@ -122,8 +122,8 @@
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div class="min-w-0">
             <h1 class="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#1D1D1F] sm:text-2xl">
-              <span class="module-tile module-tile-md">
-                <Icon name="beaker" size="sm" class="text-[#1D1D1F]" />
+              <span class="module-tile module-tile-md module-tile-indigo">
+                <Icon name="beaker" size="sm" />
               </span>
               {{ t('iqTest.title') }}
             </h1>

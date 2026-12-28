@@ -5,9 +5,9 @@
       <div class="card overflow-hidden">
         <div class="px-6 py-8 text-center">
           <div
-            class="module-tile mx-auto mb-4 h-14 w-14 rounded-[16px]"
+            class="module-tile module-tile-emerald mx-auto mb-4 h-14 w-14 rounded-[16px]"
           >
-            <Icon name="creditCard" size="lg" class="text-[#1D1D1F]" />
+            <Icon name="creditCard" size="lg" />
           </div>
           <p class="text-sm font-medium text-[#6E6E73]">{{ t('redeem.currentBalance') }}</p>
           <p class="mt-2 text-4xl font-bold tracking-tight text-[#1D1D1F] tabular-nums">

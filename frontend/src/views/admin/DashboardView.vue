@@ -12,8 +12,8 @@
           <!-- Total API Keys -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="key" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-amber">
+                <Icon name="key" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -32,8 +32,8 @@
           <!-- Service Accounts -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="server" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-blue">
+                <Icon name="server" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -57,8 +57,8 @@
           <!-- Today Requests -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="chart" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-sky">
+                <Icon name="chart" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -77,14 +77,14 @@
           <!-- New Users Today -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="userPlus" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-emerald">
+                <Icon name="userPlus" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
-                <p class="text-xs font-medium text-[#6E6E73]">
+                <p class="text-xs font-medium text-[#536075]">
                   {{ t('admin.dashboard.users') }}
                 </p>
-                <p class="text-xl font-bold text-[#1D1D1F] tabular-nums">
+                <p class="text-xl font-bold text-[#047857] tabular-nums">
                   +{{ stats.today_new_users }}
                 </p>
                 <p class="text-xs text-[#6E6E73] tabular-nums">
@@ -100,8 +100,8 @@
           <!-- Today Tokens -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="cube" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-indigo">
+                <Icon name="cube" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -130,8 +130,8 @@
           <!-- Total Tokens -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="database" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-blue">
+                <Icon name="database" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -160,24 +160,24 @@
           <!-- Performance (RPM/TPM) -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="bolt" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-emerald">
+                <Icon name="bolt" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-xs font-medium text-[#6E6E73]">
+                <p class="text-xs font-medium text-[#536075]">
                   {{ t('admin.dashboard.performance') }}
                 </p>
                 <div class="flex items-baseline gap-2 tabular-nums">
-                  <p class="text-xl font-bold text-[#1D1D1F]">
+                  <p class="text-xl font-bold text-[#141C2B]">
                     {{ formatTokens(stats.rpm) }}
                   </p>
-                  <span class="text-xs text-[#6E6E73]">RPM</span>
+                  <span class="text-xs text-[#536075]">RPM</span>
                 </div>
                 <div class="flex items-baseline gap-2 tabular-nums">
-                  <p class="text-sm font-semibold text-[#6E6E73]">
+                  <p class="text-sm font-semibold text-[#0F766E]">
                     {{ formatTokens(stats.tpm) }}
                   </p>
-                  <span class="text-xs text-[#6E6E73]">TPM</span>
+                  <span class="text-xs text-[#536075]">TPM</span>
                 </div>
               </div>
             </div>
@@ -186,8 +186,8 @@
           <!-- Avg Response Time -->
           <div class="card p-4">
             <div class="flex items-center gap-3">
-              <div class="module-tile module-tile-lg">
-                <Icon name="clock" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <div class="module-tile module-tile-lg module-tile-sky">
+                <Icon name="clock" size="md" :stroke-width="1.75" />
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-medium text-[#6E6E73]">
@@ -215,11 +215,11 @@
             <button
               v-if="canUseBatchImage"
               type="button"
-              class="group flex items-center gap-3 rounded-[14px] bg-black/[0.03] p-3 text-left transition-colors hover:bg-black/[0.06]"
+              class="group flex items-center gap-3 rounded-[14px] border border-white/80 bg-white/55 p-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors hover:bg-white/85"
               @click="router.push('/batch-image')"
             >
-              <span class="module-tile module-tile-lg">
-                <Icon name="sparkles" size="md" class="text-[#1D1D1F]" :stroke-width="1.75" />
+              <span class="module-tile module-tile-lg module-tile-indigo">
+                <Icon name="sparkles" size="md" :stroke-width="1.75" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block text-sm font-medium text-gray-900 dark:text-white">

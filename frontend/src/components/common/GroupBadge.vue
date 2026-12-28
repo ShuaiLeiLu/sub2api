@@ -157,10 +157,20 @@ const peakRateClass = computed(() => {
   return 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FF9500]/12 text-[#A35200]'
 })
 
-// Badge color: restrained macOS 26 Liquid Glass neutral surface
+// Badge color: 4 harmonious macOS 26 Liquid Glass soft-tinted families
 const badgeClass = computed(() => {
-  return isSubscription.value
-    ? 'bg-[#0071E3]/[0.07] text-[#1D1D1F] ring-1 ring-inset ring-[#0071E3]/15'
-    : 'bg-black/[0.045] text-[#1D1D1F] ring-1 ring-inset ring-black/[0.06]'
+  if (props.platform === 'openai' || props.platform === 'deepseek') {
+    return 'bg-emerald-500/[0.09] text-emerald-800 ring-1 ring-inset ring-emerald-500/[0.16]'
+  }
+  if (props.platform === 'anthropic' || props.platform === 'opencode_go') {
+    return 'bg-amber-500/[0.10] text-amber-800 ring-1 ring-inset ring-amber-500/[0.16]'
+  }
+  if (props.platform === 'antigravity' || props.platform === 'zhipu' || props.platform === 'kimi') {
+    return 'bg-indigo-500/[0.09] text-indigo-700 ring-1 ring-inset ring-indigo-500/[0.15]'
+  }
+  if (isSubscription.value) {
+    return 'bg-[#0071E3]/[0.09] text-[#0066CC] ring-1 ring-inset ring-[#0071E3]/[0.16]'
+  }
+  return 'bg-sky-500/[0.09] text-sky-800 ring-1 ring-inset ring-sky-500/[0.15]'
 })
 </script>

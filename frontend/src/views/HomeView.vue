@@ -93,10 +93,10 @@
   <!-- Default Home Page -->
   <div
     v-else
-    class="safe-top safe-bottom relative flex min-h-[100svh] flex-col overflow-x-clip bg-white text-[#1D1D1F]"
+    class="safe-top safe-bottom relative flex min-h-[100svh] flex-col overflow-x-clip bg-[#EDF2F9] text-[#141C2B]"
   >
-    <!-- Spark Soft Hero Glow (DESIGN.md §2.3) -->
-    <div class="home-spark-glow pointer-events-none absolute inset-x-0 top-0 h-[440px]" aria-hidden="true"></div>
+    <!-- macOS 26 Tahoe Liquid Glass Atmosphere -->
+    <div class="home-spark-glow pointer-events-none fixed inset-0" aria-hidden="true"></div>
 
     <!-- Header -->
     <header class="relative z-20 px-4 py-4 sm:px-6">
@@ -253,26 +253,26 @@
         <!-- Feature Tags - Centered -->
         <div class="mb-12 flex flex-wrap items-center justify-center gap-3 md:gap-4">
           <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/80 px-4 py-2 shadow-card backdrop-blur-md"
+            class="inline-flex items-center gap-2.5 rounded-full border border-white/80 bg-white/65 px-4 py-2 shadow-card backdrop-blur-xl"
           >
-            <Icon name="swap" size="sm" class="text-[#1D1D1F]" />
-            <span class="text-sm font-medium text-[#1D1D1F]">{{
+            <Icon name="swap" size="sm" class="text-[#0071E3]" />
+            <span class="text-sm font-medium text-[#141C2B]">{{
               t('home.tags.subscriptionToApi')
             }}</span>
           </div>
           <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/80 px-4 py-2 shadow-card backdrop-blur-md"
+            class="inline-flex items-center gap-2.5 rounded-full border border-white/80 bg-white/65 px-4 py-2 shadow-card backdrop-blur-xl"
           >
-            <Icon name="shield" size="sm" class="text-[#1D1D1F]" />
-            <span class="text-sm font-medium text-[#1D1D1F]">{{
+            <Icon name="shield" size="sm" class="text-[#059669]" />
+            <span class="text-sm font-medium text-[#141C2B]">{{
               t('home.tags.stickySession')
             }}</span>
           </div>
           <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/80 px-4 py-2 shadow-card backdrop-blur-md"
+            class="inline-flex items-center gap-2.5 rounded-full border border-white/80 bg-white/65 px-4 py-2 shadow-card backdrop-blur-xl"
           >
-            <Icon name="chart" size="sm" class="text-[#1D1D1F]" />
-            <span class="text-sm font-medium text-[#1D1D1F]">{{
+            <Icon name="chart" size="sm" class="text-[#4F46E5]" />
+            <span class="text-sm font-medium text-[#141C2B]">{{
               t('home.tags.realtimeBilling')
             }}</span>
           </div>
@@ -282,22 +282,22 @@
         <div class="mb-14 grid gap-6 md:grid-cols-3">
           <!-- Feature 1: Unified Gateway -->
           <div class="card card-hover p-6">
-            <div class="module-tile module-tile-lg mb-4">
-              <Icon name="server" size="md" class="text-[#1D1D1F]" />
+            <div class="module-tile module-tile-lg module-tile-blue mb-4">
+              <Icon name="server" size="md" />
             </div>
-            <h3 class="mb-2 text-lg font-semibold tracking-tight text-[#1D1D1F]">
+            <h3 class="mb-2 text-lg font-semibold tracking-tight text-[#141C2B]">
               {{ t('home.features.unifiedGateway') }}
             </h3>
-            <p class="text-sm leading-relaxed text-[#6E6E73]">
+            <p class="text-sm leading-relaxed text-[#536075]">
               {{ t('home.features.unifiedGatewayDesc') }}
             </p>
           </div>
 
           <!-- Feature 2: Account Pool -->
           <div class="card card-hover p-6">
-            <div class="module-tile module-tile-lg mb-4">
+            <div class="module-tile module-tile-lg module-tile-emerald mb-4">
               <svg
-                class="h-5 w-5 text-[#1D1D1F]"
+                class="h-5 w-5"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -310,19 +310,19 @@
                 />
               </svg>
             </div>
-            <h3 class="mb-2 text-lg font-semibold tracking-tight text-[#1D1D1F]">
+            <h3 class="mb-2 text-lg font-semibold tracking-tight text-[#141C2B]">
               {{ t('home.features.multiAccount') }}
             </h3>
-            <p class="text-sm leading-relaxed text-[#6E6E73]">
+            <p class="text-sm leading-relaxed text-[#536075]">
               {{ t('home.features.multiAccountDesc') }}
             </p>
           </div>
 
           <!-- Feature 3: Billing & Quota -->
           <div class="card card-hover p-6">
-            <div class="module-tile module-tile-lg mb-4">
+            <div class="module-tile module-tile-lg module-tile-indigo mb-4">
               <svg
-                class="h-5 w-5 text-[#1D1D1F]"
+                class="h-5 w-5"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -335,10 +335,10 @@
                 />
               </svg>
             </div>
-            <h3 class="mb-2 text-lg font-semibold tracking-tight text-[#1D1D1F]">
+            <h3 class="mb-2 text-lg font-semibold tracking-tight text-[#141C2B]">
               {{ t('home.features.balanceQuota') }}
             </h3>
-            <p class="text-sm leading-relaxed text-[#6E6E73]">
+            <p class="text-sm leading-relaxed text-[#536075]">
               {{ t('home.features.balanceQuotaDesc') }}
             </p>
           </div>
@@ -495,11 +495,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Subtle Liquid Glass Hero Sheen */
+/* macOS 26 Tahoe Liquid Glass Hero Atmosphere */
 .home-spark-glow {
   background:
-    radial-gradient(60% 75% at 50% 0%, rgba(0, 113, 227, 0.055), transparent 72%),
-    radial-gradient(45% 65% at 25% 12%, rgba(245, 245, 247, 0.8), transparent 70%);
+    radial-gradient(54% 48% at 14% 10%, rgba(114, 194, 255, 0.36), transparent 68%),
+    radial-gradient(48% 46% at 86% 12%, rgba(154, 178, 255, 0.30), transparent 66%),
+    radial-gradient(44% 46% at 72% 84%, rgba(103, 224, 238, 0.24), transparent 70%),
+    linear-gradient(180deg, #eaf1fb 0%, #f2f6fc 50%, #ebf2fa 100%);
 }
 
 /* Terminal Container */
