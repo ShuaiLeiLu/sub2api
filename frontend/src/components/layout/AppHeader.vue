@@ -1,5 +1,5 @@
 <template>
-  <header class="glass safe-top sticky top-0 z-30 border-b border-white/75">
+  <header class="glass safe-top sticky top-0 z-30 border-b border-[#0F2346]/[0.06]">
     <div class="flex min-h-[3.75rem] items-center justify-between gap-2 px-3 sm:px-4 md:px-6">
       <!-- Left: Mobile Menu Toggle + Page Title -->
       <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
