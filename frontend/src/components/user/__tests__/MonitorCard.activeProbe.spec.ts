@@ -123,4 +123,35 @@ describe('MonitorCard active-probe UI and embedded IQ trajectory', () => {
     expect(wrapper.text()).not.toContain('OpenAI Group')
     expect(wrapper.text()).toContain('DeepSeek Group')
   })
+
+  it('keeps provider-section grouping first and sorts cards inside each provider by group_sort_order', () => {
+    const items = [
+      makeItem({ id: 1, provider: 'openai', name: 'OpenAI Third', group_id: 30, group_sort_order: 30 }),
+      makeItem({ id: 2, provider: 'deepseek', name: 'DeepSeek Second', group_id: 22, group_sort_order: 20, iq_test: null }),
+      makeItem({ id: 3, provider: 'openai', name: 'OpenAI Unmatched', group_id: null, group_sort_order: null }),
+      makeItem({ id: 4, provider: 'openai', name: 'OpenAI First', group_id: 10, group_sort_order: 10 }),
+      makeItem({ id: 5, provider: 'deepseek', name: 'DeepSeek First', group_id: 12, group_sort_order: 5, iq_test: null }),
+      makeItem({ id: 6, provider: 'openai', name: 'OpenAI Second', group_id: 20, group_sort_order: 20 }),
+    ]
+    const wrapper = mount(MonitorCardGrid, {
+      props: {
+        items,
+        window: '7d',
+        countdownSeconds: 30,
+        loading: false,
+        detailCache: {},
+      },
+    })
+
+    const sections = wrapper.findAll('section')
+    expect(sections).toHaveLength(2)
+
+    // First section: OpenAI, sorted by group_sort_order ASC with unmatched at end
+    const openaiTitles = sections[0].findAll('article').map((a) => a.find('.truncate.font-bold').text())
+    expect(openaiTitles).toEqual(['OpenAI First', 'OpenAI Second', 'OpenAI Third', 'OpenAI Unmatched'])
+
+    // Second section: DeepSeek, sorted by group_sort_order ASC
+    const deepseekTitles = sections[1].findAll('article').map((a) => a.find('.truncate.font-bold').text())
+    expect(deepseekTitles).toEqual(['DeepSeek First', 'DeepSeek Second'])
+  })
 })

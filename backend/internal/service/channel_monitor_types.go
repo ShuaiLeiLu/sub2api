@@ -160,6 +160,7 @@ type UserMonitorView struct {
 	Provider             string
 	GroupName            string
 	GroupID              *int64
+	GroupSortOrder       *int
 	RateMultiplier       *float64
 	PrimaryModel         string
 	PrimaryStatus        string

@@ -172,6 +172,21 @@ interface ProviderGroup {
   healthy: number
 }
 
+function compareMonitorGroupOrder(a: UserMonitorView, b: UserMonitorView): number {
+  const aHas = a.group_sort_order != null
+  const bHas = b.group_sort_order != null
+  if (aHas !== bHas) return aHas ? -1 : 1
+  if (aHas && bHas) {
+    if (a.group_sort_order! !== b.group_sort_order!) {
+      return a.group_sort_order! - b.group_sort_order!
+    }
+    if (a.group_id != null && b.group_id != null && a.group_id !== b.group_id) {
+      return a.group_id - b.group_id
+    }
+  }
+  return a.id - b.id
+}
+
 const providerGroups = computed<ProviderGroup[]>(() => {
   const map = new Map<string, UserMonitorView[]>()
   for (const item of props.items) {
@@ -186,11 +201,14 @@ const providerGroups = computed<ProviderGroup[]>(() => {
   }
   return [...map.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([provider, items]) => ({
-      provider,
-      items,
-      healthy: items.filter((it) => it.primary_status === STATUS_OPERATIONAL).length,
-    }))
+    .map(([provider, items]) => {
+      const sortedItems = [...items].sort(compareMonitorGroupOrder)
+      return {
+        provider,
+        items: sortedItems,
+        healthy: sortedItems.filter((it) => it.primary_status === STATUS_OPERATIONAL).length,
+      }
+    })
 })
 
 const totalHealthy = computed(() =>

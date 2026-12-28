@@ -59,6 +59,7 @@ export interface UserMonitorView {
   provider: Provider
   group_name: string
   group_id?: number | null
+  group_sort_order?: number | null
   rate_multiplier?: number | null
   primary_model: string
   primary_status: MonitorStatus
@@ -101,6 +102,7 @@ export interface UserMonitorDetail {
   provider: Provider
   group_name: string
   group_id?: number | null
+  group_sort_order?: number | null
   rate_multiplier?: number | null
   availability_7d?: number | null
   availability_15d?: number | null

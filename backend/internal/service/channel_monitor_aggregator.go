@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"time"
 )
@@ -108,6 +109,8 @@ func (s *ChannelMonitorService) ListUserView(ctx context.Context) ([]*UserMonito
 		if g := resolvedGroupByMonitor[m.ID]; g != nil {
 			gid := g.ID
 			view.GroupID = &gid
+			sortOrder := g.SortOrder
+			view.GroupSortOrder = &sortOrder
 			rate := g.RateMultiplier
 			view.RateMultiplier = &rate
 			if cs, ok := cacheStats[g.ID]; ok {
@@ -122,7 +125,30 @@ func (s *ChannelMonitorService) ListUserView(ctx context.Context) ([]*UserMonito
 		}
 		views = append(views, view)
 	}
+	sortUserMonitorViewsByGroupOrder(views)
 	return views, nil
+}
+
+// sortUserMonitorViewsByGroupOrder 按分组管理顺序（sort_order ASC, group_id ASC）排列监控视图；
+// 未匹配到分组管理记录的监控项排在后面，按自身 ID 升序稳定兜底。
+func sortUserMonitorViewsByGroupOrder(views []*UserMonitorView) {
+	sort.SliceStable(views, func(i, j int) bool {
+		a, b := views[i], views[j]
+		aHas := a.GroupSortOrder != nil
+		bHas := b.GroupSortOrder != nil
+		if aHas != bHas {
+			return aHas
+		}
+		if aHas && bHas {
+			if *a.GroupSortOrder != *b.GroupSortOrder {
+				return *a.GroupSortOrder < *b.GroupSortOrder
+			}
+			if a.GroupID != nil && b.GroupID != nil && *a.GroupID != *b.GroupID {
+				return *a.GroupID < *b.GroupID
+			}
+		}
+		return a.ID < b.ID
+	})
 }
 
 func (s *ChannelMonitorService) batchAvailability(

@@ -57,6 +57,7 @@ type channelMonitorUserListItem struct {
 	Provider             string                               `json:"provider"`
 	GroupName            string                               `json:"group_name"`
 	GroupID              *int64                               `json:"group_id,omitempty"`
+	GroupSortOrder       *int                                 `json:"group_sort_order,omitempty"`
 	RateMultiplier       *float64                             `json:"rate_multiplier,omitempty"`
 	PrimaryModel         string                               `json:"primary_model"`
 	PrimaryStatus        string                               `json:"primary_status"`
@@ -137,6 +138,7 @@ func userMonitorViewToItem(v *service.UserMonitorView, includeQuota bool) channe
 		Provider:             v.Provider,
 		GroupName:            v.GroupName,
 		GroupID:              v.GroupID,
+		GroupSortOrder:       v.GroupSortOrder,
 		RateMultiplier:       v.RateMultiplier,
 		PrimaryModel:         v.PrimaryModel,
 		PrimaryStatus:        v.PrimaryStatus,
