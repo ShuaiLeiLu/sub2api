@@ -18,11 +18,11 @@
     >
       {{ t('monitorCommon.maintenancePaused') }}
     </div>
-    <div v-else class="flex h-6 w-full items-end gap-[2.5px]">
+    <div v-else class="flex h-6 w-full items-end justify-between gap-[2px]">
       <div
         v-for="(bar, idx) in displayBars"
         :key="idx"
-        class="min-w-0 flex-1 rounded-full transition-opacity hover:opacity-80"
+        class="min-w-0 flex-1 max-w-[5px] rounded-full transition-opacity hover:opacity-80"
         :class="bar.colorClass"
         :style="{ height: bar.heightPct + '%' }"
         :title="bar.title"
@@ -71,7 +71,7 @@ const STATUS_HEIGHT: Record<string, number> = {
   degraded: 72,
   failed: 55,
   error: 55,
-  empty: 24,
+  empty: 20,
 }
 
 const STATUS_COLOR: Record<string, string> = {
