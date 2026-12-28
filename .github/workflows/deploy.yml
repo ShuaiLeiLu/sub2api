@@ -1,6 +1,9 @@
-name: Build & Release Sub2API
+name: Auto Build & Release Sub2API
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version:
