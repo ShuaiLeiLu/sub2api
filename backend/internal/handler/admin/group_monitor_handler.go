@@ -9,7 +9,7 @@ import (
 )
 
 // GroupMonitorHandler handles admin endpoints for group degradation checks,
-// exact Model Plaza sync, and WeChat Selkies push notifications.
+// exact Model Plaza sync, and WeChatPadPro push notifications.
 type GroupMonitorHandler struct {
 	svc *service.GroupMonitorService
 }
@@ -186,10 +186,11 @@ func (h *GroupMonitorHandler) SaveWeChat(c *gin.Context) {
 }
 
 func (h *GroupMonitorHandler) VerifyWeChat(c *gin.Context) {
-	if response.ErrorFrom(c, h.svc.VerifyWeChat(c.Request.Context())) {
+	res, err := h.svc.VerifyWeChat(c.Request.Context())
+	if response.ErrorFrom(c, err) {
 		return
 	}
-	response.Success(c, true)
+	response.Success(c, res)
 }
 
 func (h *GroupMonitorHandler) TestWeChat(c *gin.Context) {

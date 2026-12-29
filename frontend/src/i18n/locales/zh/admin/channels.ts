@@ -558,7 +558,7 @@ export default {
 
     groupMonitor: {
       title: '分组监测',
-      description: 'OpenAI 分组糖果题降智率监测、模型广场按分组精准对齐与微信 Selkies 汇总推送',
+      description: 'OpenAI 分组糖果题降智率监测、模型广场按分组精准对齐与 WeChatPadPro 微信汇总推送',
     },
 
     // Channel Monitor

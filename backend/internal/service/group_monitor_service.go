@@ -170,6 +170,9 @@ func (s *GroupMonitorService) ensureLoaded(ctx context.Context) error {
 	if cfg.WeChat.Times == nil {
 		cfg.WeChat.Times = gmDefaultPushTimes()
 	}
+	if u := strings.TrimRight(strings.TrimSpace(cfg.WeChat.URL), "/"); u == "" || strings.EqualFold(u, gmLegacySelkiesURL) {
+		cfg.WeChat.URL = gmDefaultWeChatPadURL
+	}
 	now := time.Now().Unix()
 	for id, opt := range cfg.Options {
 		opt.Realign(now)
@@ -195,7 +198,7 @@ func (s *GroupMonitorService) saveConfigLocked(ctx context.Context, cfg gmStored
 		return nil
 	}
 	toStore := cfg
-	toStore.WeChat.Password = ""
+	toStore.WeChat.AccessToken = ""
 	raw, err := json.Marshal(toStore)
 	if err != nil {
 		return fmt.Errorf("配置序列化失败: %w", err)
@@ -203,7 +206,7 @@ func (s *GroupMonitorService) saveConfigLocked(ctx context.Context, cfg gmStored
 	return s.repo.SaveSettingsJSON(ctx, raw)
 }
 
-func (s *GroupMonitorService) encryptWXPassword(plain string) (string, error) {
+func (s *GroupMonitorService) encryptWXToken(plain string) (string, error) {
 	if plain == "" {
 		return "", nil
 	}
@@ -213,14 +216,14 @@ func (s *GroupMonitorService) encryptWXPassword(plain string) (string, error) {
 	return plain, nil
 }
 
-func (s *GroupMonitorService) decryptWXPassword(cfg GroupMonitorWeChatSettings) (string, error) {
-	if cfg.PasswordEnc != "" {
+func (s *GroupMonitorService) decryptWXToken(cfg GroupMonitorWeChatSettings) (string, error) {
+	if cfg.AccessTokenEnc != "" {
 		if s.encryptor != nil {
-			return s.encryptor.Decrypt(cfg.PasswordEnc)
+			return s.encryptor.Decrypt(cfg.AccessTokenEnc)
 		}
-		return cfg.PasswordEnc, nil
+		return cfg.AccessTokenEnc, nil
 	}
-	return cfg.Password, nil
+	return cfg.AccessToken, nil
 }
 
 func (s *GroupMonitorService) adminOwnerID(ctx context.Context) (int64, error) {
@@ -543,46 +546,41 @@ func (s *GroupMonitorService) SaveWeChat(ctx context.Context, input GroupMonitor
 	old := s.cfg.WeChat
 	s.mu.Unlock()
 
-	oldPass, err := s.decryptWXPassword(old)
+	oldToken, err := s.decryptWXToken(old)
 	if err != nil {
-		oldPass = ""
+		oldToken = ""
 	}
 	urlStr := strings.TrimRight(strings.TrimSpace(input.URL), "/")
-	user := strings.TrimSpace(input.Username)
-	recipient := strings.TrimSpace(input.Recipient)
-	plainPass := input.Password
-	if plainPass == "" {
-		if urlStr != old.URL || user != old.Username {
-			return gmBadRequest("变更地址或账号时须重新填写密码")
-		}
-		plainPass = oldPass
+	if urlStr == "" {
+		urlStr = gmDefaultWeChatPadURL
 	}
-	caPEM := old.CAPEM
-	if input.CAPEM != nil {
-		caPEM = strings.TrimSpace(*input.CAPEM)
+	recipient := strings.TrimSpace(input.Recipient)
+	plainToken := strings.TrimSpace(input.AccessToken)
+	if input.ClearAccessToken {
+		plainToken = ""
+	} else if plainToken == "" {
+		plainToken = oldToken
 	}
 	times := normalizePushTimes(input.Times)
 	nextWX := GroupMonitorWeChatSettings{
 		URL:       urlStr,
-		Username:  user,
-		CAPEM:     caPEM,
 		Recipient: recipient,
 		Enabled:   input.Enabled,
 		Times:     times,
 	}
-	if err := nextWX.Validate(plainPass); err != nil {
+	if err := nextWX.Validate(plainToken); err != nil {
 		return gmBadRequest(err.Error())
 	}
 	if nextWX.Enabled {
-		if err := wxVerify(ctx, nextWX, plainPass); err != nil {
+		if _, err := wxVerify(ctx, nextWX, plainToken); err != nil {
 			return gmBadRequest(err.Error())
 		}
 	}
-	encPass, err := s.encryptWXPassword(plainPass)
+	encToken, err := s.encryptWXToken(plainToken)
 	if err != nil {
-		return fmt.Errorf("加密微信密码失败: %w", err)
+		return fmt.Errorf("加密微信 Access Token 失败: %w", err)
 	}
-	nextWX.PasswordEnc = encPass
+	nextWX.AccessTokenEnc = encToken
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -600,21 +598,22 @@ func (s *GroupMonitorService) SaveWeChat(ctx context.Context, input GroupMonitor
 	return nil
 }
 
-func (s *GroupMonitorService) VerifyWeChat(ctx context.Context) error {
+func (s *GroupMonitorService) VerifyWeChat(ctx context.Context) (*GroupMonitorWeChatVerifyResult, error) {
 	if err := s.ensureLoaded(ctx); err != nil {
-		return err
+		return nil, err
 	}
 	s.mu.Lock()
 	wx := s.cfg.WeChat
 	s.mu.Unlock()
-	pass, err := s.decryptWXPassword(wx)
+	token, err := s.decryptWXToken(wx)
 	if err != nil {
-		return gmBadRequest(wxErrConnection)
+		return nil, gmBadRequest(wxErrConnection)
 	}
-	if err := wxVerify(ctx, wx, pass); err != nil {
-		return gmBadRequest(err.Error())
+	res, err := wxVerify(ctx, wx, token)
+	if err != nil {
+		return nil, gmBadRequest(err.Error())
 	}
-	return nil
+	return res, nil
 }
 
 func (s *GroupMonitorService) TestWeChat(ctx context.Context, snapshot GroupMonitorWeChatPublic) error {
@@ -629,20 +628,20 @@ func (s *GroupMonitorService) TestWeChat(ctx context.Context, snapshot GroupMoni
 	if !gmWeChatPublicEqual(wx.Public(), snapshot) {
 		return gmConflict("配置已变更，请刷新后重试")
 	}
-	pass, err := s.decryptWXPassword(wx)
+	token, err := s.decryptWXToken(wx)
 	if err != nil {
 		return gmBadRequest(wxErrConnection)
 	}
 	msg := fmt.Sprintf("智算糖果题测智\n这是一条微信推送测试消息。\n%s", gmTimeLabel(time.Now().Unix()))
-	if err := wxSend(ctx, wx, pass, msg); err != nil {
+	if err := wxSend(ctx, wx, token, msg); err != nil {
 		return gmBadRequest(err.Error())
 	}
 	return nil
 }
 
 func gmWeChatPublicEqual(a, b GroupMonitorWeChatPublic) bool {
-	if a.URL != b.URL || a.Username != b.Username || a.Recipient != b.Recipient ||
-		a.Enabled != b.Enabled || a.HasPassword != b.HasPassword || a.HasCAPEM != b.HasCAPEM ||
+	if a.URL != b.URL || a.Recipient != b.Recipient ||
+		a.Enabled != b.Enabled || a.HasAccessToken != b.HasAccessToken ||
 		len(a.Times) != len(b.Times) {
 		return false
 	}
@@ -983,10 +982,10 @@ func (s *GroupMonitorService) deliverBatch(ctx context.Context, id int64) {
 
 	result := "已取消"
 	if wx.Enabled && gmWeChatPublicEqual(wx.Public(), dest) {
-		pass, err := s.decryptWXPassword(wx)
+		token, err := s.decryptWXToken(wx)
 		if err != nil {
 			result = wxErrConnection
-		} else if err := wxSend(ctx, wx, pass, formatGroupMonitorReport(started, records)); err != nil {
+		} else if err := wxSend(ctx, wx, token, formatGroupMonitorReport(started, records)); err != nil {
 			result = err.Error()
 		} else {
 			result = "汇总已发"

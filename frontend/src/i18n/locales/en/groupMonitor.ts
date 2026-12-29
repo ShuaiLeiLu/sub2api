@@ -1,4 +1,4 @@
-/** Group Monitor (degradation checks, Model Plaza sync, WeChat Selkies push) */
+/** Group Monitor (degradation checks, Model Plaza sync, WeChatPadPro push) */
 export default {
   groupMonitor: {
     actions: {
@@ -224,26 +224,25 @@ export default {
       detailLocked: 'Admin-Locked Fields (Protected)',
     },
     wechat: {
-      title: 'WeChat Auto Push',
+      title: 'WeChat Auto Push (WeChatPadPro)',
       description:
-        'Summarizes the latest scheduled batch at configured times in a single message; manual multi-group batches push upon completion.',
-      recipientLabel: 'Recipient (exact contact or group name)',
-      recipientPlaceholder: 'e.g. Zhisuan',
+        'Sends summaries via your local WeChatPadPro API: one message per scheduled batch at configured times, and upon manual multi-group batch completion.',
+      recipientLabel: 'Recipient (wxid / chatroom ID / exact name)',
+      recipientPlaceholder: 'e.g. 123456789@chatroom, filehelper, or Zhisuan',
+      recipientHint: 'Accepts direct wxid, xxx@chatroom, filehelper, or exact contact/group name for automatic lookup',
       timesLabel: 'Push Times (UTC+8, comma-separated HH:MM)',
       timesPlaceholder: '09:05,10:05,11:05,...',
       nextPush: 'Next push: {time}',
       noPushTimes: 'No scheduled push times configured',
       autoDisabled: 'Auto push disabled',
       latestBatch: 'Latest scheduled batch: {time} · {count} groups · {status}',
-      urlLabel: 'Selkies Container URL',
-      usernameLabel: 'Username',
-      passwordLabel: 'Password',
-      passwordKeepHint: 'Leave blank to keep saved password',
-      passwordPlaceholder: 'Enter password',
-      caPemLabel: 'Self-signed CA PEM (optional, leave blank to keep current)',
-      caPemKeepHint: 'CA certificate saved; paste a new -----BEGIN CERTIFICATE----- to replace',
-      caPemPlaceholder: 'Paste PEM if wechat-selkies uses a self-signed certificate',
-      testConfirm: 'Send a test WeChat message to "{recipient}" via {url}?',
+      urlLabel: 'WeChatPadPro Base URL',
+      accessTokenLabel: 'Access Token (optional)',
+      accessTokenKeepHint: 'Leave blank to keep saved token',
+      accessTokenPlaceholder: 'Leave blank for local Open Mode default session (local)',
+      accessTokenHint: 'Sent via X-Access-Token header; optional in local Open Mode',
+      clearAccessToken: 'Clear token',
+      testConfirm: 'Send a test WeChat message to "{recipient}" via WeChatPadPro ({url})?',
     },
     toasts: {
       operationFailed: 'Operation failed',
@@ -265,9 +264,10 @@ export default {
       probeSyncAutoEnabled: 'Enabled hourly channel probe auto-sync',
       probeSyncAutoDisabled: 'Disabled channel probe auto-sync',
       wechatSaved: 'WeChat settings saved',
-      wechatVerified: 'Connected to container, WeChat session ready',
+      wechatVerified: 'Connected to WeChatPadPro, WeChat account is online',
+      wechatVerifiedAccount: 'Connected to WeChatPadPro, online account: {account}',
       wechatRecipientRequired: 'Please save a recipient first',
-      wechatTestSent: 'Test message delivery confirmed',
+      wechatTestSent: 'Test WeChat message sent successfully',
     },
   },
 }

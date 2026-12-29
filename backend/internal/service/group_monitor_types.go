@@ -202,25 +202,33 @@ func (o *GroupMonitorOptions) Advance(t int64) bool {
 	return due
 }
 
+const (
+	gmDefaultWeChatPadURL = "http://127.0.0.1:18062"
+	gmLegacySelkiesURL    = "https://wechat-selkies:3001"
+)
+
 type GroupMonitorWeChatSettings struct {
-	URL         string   `json:"url"`
-	Username    string   `json:"username"`
-	Password    string   `json:"password,omitempty"`
-	PasswordEnc string   `json:"password_enc,omitempty"`
-	CAPEM       string   `json:"ca_pem,omitempty"`
-	Recipient   string   `json:"recipient"`
-	Enabled     bool     `json:"enabled"`
-	Times       []string `json:"times"`
+	URL            string   `json:"url"`
+	AccessToken    string   `json:"access_token,omitempty"`
+	AccessTokenEnc string   `json:"access_token_enc,omitempty"`
+	Recipient      string   `json:"recipient"`
+	Enabled        bool     `json:"enabled"`
+	Times          []string `json:"times"`
 }
 
 type GroupMonitorWeChatPublic struct {
-	URL         string   `json:"url"`
-	Username    string   `json:"username"`
-	Recipient   string   `json:"recipient"`
-	Enabled     bool     `json:"enabled"`
-	Times       []string `json:"times"`
-	HasPassword bool     `json:"has_password"`
-	HasCAPEM    bool     `json:"has_ca_pem"`
+	URL            string   `json:"url"`
+	Recipient      string   `json:"recipient"`
+	Enabled        bool     `json:"enabled"`
+	Times          []string `json:"times"`
+	HasAccessToken bool     `json:"has_access_token"`
+}
+
+type GroupMonitorWeChatVerifyResult struct {
+	Online     bool   `json:"online"`
+	WxID       string `json:"wxid,omitempty"`
+	NickName   string `json:"nick_name,omitempty"`
+	LoginState string `json:"login_state,omitempty"`
 }
 
 func (s *GroupMonitorWeChatSettings) Public() GroupMonitorWeChatPublic {
@@ -229,35 +237,38 @@ func (s *GroupMonitorWeChatSettings) Public() GroupMonitorWeChatPublic {
 		times = []string{}
 	}
 	return GroupMonitorWeChatPublic{
-		URL:         s.URL,
-		Username:    s.Username,
-		Recipient:   s.Recipient,
-		Enabled:     s.Enabled,
-		Times:       append([]string(nil), times...),
-		HasPassword: s.Password != "" || s.PasswordEnc != "",
-		HasCAPEM:    strings.TrimSpace(s.CAPEM) != "",
+		URL:            s.URL,
+		Recipient:      s.Recipient,
+		Enabled:        s.Enabled,
+		Times:          append([]string(nil), times...),
+		HasAccessToken: s.AccessToken != "" || s.AccessTokenEnc != "",
 	}
 }
 
-func (s *GroupMonitorWeChatSettings) Validate(plainPassword string) error {
+func (s *GroupMonitorWeChatSettings) Validate(plainToken string) error {
 	if !gmValidPushTimes(s.Times) {
 		return errors.New("推送时间需为 24 小时制的 HH:MM")
 	}
 	for _, r := range s.Recipient {
 		if unicode.IsControl(r) {
-			return errors.New("请填写单个微信联系人或群聊全名")
+			return errors.New("接收人不能包含控制字符")
 		}
 	}
-	if len([]rune(s.Recipient)) > 80 || (s.Enabled && s.Recipient == "") {
-		return errors.New("请填写单个微信联系人或群聊全名")
+	if len([]rune(s.Recipient)) > 128 || (s.Enabled && s.Recipient == "") {
+		return errors.New("请填写微信接收人（wxid、群聊 ID、filehelper 或联系人/群聊全名）")
+	}
+	for _, r := range plainToken {
+		if unicode.IsControl(r) {
+			return errors.New("Access Token 不能包含控制字符")
+		}
 	}
 	u, err := url.Parse(s.URL)
 	if err != nil {
-		return errors.New("地址无效")
+		return errors.New("WeChatPadPro 地址无效")
 	}
-	if u.Scheme != "https" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" ||
-		u.User != nil || s.Username == "" || plainPassword == "" {
-		return errors.New("请填写 HTTPS 根地址、账号和密码")
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return errors.New("请填写有效的 WeChatPadPro HTTP/HTTPS 根地址（如 http://127.0.0.1:18062）")
 	}
 	return nil
 }
@@ -284,7 +295,7 @@ func defaultGMStoredConfig() gmStoredConfig {
 	return gmStoredConfig{
 		Options: map[int64]GroupMonitorOptions{},
 		WeChat: GroupMonitorWeChatSettings{
-			URL:   "https://wechat-selkies:3001",
+			URL:   gmDefaultWeChatPadURL,
 			Times: gmDefaultPushTimes(),
 		},
 	}
@@ -509,13 +520,12 @@ type GroupMonitorOptionInput struct {
 }
 
 type GroupMonitorWeChatInput struct {
-	URL       string   `json:"url"`
-	Username  string   `json:"username"`
-	Password  string   `json:"password"`
-	CAPEM     *string  `json:"ca_pem"`
-	Recipient string   `json:"recipient"`
-	Enabled   bool     `json:"enabled"`
-	Times     []string `json:"times"`
+	URL              string   `json:"url"`
+	AccessToken      string   `json:"access_token"`
+	ClearAccessToken bool     `json:"clear_access_token"`
+	Recipient        string   `json:"recipient"`
+	Enabled          bool     `json:"enabled"`
+	Times            []string `json:"times"`
 }
 
 type GroupMonitorProvisionResult struct {

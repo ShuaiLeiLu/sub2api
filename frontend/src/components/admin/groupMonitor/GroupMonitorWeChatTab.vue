@@ -6,10 +6,10 @@
     >
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-base font-bold text-[#1D1D1F]">
+          <h2 class="text-base font-bold text-[#1D1D1F] dark:text-white">
             {{ t('groupMonitor.wechat.title') }}
           </h2>
-          <p class="mt-0.5 text-xs text-[#6E6E73]">
+          <p class="mt-0.5 text-xs text-[#6E6E73] dark:text-gray-400">
             {{ t('groupMonitor.wechat.description') }}
           </p>
         </div>
@@ -21,10 +21,13 @@
           {{ t('groupMonitor.wechat.recipientLabel') }}
           <input
             v-model.trim="form.recipient"
-            maxlength="80"
+            maxlength="128"
             class="input mt-1.5 w-full"
             :placeholder="t('groupMonitor.wechat.recipientPlaceholder')"
           />
+          <span class="mt-1 block text-[11px] font-normal text-gray-400 dark:text-gray-500">
+            {{ t('groupMonitor.wechat.recipientHint') }}
+          </span>
         </label>
         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">
           {{ t('groupMonitor.wechat.timesLabel') }}
@@ -60,50 +63,48 @@
 
       <hr class="border-gray-100 dark:border-dark-700" />
 
-      <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">
-        {{ t('groupMonitor.wechat.urlLabel') }}
-        <input
-          v-model.trim="form.url"
-          type="url"
-          required
-          class="input mt-1.5 w-full"
-          placeholder="https://wechat-selkies:3001"
-        />
-      </label>
-
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">
-          {{ t('groupMonitor.wechat.usernameLabel') }}
-          <input v-model.trim="form.username" required class="input mt-1.5 w-full" />
-        </label>
-        <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">
-          {{ t('groupMonitor.wechat.passwordLabel') }}
+          {{ t('groupMonitor.wechat.urlLabel') }}
           <input
-            v-model="form.password"
-            type="password"
+            v-model.trim="form.url"
+            type="url"
+            required
             class="input mt-1.5 w-full"
-            :placeholder="
-              state.wechat.has_password
-                ? t('groupMonitor.wechat.passwordKeepHint')
-                : t('groupMonitor.wechat.passwordPlaceholder')
-            "
+            placeholder="http://127.0.0.1:18062"
           />
         </label>
+        <div class="block text-xs font-medium text-gray-700 dark:text-gray-300">
+          <div class="flex items-center justify-between gap-2">
+            <label for="group-monitor-wechat-token">
+              {{ t('groupMonitor.wechat.accessTokenLabel') }}
+            </label>
+            <label
+              v-if="state.wechat.has_access_token"
+              class="inline-flex cursor-pointer items-center gap-1 text-[11px] font-normal text-gray-500 dark:text-gray-400"
+            >
+              <input v-model="clearAccessToken" type="checkbox" class="h-3.5 w-3.5 accent-primary-600" />
+              {{ t('groupMonitor.wechat.clearAccessToken') }}
+            </label>
+          </div>
+          <input
+            id="group-monitor-wechat-token"
+            v-model="form.accessToken"
+            type="password"
+            :disabled="clearAccessToken"
+            class="input mt-1.5 w-full"
+            :class="clearAccessToken && 'cursor-not-allowed opacity-50'"
+            :placeholder="
+              state.wechat.has_access_token
+                ? t('groupMonitor.wechat.accessTokenKeepHint')
+                : t('groupMonitor.wechat.accessTokenPlaceholder')
+            "
+          />
+          <span class="mt-1 block text-[11px] font-normal text-gray-400 dark:text-gray-500">
+            {{ t('groupMonitor.wechat.accessTokenHint') }}
+          </span>
+        </div>
       </div>
-
-      <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">
-        {{ t('groupMonitor.wechat.caPemLabel') }}
-        <textarea
-          v-model="caPem"
-          rows="3"
-          class="input mt-1.5 w-full font-mono text-xs"
-          :placeholder="
-            state.wechat.has_ca_pem
-              ? t('groupMonitor.wechat.caPemKeepHint')
-              : t('groupMonitor.wechat.caPemPlaceholder')
-          "
-        />
-      </label>
 
       <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
         <button
@@ -137,6 +138,8 @@ import { useAppStore } from '@/stores/app'
 import { groupMonitorAPI, type GroupMonitorState } from '@/api/admin/groupMonitor'
 import { extractErrMessage, formatBeijingTime } from './utils'
 
+const DEFAULT_WECHATPAD_URL = 'http://127.0.0.1:18062'
+
 const props = defineProps<{
   state: GroupMonitorState
 }>()
@@ -149,14 +152,13 @@ const { t } = useI18n()
 const appStore = useAppStore()
 
 const form = reactive({
-  url: 'https://wechat-selkies:3001',
-  username: '',
-  password: '',
+  url: DEFAULT_WECHATPAD_URL,
+  accessToken: '',
   recipient: '',
   enabled: false,
 })
 const timesText = ref('')
-const caPem = ref('')
+const clearAccessToken = ref(false)
 let initialized = false
 
 const busy = reactive({
@@ -168,13 +170,12 @@ const busy = reactive({
 function syncFromState(force = false) {
   if (initialized && !force) return
   const w = props.state.wechat
-  form.url = w.url || 'https://wechat-selkies:3001'
-  form.username = w.username
+  form.url = w.url || DEFAULT_WECHATPAD_URL
   form.recipient = w.recipient
   form.enabled = w.enabled
-  form.password = ''
+  form.accessToken = ''
+  clearAccessToken.value = false
   timesText.value = w.times.join(',')
-  caPem.value = ''
   initialized = true
 }
 
@@ -191,21 +192,17 @@ async function handleSave() {
       .split(/[,，、\s]+/)
       .map((v) => v.trim())
       .filter(Boolean)
-    const body: Parameters<typeof groupMonitorAPI.saveWeChat>[0] = {
+    await groupMonitorAPI.saveWeChat({
       url: form.url,
-      username: form.username,
-      password: form.password,
+      access_token: clearAccessToken.value ? '' : form.accessToken,
+      clear_access_token: clearAccessToken.value,
       recipient: form.recipient,
       enabled: form.enabled,
       times,
-    }
-    if (caPem.value.trim()) {
-      body.ca_pem = caPem.value.trim()
-    }
-    await groupMonitorAPI.saveWeChat(body)
+    })
     emit('refresh')
-    form.password = ''
-    caPem.value = ''
+    form.accessToken = ''
+    clearAccessToken.value = false
     appStore.showSuccess(t('groupMonitor.toasts.wechatSaved'))
   } catch (e: any) {
     appStore.showError(extractErrMessage(e, t('groupMonitor.toasts.operationFailed')))
@@ -217,8 +214,13 @@ async function handleSave() {
 async function handleVerify() {
   busy.verify = true
   try {
-    await groupMonitorAPI.verifyWeChat()
-    appStore.showSuccess(t('groupMonitor.toasts.wechatVerified'))
+    const res = await groupMonitorAPI.verifyWeChat()
+    const accountLabel = [res?.nick_name, res?.wxid].filter(Boolean).join(' / ')
+    if (accountLabel) {
+      appStore.showSuccess(t('groupMonitor.toasts.wechatVerifiedAccount', { account: accountLabel }))
+    } else {
+      appStore.showSuccess(t('groupMonitor.toasts.wechatVerified'))
+    }
   } catch (e: any) {
     appStore.showError(extractErrMessage(e, t('groupMonitor.toasts.operationFailed')))
   } finally {

@@ -1,6 +1,11 @@
 package service
 
 import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -70,21 +75,164 @@ func TestExtractGroupMonitorAnswer(t *testing.T) {
 	}
 }
 
-func TestWeChatMatchingRules(t *testing.T) {
-	if !wxEditorMatches(&wxNode{Name: "智算"}, "智算") {
-		t.Fatal("exact editor name must match")
+func TestWeChatPadProClientAndValidation(t *testing.T) {
+	// Direct recipient ID detection
+	for _, id := range []string{"filehelper", "wxid_abc123", "12345678@chatroom", "123@im.chatroom", "u1@openim", "gh_123"} {
+		if !wxIsDirectRecipient(id) {
+			t.Fatalf("wxIsDirectRecipient(%q) = false, want true", id)
+		}
 	}
-	if !wxEditorMatches(&wxNode{Name: "智算按住鼠标 语音输入文字"}, "智算") {
-		t.Fatal("Linux WeChat voice-input hint must match")
+	for _, name := range []string{"", "智算", "运营通知群"} {
+		if wxIsDirectRecipient(name) {
+			t.Fatalf("wxIsDirectRecipient(%q) = true, want false", name)
+		}
 	}
-	if wxEditorMatches(&wxNode{Name: "智算群"}, "智算") {
-		t.Fatal("different group with same prefix must not match")
+
+	// Settings validation allows local HTTP without token and rejects bad URLs
+	validCfg := GroupMonitorWeChatSettings{
+		URL:       "http://127.0.0.1:18062",
+		Recipient: "智算",
+		Enabled:   true,
+		Times:     []string{"09:05"},
 	}
-	if !wxRowMatches(&wxNode{Name: "智算\n消息预览"}, "智算") {
-		t.Fatal("row title first line must match")
+	if err := validCfg.Validate(""); err != nil {
+		t.Fatalf("expected valid local HTTP config, got err: %v", err)
 	}
-	if wxRowMatches(&wxNode{Name: "其他\n智算"}, "智算") {
-		t.Fatal("preview line must not match row title")
+	badPathCfg := validCfg
+	badPathCfg.URL = "http://127.0.0.1:18062/api"
+	if err := badPathCfg.Validate(""); err == nil {
+		t.Fatal("URL with path must fail validation")
+	}
+	missingRecipientCfg := validCfg
+	missingRecipientCfg.Recipient = ""
+	if err := missingRecipientCfg.Validate(""); err == nil {
+		t.Fatal("enabled config with empty recipient must fail validation")
+	}
+
+	var (
+		gotHeaders []string
+		gotSent    []map[string]any
+		online     = true
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotHeaders = append(gotHeaders, r.Header.Get("X-Access-Token"))
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/Login/GetLoginStatus":
+			if !online {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"Code":    -5,
+					"Success": false,
+					"Message": "Access Token 尚未绑定登录账号",
+					"Data":    map[string]any{"online": false, "loginState": "no_login"},
+				})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"Code":    0,
+				"Success": true,
+				"Message": "账号在线状态良好",
+				"Data": map[string]any{
+					"online":     true,
+					"loginState": "online",
+					"wxid":       "wxid_bot01",
+					"nickName":   "监控机器人",
+				},
+			})
+		case "/api/Friend/GetContractList":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"Code":    0,
+				"Success": true,
+				"Data": map[string]any{
+					"CurrentWxcontactSeq":       1,
+					"CurrentChatRoomContactSeq": 1,
+					"CountinueFlag":             0,
+					"ContactUsernameList":       []string{"wxid_alice", "99999@chatroom"},
+				},
+			})
+		case "/api/Friend/GetContractDetail":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"Code":    0,
+				"Success": true,
+				"Data": map[string]any{
+					"ContactList": []map[string]any{
+						{
+							"UserName": map[string]string{"string": "99999@chatroom"},
+							"NickName": map[string]string{"string": "智算"},
+						},
+						{
+							"UserName": map[string]string{"string": "wxid_alice"},
+							"NickName": map[string]string{"string": "Alice"},
+							"Remark":   map[string]string{"string": "爱丽丝"},
+						},
+					},
+				},
+			})
+		case "/api/Msg/SendTxt":
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Fatalf("decode SendTxt body: %v", err)
+			}
+			gotSent = append(gotSent, body)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"Code":    0,
+				"Success": true,
+				"Message": "成功",
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	ctx := context.Background()
+	cfg := GroupMonitorWeChatSettings{
+		URL:       srv.URL,
+		Recipient: "filehelper",
+		Enabled:   true,
+		Times:     []string{"09:05"},
+	}
+
+	// Verify online with token
+	res, err := wxVerify(ctx, cfg, "acct-01")
+	if err != nil {
+		t.Fatalf("wxVerify failed: %v", err)
+	}
+	if !res.Online || res.WxID != "wxid_bot01" || res.NickName != "监控机器人" {
+		t.Fatalf("unexpected verify result: %+v", res)
+	}
+	if gotHeaders[len(gotHeaders)-1] != "acct-01" {
+		t.Fatalf("X-Access-Token = %q, want acct-01", gotHeaders[len(gotHeaders)-1])
+	}
+
+	// Verify offline returns error
+	online = false
+	if _, err := wxVerify(ctx, cfg, ""); err == nil || !strings.Contains(err.Error(), "未在线") {
+		t.Fatalf("expected offline error, got: %v", err)
+	}
+	online = true
+
+	// Send directly to filehelper without contact lookup
+	if err := wxSend(ctx, cfg, "", "direct test"); err != nil {
+		t.Fatalf("wxSend direct failed: %v", err)
+	}
+	if len(gotSent) != 1 || gotSent[0]["ToWxid"] != "filehelper" || gotSent[0]["Content"] != "direct test" || gotSent[0]["Type"] != float64(1) {
+		t.Fatalf("unexpected direct SendTxt payload: %+v", gotSent)
+	}
+
+	// Send by display name resolves via GetContractList + GetContractDetail
+	cfg.Recipient = "智算"
+	if err := wxSend(ctx, cfg, "acct-01", "group report"); err != nil {
+		t.Fatalf("wxSend by name failed: %v", err)
+	}
+	if len(gotSent) != 2 || gotSent[1]["ToWxid"] != "99999@chatroom" || gotSent[1]["Content"] != "group report" {
+		t.Fatalf("unexpected resolved SendTxt payload: %+v", gotSent[1])
+	}
+
+	// Unknown name fails cleanly
+	cfg.Recipient = "不存在的群"
+	if err := wxSend(ctx, cfg, "acct-01", "hello"); err == nil || !strings.Contains(err.Error(), "未找到名称为") {
+		t.Fatalf("expected not found error, got: %v", err)
 	}
 }
 

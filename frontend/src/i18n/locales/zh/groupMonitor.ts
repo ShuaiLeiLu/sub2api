@@ -1,4 +1,4 @@
-/** Group Monitor (degradation checks, Model Plaza sync, WeChat Selkies push) */
+/** Group Monitor (degradation checks, Model Plaza sync, WeChatPadPro push) */
 export default {
   groupMonitor: {
     actions: {
@@ -224,25 +224,24 @@ export default {
       detailLocked: '管理员已锁定字段（同步跳过）',
     },
     wechat: {
-      title: '微信自动推送',
-      description: '到点汇总最近一批定时检测，整批完成后只发一条；手动批量多组检测完成即发。',
-      recipientLabel: '接收人（联系人或群聊全名）',
-      recipientPlaceholder: '如：智算',
+      title: '微信自动推送（WeChatPadPro）',
+      description: '通过本地 WeChatPadPro 接口推送：到点汇总最近一批定时检测，整批完成后只发一条；手动批量多组检测完成即发。',
+      recipientLabel: '接收人（wxid / 群聊 ID / 全名）',
+      recipientPlaceholder: '如：123456789@chatroom、filehelper 或 智算',
+      recipientHint: '支持直接填 wxid、xxx@chatroom、filehelper，或填联系人/群聊全名自动匹配',
       timesLabel: '推送时间（北京时间，逗号分隔 HH:MM）',
       timesPlaceholder: '09:05,10:05,11:05,...',
       nextPush: '下次推送：{time}',
       noPushTimes: '没有定时推送时间点',
       autoDisabled: '自动推送已关闭',
       latestBatch: '上次定时批次：{time} · {count} 组 · {status}',
-      urlLabel: 'Selkies 容器地址',
-      usernameLabel: '用户名',
-      passwordLabel: '密码',
-      passwordKeepHint: '留空沿用已保存密码',
-      passwordPlaceholder: '输入密码',
-      caPemLabel: '自签名 CA 证书 PEM（可选，留空保持不变）',
-      caPemKeepHint: '已保存自签名证书，如需替换请粘贴新的 -----BEGIN CERTIFICATE-----',
-      caPemPlaceholder: '如 wechat-selkies 使用自签名证书，粘贴 PEM 内容',
-      testConfirm: '确认通过 {url} 向「{recipient}」发送一条微信测试消息？',
+      urlLabel: 'WeChatPadPro 服务地址',
+      accessTokenLabel: 'Access Token（可选）',
+      accessTokenKeepHint: '留空沿用已保存 Token',
+      accessTokenPlaceholder: '留空使用本地开放模式默认会话（local）',
+      accessTokenHint: '对应请求头 X-Access-Token，本地开放模式单账号可留空',
+      clearAccessToken: '清除 Token',
+      testConfirm: '确认通过 WeChatPadPro（{url}）向「{recipient}」发送一条微信测试消息？',
     },
     toasts: {
       operationFailed: '操作失败',
@@ -264,9 +263,10 @@ export default {
       probeSyncAutoEnabled: '已开启渠道探测每小时自动同步',
       probeSyncAutoDisabled: '已关闭渠道探测自动同步',
       wechatSaved: '微信设置已保存',
-      wechatVerified: '已连接容器，微信会话可用',
+      wechatVerified: '已连接 WeChatPadPro，微信账号在线',
+      wechatVerifiedAccount: '已连接 WeChatPadPro，在线账号：{account}',
       wechatRecipientRequired: '请先保存接收人',
-      wechatTestSent: '已确认测试消息发送成功',
+      wechatTestSent: '微信测试消息发送成功',
     },
   },
 }

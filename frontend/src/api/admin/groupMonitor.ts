@@ -51,12 +51,17 @@ export interface GroupMonitorStats {
 
 export interface GroupMonitorWeChatPublic {
   url: string
-  username: string
   recipient: string
   enabled: boolean
   times: string[]
-  has_password: boolean
-  has_ca_pem: boolean
+  has_access_token: boolean
+}
+
+export interface GroupMonitorWeChatVerifyResult {
+  online: boolean
+  wxid?: string
+  nick_name?: string
+  login_state?: string
 }
 
 export interface GroupMonitorLatestBatch {
@@ -265,9 +270,8 @@ export async function saveProbeSyncSettings(enabled: boolean): Promise<boolean> 
 
 export async function saveWeChat(body: {
   url: string
-  username: string
-  password: string
-  ca_pem?: string
+  access_token: string
+  clear_access_token?: boolean
   recipient: string
   enabled: boolean
   times: string[]
@@ -276,8 +280,8 @@ export async function saveWeChat(body: {
   return data
 }
 
-export async function verifyWeChat(): Promise<boolean> {
-  const { data } = await apiClient.post<boolean>('/admin/group-monitor/wechat/verify', {})
+export async function verifyWeChat(): Promise<GroupMonitorWeChatVerifyResult> {
+  const { data } = await apiClient.post<GroupMonitorWeChatVerifyResult>('/admin/group-monitor/wechat/verify', {})
   return data
 }
 
