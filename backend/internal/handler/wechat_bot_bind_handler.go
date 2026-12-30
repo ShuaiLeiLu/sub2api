@@ -193,3 +193,13 @@ func (h *WeChatBotBindHandler) Recharge(c *gin.Context) {
 	}
 	response.Success(c, res)
 }
+
+// ListBoundBalances GET /api/v1/admin/wechat-bot/balances
+func (h *WeChatBotBindHandler) ListBoundBalances(c *gin.Context) {
+	items, err := h.svc.ListBoundBalances(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{"items": items})
+}

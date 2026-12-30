@@ -239,3 +239,87 @@ func (r *weChatBotBindRepository) DeleteRechargeClaim(ctx context.Context, key s
 	_, err := r.db.ExecContext(ctx, `DELETE FROM wechat_bot_recharges WHERE idempotency_key = $1`, key)
 	return err
 }
+
+func (r *weChatBotBindRepository) RecordPaymentOrder(ctx context.Context, order *service.WeChatBotPaymentOrderRecord) error {
+	if r.db == nil || order == nil {
+		return nil
+	}
+	snapshot, err := json.Marshal(map[string]any{
+		"schema_version": 1,
+		"provider_key":   "wechat_bot",
+		"payment_mode":   order.SourceType,
+		"currency":       "CNY",
+	})
+	if err != nil {
+		return fmt.Errorf("marshal wechat payment snapshot: %w", err)
+	}
+	_, err = r.db.ExecContext(
+		ctx,
+		`INSERT INTO payment_orders (
+			user_id, user_email, user_name, user_notes,
+			amount, pay_amount, fee_rate, bonus_amount,
+			discount_code, discount_percent, recharge_code,
+			out_trade_no, payment_type, payment_trade_no,
+			order_type, provider_key, provider_snapshot,
+			status, refund_amount, force_refund,
+			expires_at, paid_at, completed_at,
+			client_ip, src_host, created_at, updated_at
+		) VALUES (
+			$1, $2, $3, $4,
+			$5, $6, 0, 0,
+			'', 0, $7,
+			$8, 'wxpay', $9,
+			'balance', 'wechat_bot', $10::jsonb,
+			'COMPLETED', 0, false,
+			$11, $11, $11,
+			'wechat-bot', 'wechat-bot', $11, $11
+		)
+		ON CONFLICT (out_trade_no) WHERE out_trade_no <> '' DO NOTHING`,
+		order.UserID,
+		order.UserEmail,
+		order.UserName,
+		order.UserNotes,
+		order.AmountUSD,
+		order.PayAmountCNY,
+		order.OutTradeNo,
+		order.OutTradeNo,
+		order.PaymentTradeNo,
+		string(snapshot),
+		order.CreatedAt,
+	)
+	if err != nil {
+		return fmt.Errorf("insert payment_orders for wechat recharge: %w", err)
+	}
+	return nil
+}
+
+func (r *weChatBotBindRepository) ListBoundBalances(ctx context.Context) ([]service.WeChatBotBoundBalance, error) {
+	if r.db == nil {
+		return nil, service.ErrWeChatBotStoreUnavailable
+	}
+	rows, err := r.db.QueryContext(
+		ctx,
+		`SELECT b.wxid, b.user_id, u.email, u.balance, u.status
+		 FROM wechat_bot_bindings b
+		 JOIN users u ON u.id = b.user_id
+		 WHERE u.deleted_at IS NULL
+		 ORDER BY b.id ASC`,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query bound wechat user balances: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	items := make([]service.WeChatBotBoundBalance, 0)
+	for rows.Next() {
+		var item service.WeChatBotBoundBalance
+		if err := rows.Scan(&item.WxID, &item.UserID, &item.Email, &item.Balance, &item.Status); err != nil {
+			return nil, fmt.Errorf("scan bound wechat user balance: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate bound wechat user balances: %w", err)
+	}
+	return items, nil
+}

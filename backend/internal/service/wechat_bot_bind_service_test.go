@@ -14,6 +14,7 @@ type memWeChatBotBindRepo struct {
 	byUser    map[int64]*WeChatBotBinding
 	codes     map[string]*WeChatBotPendingCode
 	recharges map[string]*WeChatBotRechargeRecord
+	orders    []*WeChatBotPaymentOrderRecord
 }
 
 func newMemWeChatBotBindRepo() *memWeChatBotBindRepo {
@@ -95,6 +96,16 @@ func (m *memWeChatBotBindRepo) ClaimRecharge(_ context.Context, rec *WeChatBotRe
 func (m *memWeChatBotBindRepo) DeleteRechargeClaim(_ context.Context, key string) error {
 	delete(m.recharges, key)
 	return nil
+}
+
+func (m *memWeChatBotBindRepo) RecordPaymentOrder(_ context.Context, order *WeChatBotPaymentOrderRecord) error {
+	cp := *order
+	m.orders = append(m.orders, &cp)
+	return nil
+}
+
+func (m *memWeChatBotBindRepo) ListBoundBalances(_ context.Context) ([]WeChatBotBoundBalance, error) {
+	return []WeChatBotBoundBalance{}, nil
 }
 
 type fakeAdminBalanceService struct {
@@ -225,6 +236,9 @@ func TestWeChatBotRechargeIdempotencyAndValidation(t *testing.T) {
 	require.InDelta(t, 10.0, res1.CreditUSD, 1e-6)
 	require.InDelta(t, 15.0, res1.NewBalance, 1e-6)
 	require.Equal(t, 1, adminSvc.calls)
+	require.Len(t, repo.orders, 1)
+	require.InDelta(t, 10.0, repo.orders[0].AmountUSD, 1e-6)
+	require.InDelta(t, 10.0, repo.orders[0].PayAmountCNY, 1e-6)
 
 	// Duplicate with same idempotency_key MUST NOT double-credit.
 	res2, err := svc.RechargeByWxID(ctx, "wxid_alice", WeChatBotRechargeInput{
@@ -236,6 +250,7 @@ func TestWeChatBotRechargeIdempotencyAndValidation(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, res2.AlreadyCredited)
 	require.Equal(t, 1, adminSvc.calls)
+	require.Len(t, repo.orders, 1)
 
 	// Red packet with custom rate (500 fen = ¥5.00 * 1.5 = $7.50 -> new balance $22.50).
 	res3, err := svc.RechargeByWxID(ctx, "wxid_alice", WeChatBotRechargeInput{

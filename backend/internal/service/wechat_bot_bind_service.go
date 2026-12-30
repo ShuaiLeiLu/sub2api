@@ -3,8 +3,11 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"math/big"
 	"strings"
@@ -69,6 +72,31 @@ type WeChatBotBindRepository interface {
 	GetRechargeByIdempotencyKey(ctx context.Context, key string) (*WeChatBotRechargeRecord, error)
 	ClaimRecharge(ctx context.Context, rec *WeChatBotRechargeRecord) (bool, error)
 	DeleteRechargeClaim(ctx context.Context, key string) error
+	RecordPaymentOrder(ctx context.Context, order *WeChatBotPaymentOrderRecord) error
+	ListBoundBalances(ctx context.Context) ([]WeChatBotBoundBalance, error)
+}
+
+// WeChatBotBoundBalance describes a bound user's current balance for low-balance alerts.
+type WeChatBotBoundBalance struct {
+	WxID    string  `json:"wxid"`
+	UserID  int64   `json:"user_id"`
+	Email   string  `json:"email"`
+	Balance float64 `json:"balance"`
+	Status  string  `json:"status"`
+}
+
+// WeChatBotPaymentOrderRecord stores a completed payment_orders entry for a WeChat recharge.
+type WeChatBotPaymentOrderRecord struct {
+	UserID         int64
+	UserEmail      string
+	UserName       string
+	UserNotes      string
+	AmountUSD      float64
+	PayAmountCNY   float64
+	OutTradeNo     string
+	PaymentTradeNo string
+	SourceType     string
+	CreatedAt      time.Time
 }
 
 // WeChatBotRechargeRecord represents one idempotent WeChat transfer/red-packet credit.
@@ -734,6 +762,7 @@ func (s *WeChatBotBindService) RechargeByWxID(ctx context.Context, rawWxID strin
 		return nil, ErrWeChatBotNotBound
 	}
 	userEmail := ""
+	userName := ""
 	if s.userRepo != nil {
 		user, uErr := s.userRepo.GetByID(ctx, binding.UserID)
 		if uErr != nil || user == nil {
@@ -743,6 +772,7 @@ func (s *WeChatBotBindService) RechargeByWxID(ctx context.Context, rawWxID strin
 			return nil, ErrUserNotActive
 		}
 		userEmail = user.Email
+		userName = strings.TrimSpace(user.Username)
 	}
 
 	label := "微信转账"
@@ -816,6 +846,35 @@ func (s *WeChatBotBindService) RechargeByWxID(ctx context.Context, rawWxID strin
 		if updatedUser.Email != "" {
 			userEmail = updatedUser.Email
 		}
+		if userName == "" && strings.TrimSpace(updatedUser.Username) != "" {
+			userName = strings.TrimSpace(updatedUser.Username)
+		}
+	}
+	if userName == "" {
+		userName = userEmail
+	}
+	if len(userName) > 100 {
+		userName = userName[:100]
+	}
+
+	outTradeNo := buildWeChatOrderOutTradeNo(sourceType, extRef, idemKey)
+	paymentTradeNo := extRef
+	if paymentTradeNo == "" {
+		paymentTradeNo = outTradeNo
+	}
+	if err := s.repo.RecordPaymentOrder(ctx, &WeChatBotPaymentOrderRecord{
+		UserID:         binding.UserID,
+		UserEmail:      userEmail,
+		UserName:       userName,
+		UserNotes:      notes,
+		AmountUSD:      creditUSD,
+		PayAmountCNY:   float64(input.AmountFen) / 100.0,
+		OutTradeNo:     outTradeNo,
+		PaymentTradeNo: paymentTradeNo,
+		SourceType:     sourceType,
+		CreatedAt:      rec.CreatedAt,
+	}); err != nil {
+		slog.Warn("record payment_orders row for wechat recharge failed", "user_id", binding.UserID, "out_trade_no", outTradeNo, "error", err)
 	}
 
 	return &WeChatBotRechargeResult{
@@ -829,4 +888,41 @@ func (s *WeChatBotBindService) RechargeByWxID(ctx context.Context, rawWxID strin
 		NewBalance:      newBal,
 		Email:           userEmail,
 	}, nil
+}
+
+// ListBoundBalances returns current balances of all bound WeChat users for alert checks.
+func (s *WeChatBotBindService) ListBoundBalances(ctx context.Context) ([]WeChatBotBoundBalance, error) {
+	if s.repo == nil {
+		return nil, ErrWeChatBotStoreUnavailable
+	}
+	items, err := s.repo.ListBoundBalances(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if items == nil {
+		items = []WeChatBotBoundBalance{}
+	}
+	return items, nil
+}
+
+func buildWeChatOrderOutTradeNo(sourceType, externalRef, idempotencyKey string) string {
+	prefix := "WXTF"
+	if sourceType == "red_packet" {
+		prefix = "WXRP"
+	}
+	cleanRef := strings.TrimSpace(externalRef)
+	if cleanRef != "" && len(prefix)+len(cleanRef) <= 64 {
+		asciiOK := true
+		for _, r := range cleanRef {
+			if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || r == '_' || r == '-') {
+				asciiOK = false
+				break
+			}
+		}
+		if asciiOK {
+			return prefix + cleanRef
+		}
+	}
+	sum := sha256.Sum256([]byte(idempotencyKey))
+	return prefix + strings.ToUpper(hex.EncodeToString(sum[:12]))
 }
