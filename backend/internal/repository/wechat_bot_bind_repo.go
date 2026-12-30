@@ -170,3 +170,72 @@ func (r *weChatBotBindRepository) ConsumeBindCode(ctx context.Context, code stri
 	_ = r.rdb.Del(ctx, wechatBindWxIDKeyPrefix+pending.WxID).Err()
 	return &pending, nil
 }
+
+func (r *weChatBotBindRepository) GetRechargeByIdempotencyKey(ctx context.Context, key string) (*service.WeChatBotRechargeRecord, error) {
+	if r.db == nil {
+		return nil, service.ErrWeChatBotStoreUnavailable
+	}
+	var rec service.WeChatBotRechargeRecord
+	err := r.db.QueryRowContext(
+		ctx,
+		`SELECT id, idempotency_key, wxid, user_id, source_type, amount_fen, credit_usd, rate_usd_per_cny, external_ref, notes, created_at
+		 FROM wechat_bot_recharges
+		 WHERE idempotency_key = $1`,
+		key,
+	).Scan(
+		&rec.ID,
+		&rec.IdempotencyKey,
+		&rec.WxID,
+		&rec.UserID,
+		&rec.SourceType,
+		&rec.AmountFen,
+		&rec.CreditUSD,
+		&rec.RateUSDPerCNY,
+		&rec.ExternalRef,
+		&rec.Notes,
+		&rec.CreatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("query wechat_bot_recharges: %w", err)
+	}
+	return &rec, nil
+}
+
+func (r *weChatBotBindRepository) ClaimRecharge(ctx context.Context, rec *service.WeChatBotRechargeRecord) (bool, error) {
+	if r.db == nil {
+		return false, service.ErrWeChatBotStoreUnavailable
+	}
+	res, err := r.db.ExecContext(
+		ctx,
+		`INSERT INTO wechat_bot_recharges
+		 (idempotency_key, wxid, user_id, source_type, amount_fen, credit_usd, rate_usd_per_cny, external_ref, notes, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		 ON CONFLICT (idempotency_key) DO NOTHING`,
+		rec.IdempotencyKey,
+		rec.WxID,
+		rec.UserID,
+		rec.SourceType,
+		rec.AmountFen,
+		rec.CreditUSD,
+		rec.RateUSDPerCNY,
+		rec.ExternalRef,
+		rec.Notes,
+		rec.CreatedAt,
+	)
+	if err != nil {
+		return false, fmt.Errorf("insert wechat_bot_recharges: %w", err)
+	}
+	affected, _ := res.RowsAffected()
+	return affected > 0, nil
+}
+
+func (r *weChatBotBindRepository) DeleteRechargeClaim(ctx context.Context, key string) error {
+	if r.db == nil {
+		return nil
+	}
+	_, err := r.db.ExecContext(ctx, `DELETE FROM wechat_bot_recharges WHERE idempotency_key = $1`, key)
+	return err
+}

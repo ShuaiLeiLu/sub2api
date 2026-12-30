@@ -10,16 +10,18 @@ import (
 )
 
 type memWeChatBotBindRepo struct {
-	byWx   map[string]*WeChatBotBinding
-	byUser map[int64]*WeChatBotBinding
-	codes  map[string]*WeChatBotPendingCode
+	byWx      map[string]*WeChatBotBinding
+	byUser    map[int64]*WeChatBotBinding
+	codes     map[string]*WeChatBotPendingCode
+	recharges map[string]*WeChatBotRechargeRecord
 }
 
 func newMemWeChatBotBindRepo() *memWeChatBotBindRepo {
 	return &memWeChatBotBindRepo{
-		byWx:   map[string]*WeChatBotBinding{},
-		byUser: map[int64]*WeChatBotBinding{},
-		codes:  map[string]*WeChatBotPendingCode{},
+		byWx:      map[string]*WeChatBotBinding{},
+		byUser:    map[int64]*WeChatBotBinding{},
+		codes:     map[string]*WeChatBotPendingCode{},
+		recharges: map[string]*WeChatBotRechargeRecord{},
 	}
 }
 
@@ -77,10 +79,46 @@ func (m *memWeChatBotBindRepo) ConsumeBindCode(_ context.Context, code string) (
 	return p, nil
 }
 
+func (m *memWeChatBotBindRepo) GetRechargeByIdempotencyKey(_ context.Context, key string) (*WeChatBotRechargeRecord, error) {
+	return m.recharges[key], nil
+}
+
+func (m *memWeChatBotBindRepo) ClaimRecharge(_ context.Context, rec *WeChatBotRechargeRecord) (bool, error) {
+	if _, exists := m.recharges[rec.IdempotencyKey]; exists {
+		return false, nil
+	}
+	cp := *rec
+	m.recharges[rec.IdempotencyKey] = &cp
+	return true, nil
+}
+
+func (m *memWeChatBotBindRepo) DeleteRechargeClaim(_ context.Context, key string) error {
+	delete(m.recharges, key)
+	return nil
+}
+
+type fakeAdminBalanceService struct {
+	AdminService
+	balance float64
+	calls   int
+	failErr error
+}
+
+func (f *fakeAdminBalanceService) UpdateUserBalance(_ context.Context, userID int64, balance float64, operation string, _ string) (*User, error) {
+	f.calls++
+	if f.failErr != nil {
+		return nil, f.failErr
+	}
+	if operation == "add" {
+		f.balance += balance
+	}
+	return &User{ID: userID, Email: "alice@example.com", Balance: f.balance, Status: StatusActive}, nil
+}
+
 func TestWeChatBotBindLifecycleAndConflicts(t *testing.T) {
 	ctx := context.Background()
 	repo := newMemWeChatBotBindRepo()
-	svc := NewWeChatBotBindService(repo, nil, nil, nil, nil, nil, nil)
+	svc := NewWeChatBotBindService(repo, nil, nil, nil, nil, nil, nil, nil)
 
 	// Reject chatroom IDs as wxid.
 	_, err := svc.CreateBindCode(ctx, "12345@chatroom", "Group")
@@ -139,4 +177,97 @@ func TestWeChatBotMaskHelpers(t *testing.T) {
 	require.Contains(t, MaskEmail("alice@example.com"), "@example.com")
 	require.Equal(t, "wxid***112", MaskWxID("wxid_0267592675112"))
 	require.Equal(t, "sk-123...90ab", MaskAPIKey("sk-1234567890ab"))
+}
+
+func TestWeChatBotRechargeIdempotencyAndValidation(t *testing.T) {
+	ctx := context.Background()
+	repo := newMemWeChatBotBindRepo()
+	adminSvc := &fakeAdminBalanceService{balance: 5.0}
+	svc := NewWeChatBotBindService(repo, nil, nil, nil, nil, nil, nil, adminSvc)
+
+	// Unbound user must be rejected without touching balance.
+	_, err := svc.RechargeByWxID(ctx, "wxid_unbound", WeChatBotRechargeInput{
+		IdempotencyKey: "transfer:t0",
+		SourceType:     "transfer",
+		AmountFen:      1000,
+		RateUSDPerCNY:  1.0,
+	})
+	require.True(t, errors.Is(err, ErrWeChatBotNotBound))
+	require.Equal(t, 0, adminSvc.calls)
+
+	// Bind wxid_alice -> user 42.
+	require.NoError(t, repo.UpsertBinding(ctx, &WeChatBotBinding{
+		WxID:   "wxid_alice",
+		UserID: 42,
+	}))
+
+	// Invalid inputs are rejected.
+	for _, bad := range []WeChatBotRechargeInput{
+		{IdempotencyKey: "", SourceType: "transfer", AmountFen: 100},
+		{IdempotencyKey: "k1", SourceType: "other", AmountFen: 100},
+		{IdempotencyKey: "k2", SourceType: "transfer", AmountFen: 0},
+		{IdempotencyKey: "k3", SourceType: "transfer", AmountFen: -50},
+		{IdempotencyKey: "k4", SourceType: "transfer", AmountFen: maxWeChatRechargeFen + 1},
+	} {
+		_, err = svc.RechargeByWxID(ctx, "wxid_alice", bad)
+		require.True(t, errors.Is(err, ErrWeChatBotRechargeInvalid))
+	}
+
+	// First recharge succeeds (1000 fen * 1.0 = $10.00 -> new balance $15.00).
+	res1, err := svc.RechargeByWxID(ctx, "wxid_alice", WeChatBotRechargeInput{
+		IdempotencyKey: "transfer:tx1001",
+		SourceType:     "transfer",
+		AmountFen:      1000,
+		RateUSDPerCNY:  1.0,
+	})
+	require.NoError(t, err)
+	require.False(t, res1.AlreadyCredited)
+	require.InDelta(t, 10.0, res1.CreditUSD, 1e-6)
+	require.InDelta(t, 15.0, res1.NewBalance, 1e-6)
+	require.Equal(t, 1, adminSvc.calls)
+
+	// Duplicate with same idempotency_key MUST NOT double-credit.
+	res2, err := svc.RechargeByWxID(ctx, "wxid_alice", WeChatBotRechargeInput{
+		IdempotencyKey: "transfer:tx1001",
+		SourceType:     "transfer",
+		AmountFen:      1000,
+		RateUSDPerCNY:  1.0,
+	})
+	require.NoError(t, err)
+	require.True(t, res2.AlreadyCredited)
+	require.Equal(t, 1, adminSvc.calls)
+
+	// Red packet with custom rate (500 fen = ¥5.00 * 1.5 = $7.50 -> new balance $22.50).
+	res3, err := svc.RechargeByWxID(ctx, "wxid_alice", WeChatBotRechargeInput{
+		IdempotencyKey: "red_packet:rp9001",
+		SourceType:     "red_packet",
+		AmountFen:      500,
+		RateUSDPerCNY:  1.5,
+	})
+	require.NoError(t, err)
+	require.False(t, res3.AlreadyCredited)
+	require.InDelta(t, 7.5, res3.CreditUSD, 1e-6)
+	require.InDelta(t, 22.5, res3.NewBalance, 1e-6)
+	require.Equal(t, 2, adminSvc.calls)
+
+	// Transient balance failure releases claim so retry succeeds.
+	adminSvc.failErr = errors.New("db hiccup")
+	_, err = svc.RechargeByWxID(ctx, "wxid_alice", WeChatBotRechargeInput{
+		IdempotencyKey: "transfer:tx_retry",
+		SourceType:     "transfer",
+		AmountFen:      200,
+		RateUSDPerCNY:  1.0,
+	})
+	require.Error(t, err)
+
+	adminSvc.failErr = nil
+	resRetry, err := svc.RechargeByWxID(ctx, "wxid_alice", WeChatBotRechargeInput{
+		IdempotencyKey: "transfer:tx_retry",
+		SourceType:     "transfer",
+		AmountFen:      200,
+		RateUSDPerCNY:  1.0,
+	})
+	require.NoError(t, err)
+	require.False(t, resRetry.AlreadyCredited)
+	require.InDelta(t, 24.5, resRetry.NewBalance, 1e-6)
 }

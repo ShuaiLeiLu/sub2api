@@ -44,6 +44,7 @@ func RegisterWeChatBotBindRoutes(
 		botGroup.GET("/bindings/:wxid/summary", h.WeChatBotBind.GetAccountSummary)
 		botGroup.GET("/bindings/:wxid/keys", h.WeChatBotBind.ListAPIKeys)
 		botGroup.POST("/bindings/:wxid/redeem", h.WeChatBotBind.Redeem)
+		botGroup.POST("/bindings/:wxid/recharge", h.WeChatBotBind.Recharge)
 		botGroup.DELETE("/bindings/:wxid", h.WeChatBotBind.UnbindByWxID)
 	}
 }

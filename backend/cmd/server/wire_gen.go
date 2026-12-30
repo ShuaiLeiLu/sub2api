@@ -329,7 +329,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	iqTestHandler := handler.NewIQTestHandler(groupMonitorService)
 	handlerGameHandler := handler.NewGameHandler(gameService)
 	weChatBotBindRepository := repository.NewWeChatBotBindRepository(db, redisClient)
-	weChatBotBindService := service.NewWeChatBotBindService(weChatBotBindRepository, userRepository, subscriptionService, usageService, redeemService, apiKeyService, settingService)
+	weChatBotBindService := service.NewWeChatBotBindService(weChatBotBindRepository, userRepository, subscriptionService, usageService, redeemService, apiKeyService, settingService, adminService)
 	weChatBotBindHandler := handler.NewWeChatBotBindHandler(weChatBotBindService)
 	imageTaskStore := repository.NewImageTaskStore(redisClient)
 	imageTaskService := service.ProvideImageTaskService(imageTaskStore, imageStorageSettingService, configConfig)

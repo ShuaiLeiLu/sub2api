@@ -34,6 +34,16 @@ type BotRedeemRequest struct {
 	Code string `json:"code" binding:"required"`
 }
 
+// BotRechargeRequest is sent by the WeChat bot after confirming a transfer or opening a red packet.
+type BotRechargeRequest struct {
+	IdempotencyKey string  `json:"idempotency_key" binding:"required"`
+	SourceType     string  `json:"source_type" binding:"required"`
+	AmountFen      int64   `json:"amount_fen" binding:"required"`
+	RateUSDPerCNY  float64 `json:"rate_usd_per_cny"`
+	ExternalRef    string  `json:"external_ref"`
+	Notes          string  `json:"notes"`
+}
+
 // GetMyBinding GET /api/v1/user/wechat-bot/binding
 func (h *WeChatBotBindHandler) GetMyBinding(c *gin.Context) {
 	subject, ok := middleware2.GetAuthSubjectFromContext(c)
@@ -160,4 +170,26 @@ func (h *WeChatBotBindHandler) UnbindByWxID(c *gin.Context) {
 		return
 	}
 	response.Success(c, gin.H{"unbound": removed})
+}
+
+// Recharge POST /api/v1/admin/wechat-bot/bindings/:wxid/recharge
+func (h *WeChatBotBindHandler) Recharge(c *gin.Context) {
+	var req BotRechargeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	res, err := h.svc.RechargeByWxID(c.Request.Context(), c.Param("wxid"), service.WeChatBotRechargeInput{
+		IdempotencyKey: req.IdempotencyKey,
+		SourceType:     req.SourceType,
+		AmountFen:      req.AmountFen,
+		RateUSDPerCNY:  req.RateUSDPerCNY,
+		ExternalRef:    req.ExternalRef,
+		Notes:          req.Notes,
+	})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, res)
 }

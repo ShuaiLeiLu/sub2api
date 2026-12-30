@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"strings"
 	"time"
@@ -21,6 +22,8 @@ const (
 	wechatBotBindCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	maxWeChatWxIDLen          = 128
 	maxWeChatNameLen          = 120
+	maxWeChatRechargeFen      = 10_000_000 // ¥100,000 sanity cap per single payment
+	maxWeChatRechargeRate     = 100.0
 )
 
 var (
@@ -30,6 +33,7 @@ var (
 	ErrWeChatBotAlreadyBound     = infraerrors.Conflict("WECHAT_ALREADY_BOUND", "this WeChat account is already bound to another Sub2API account")
 	ErrWeChatBotUserAlreadyBound = infraerrors.Conflict("USER_ALREADY_BOUND", "this Sub2API account is already bound to another WeChat account")
 	ErrWeChatBotStoreUnavailable = infraerrors.ServiceUnavailable("WECHAT_BIND_STORE_UNAVAILABLE", "WeChat binding service is temporarily unavailable")
+	ErrWeChatBotRechargeInvalid  = infraerrors.BadRequest("WECHAT_RECHARGE_INVALID", "invalid WeChat recharge request")
 )
 
 // WeChatBotBinding represents a persisted binding between a WeChat Pad user and a Sub2API user.
@@ -61,6 +65,48 @@ type WeChatBotBindRepository interface {
 	SaveBindCode(ctx context.Context, pending *WeChatBotPendingCode, ttl time.Duration) error
 	GetBindCode(ctx context.Context, code string) (*WeChatBotPendingCode, error)
 	ConsumeBindCode(ctx context.Context, code string) (*WeChatBotPendingCode, error)
+
+	GetRechargeByIdempotencyKey(ctx context.Context, key string) (*WeChatBotRechargeRecord, error)
+	ClaimRecharge(ctx context.Context, rec *WeChatBotRechargeRecord) (bool, error)
+	DeleteRechargeClaim(ctx context.Context, key string) error
+}
+
+// WeChatBotRechargeRecord represents one idempotent WeChat transfer/red-packet credit.
+type WeChatBotRechargeRecord struct {
+	ID             int64     `json:"id"`
+	IdempotencyKey string    `json:"idempotency_key"`
+	WxID           string    `json:"wxid"`
+	UserID         int64     `json:"user_id"`
+	SourceType     string    `json:"source_type"`
+	AmountFen      int64     `json:"amount_fen"`
+	CreditUSD      float64   `json:"credit_usd"`
+	RateUSDPerCNY  float64   `json:"rate_usd_per_cny"`
+	ExternalRef    string    `json:"external_ref"`
+	Notes          string    `json:"notes"`
+	CreatedAt      time.Time `json:"created_at"`
+}
+
+// WeChatBotRechargeInput describes one WeChat payment credit request.
+type WeChatBotRechargeInput struct {
+	IdempotencyKey string
+	SourceType     string
+	AmountFen      int64
+	RateUSDPerCNY  float64
+	ExternalRef    string
+	Notes          string
+}
+
+// WeChatBotRechargeResult summarizes the outcome of a WeChat recharge credit.
+type WeChatBotRechargeResult struct {
+	AlreadyCredited bool    `json:"already_credited"`
+	IdempotencyKey  string  `json:"idempotency_key"`
+	SourceType      string  `json:"source_type"`
+	AmountFen       int64   `json:"amount_fen"`
+	AmountCNY       float64 `json:"amount_cny"`
+	CreditUSD       float64 `json:"credit_usd"`
+	RateUSDPerCNY   float64 `json:"rate_usd_per_cny"`
+	NewBalance      float64 `json:"new_balance"`
+	Email           string  `json:"email"`
 }
 
 // WeChatBotBindCodeResult is returned to the bot when issuing a one-time bind code.
@@ -149,6 +195,7 @@ type WeChatBotBindService struct {
 	redeemService       *RedeemService
 	apiKeyService       *APIKeyService
 	settingService      *SettingService
+	adminService        AdminService
 }
 
 // NewWeChatBotBindService constructs a WeChatBotBindService.
@@ -160,6 +207,7 @@ func NewWeChatBotBindService(
 	redeemService *RedeemService,
 	apiKeyService *APIKeyService,
 	settingService *SettingService,
+	adminService AdminService,
 ) *WeChatBotBindService {
 	return &WeChatBotBindService{
 		repo:                repo,
@@ -169,6 +217,7 @@ func NewWeChatBotBindService(
 		redeemService:       redeemService,
 		apiKeyService:       apiKeyService,
 		settingService:      settingService,
+		adminService:        adminService,
 	}
 }
 
@@ -617,5 +666,167 @@ func (s *WeChatBotBindService) RedeemByWxID(ctx context.Context, rawWxID, rawCod
 	return &WeChatBotRedeemResult{
 		Code:       redeemed,
 		NewBalance: newBalance,
+	}, nil
+}
+
+// RechargeByWxID credits a bound user's Sub2API balance from a confirmed WeChat transfer or red packet.
+// Strictly idempotent on input.IdempotencyKey so retries never double-credit.
+func (s *WeChatBotBindService) RechargeByWxID(ctx context.Context, rawWxID string, input WeChatBotRechargeInput) (*WeChatBotRechargeResult, error) {
+	if s.repo == nil || s.adminService == nil {
+		return nil, ErrWeChatBotStoreUnavailable
+	}
+	wxid, err := validateWeChatWxID(rawWxID)
+	if err != nil {
+		return nil, err
+	}
+	idemKey := strings.TrimSpace(input.IdempotencyKey)
+	if idemKey == "" || len(idemKey) > 180 {
+		return nil, ErrWeChatBotRechargeInvalid
+	}
+	sourceType := strings.TrimSpace(input.SourceType)
+	if sourceType != "transfer" && sourceType != "red_packet" {
+		return nil, ErrWeChatBotRechargeInvalid
+	}
+	if input.AmountFen <= 0 || input.AmountFen > maxWeChatRechargeFen {
+		return nil, ErrWeChatBotRechargeInvalid
+	}
+	rate := input.RateUSDPerCNY
+	if rate <= 0 {
+		rate = 1.0
+	}
+	if math.IsNaN(rate) || math.IsInf(rate, 0) || rate > maxWeChatRechargeRate {
+		return nil, ErrWeChatBotRechargeInvalid
+	}
+	creditUSD := math.Round(float64(input.AmountFen)*rate) / 100.0
+	if creditUSD <= 0 {
+		return nil, ErrWeChatBotRechargeInvalid
+	}
+
+	// Fast path: return prior record if this payment was already credited.
+	if existing, err := s.repo.GetRechargeByIdempotencyKey(ctx, idemKey); err != nil {
+		return nil, err
+	} else if existing != nil {
+		bal, email := 0.0, ""
+		if s.userRepo != nil {
+			if user, uErr := s.userRepo.GetByID(ctx, existing.UserID); uErr == nil && user != nil {
+				bal = user.Balance
+				email = user.Email
+			}
+		}
+		return &WeChatBotRechargeResult{
+			AlreadyCredited: true,
+			IdempotencyKey:  existing.IdempotencyKey,
+			SourceType:      existing.SourceType,
+			AmountFen:       existing.AmountFen,
+			AmountCNY:       float64(existing.AmountFen) / 100.0,
+			CreditUSD:       existing.CreditUSD,
+			RateUSDPerCNY:   existing.RateUSDPerCNY,
+			NewBalance:      bal,
+			Email:           email,
+		}, nil
+	}
+
+	binding, err := s.repo.GetByWxID(ctx, wxid)
+	if err != nil {
+		return nil, err
+	}
+	if binding == nil {
+		return nil, ErrWeChatBotNotBound
+	}
+	userEmail := ""
+	if s.userRepo != nil {
+		user, uErr := s.userRepo.GetByID(ctx, binding.UserID)
+		if uErr != nil || user == nil {
+			return nil, ErrUserNotFound
+		}
+		if !user.IsActive() {
+			return nil, ErrUserNotActive
+		}
+		userEmail = user.Email
+	}
+
+	label := "微信转账"
+	if sourceType == "red_packet" {
+		label = "微信红包"
+	}
+	extRef := strings.TrimSpace(input.ExternalRef)
+	if len(extRef) > 120 {
+		extRef = extRef[:120]
+	}
+	notes := strings.TrimSpace(input.Notes)
+	if notes == "" {
+		notes = fmt.Sprintf("%s自动充值 ¥%.2f (倍率 %.4g, ref=%s)", label, float64(input.AmountFen)/100.0, rate, idemKey)
+	}
+	if len(notes) > 240 {
+		notes = notes[:240]
+	}
+
+	rec := &WeChatBotRechargeRecord{
+		IdempotencyKey: idemKey,
+		WxID:           wxid,
+		UserID:         binding.UserID,
+		SourceType:     sourceType,
+		AmountFen:      input.AmountFen,
+		CreditUSD:      creditUSD,
+		RateUSDPerCNY:  rate,
+		ExternalRef:    extRef,
+		Notes:          notes,
+		CreatedAt:      time.Now().UTC(),
+	}
+	claimed, err := s.repo.ClaimRecharge(ctx, rec)
+	if err != nil {
+		return nil, err
+	}
+	if !claimed {
+		// Concurrent duplicate won the unique constraint race.
+		existing, gErr := s.repo.GetRechargeByIdempotencyKey(ctx, idemKey)
+		if gErr != nil || existing == nil {
+			return nil, ErrWeChatBotStoreUnavailable
+		}
+		bal := 0.0
+		if s.userRepo != nil {
+			if user, uErr := s.userRepo.GetByID(ctx, existing.UserID); uErr == nil && user != nil {
+				bal = user.Balance
+				userEmail = user.Email
+			}
+		}
+		return &WeChatBotRechargeResult{
+			AlreadyCredited: true,
+			IdempotencyKey:  existing.IdempotencyKey,
+			SourceType:      existing.SourceType,
+			AmountFen:       existing.AmountFen,
+			AmountCNY:       float64(existing.AmountFen) / 100.0,
+			CreditUSD:       existing.CreditUSD,
+			RateUSDPerCNY:   existing.RateUSDPerCNY,
+			NewBalance:      bal,
+			Email:           userEmail,
+		}, nil
+	}
+
+	updatedUser, err := s.adminService.UpdateUserBalance(ctx, binding.UserID, creditUSD, "add", notes)
+	if err != nil {
+		// Release the idempotency claim so a legitimate retry can credit the user.
+		_ = s.repo.DeleteRechargeClaim(ctx, idemKey)
+		return nil, err
+	}
+
+	newBal := 0.0
+	if updatedUser != nil {
+		newBal = updatedUser.Balance
+		if updatedUser.Email != "" {
+			userEmail = updatedUser.Email
+		}
+	}
+
+	return &WeChatBotRechargeResult{
+		AlreadyCredited: false,
+		IdempotencyKey:  idemKey,
+		SourceType:      sourceType,
+		AmountFen:       input.AmountFen,
+		AmountCNY:       float64(input.AmountFen) / 100.0,
+		CreditUSD:       creditUSD,
+		RateUSDPerCNY:   rate,
+		NewBalance:      newBal,
+		Email:           userEmail,
 	}, nil
 }
