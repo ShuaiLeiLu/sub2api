@@ -303,7 +303,7 @@ func (r *weChatBotBindRepository) ListBoundBalances(ctx context.Context) ([]serv
 		 FROM wechat_bot_bindings b
 		 JOIN users u ON u.id = b.user_id
 		 WHERE u.deleted_at IS NULL
-		 ORDER BY b.id ASC`,
+		 ORDER BY b.bound_at ASC`,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("query bound wechat user balances: %w", err)
