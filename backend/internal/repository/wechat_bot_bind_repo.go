@@ -1,0 +1,172 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/redis/go-redis/v9"
+)
+
+const (
+	wechatBindCodeKeyPrefix = "wechat_bind:code:"
+	wechatBindWxIDKeyPrefix = "wechat_bind:wxid:"
+)
+
+type weChatBotBindRepository struct {
+	db  *sql.DB
+	rdb *redis.Client
+}
+
+// NewWeChatBotBindRepository constructs a PostgreSQL + Redis repository for WeChat bot bindings.
+func NewWeChatBotBindRepository(db *sql.DB, rdb *redis.Client) service.WeChatBotBindRepository {
+	return &weChatBotBindRepository{db: db, rdb: rdb}
+}
+
+func (r *weChatBotBindRepository) GetByWxID(ctx context.Context, wxid string) (*service.WeChatBotBinding, error) {
+	if r.db == nil {
+		return nil, service.ErrWeChatBotStoreUnavailable
+	}
+	var b service.WeChatBotBinding
+	err := r.db.QueryRowContext(
+		ctx,
+		`SELECT wxid, user_id, wechat_name, bound_at, updated_at FROM wechat_bot_bindings WHERE wxid = $1`,
+		wxid,
+	).Scan(&b.WxID, &b.UserID, &b.WeChatName, &b.BoundAt, &b.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("query wechat_bot_bindings by wxid: %w", err)
+	}
+	return &b, nil
+}
+
+func (r *weChatBotBindRepository) GetByUserID(ctx context.Context, userID int64) (*service.WeChatBotBinding, error) {
+	if r.db == nil {
+		return nil, service.ErrWeChatBotStoreUnavailable
+	}
+	var b service.WeChatBotBinding
+	err := r.db.QueryRowContext(
+		ctx,
+		`SELECT wxid, user_id, wechat_name, bound_at, updated_at FROM wechat_bot_bindings WHERE user_id = $1`,
+		userID,
+	).Scan(&b.WxID, &b.UserID, &b.WeChatName, &b.BoundAt, &b.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("query wechat_bot_bindings by user_id: %w", err)
+	}
+	return &b, nil
+}
+
+func (r *weChatBotBindRepository) UpsertBinding(ctx context.Context, binding *service.WeChatBotBinding) error {
+	if r.db == nil {
+		return service.ErrWeChatBotStoreUnavailable
+	}
+	_, err := r.db.ExecContext(
+		ctx,
+		`INSERT INTO wechat_bot_bindings (wxid, user_id, wechat_name, bound_at, updated_at)
+		 VALUES ($1, $2, $3, $4, $5)
+		 ON CONFLICT (wxid) DO UPDATE
+		 SET wechat_name = EXCLUDED.wechat_name,
+		     updated_at  = EXCLUDED.updated_at
+		 WHERE wechat_bot_bindings.user_id = EXCLUDED.user_id`,
+		binding.WxID,
+		binding.UserID,
+		binding.WeChatName,
+		binding.BoundAt,
+		binding.UpdatedAt,
+	)
+	if err != nil {
+		return fmt.Errorf("upsert wechat_bot_bindings: %w", err)
+	}
+	return nil
+}
+
+func (r *weChatBotBindRepository) DeleteByWxID(ctx context.Context, wxid string) (bool, error) {
+	if r.db == nil {
+		return false, service.ErrWeChatBotStoreUnavailable
+	}
+	res, err := r.db.ExecContext(ctx, `DELETE FROM wechat_bot_bindings WHERE wxid = $1`, wxid)
+	if err != nil {
+		return false, fmt.Errorf("delete wechat_bot_bindings by wxid: %w", err)
+	}
+	affected, _ := res.RowsAffected()
+	return affected > 0, nil
+}
+
+func (r *weChatBotBindRepository) DeleteByUserID(ctx context.Context, userID int64) (bool, error) {
+	if r.db == nil {
+		return false, service.ErrWeChatBotStoreUnavailable
+	}
+	res, err := r.db.ExecContext(ctx, `DELETE FROM wechat_bot_bindings WHERE user_id = $1`, userID)
+	if err != nil {
+		return false, fmt.Errorf("delete wechat_bot_bindings by user_id: %w", err)
+	}
+	affected, _ := res.RowsAffected()
+	return affected > 0, nil
+}
+
+func (r *weChatBotBindRepository) SaveBindCode(ctx context.Context, pending *service.WeChatBotPendingCode, ttl time.Duration) error {
+	if r.rdb == nil {
+		return service.ErrWeChatBotStoreUnavailable
+	}
+	raw, err := json.Marshal(pending)
+	if err != nil {
+		return fmt.Errorf("marshal wechat bind code: %w", err)
+	}
+	wxKey := wechatBindWxIDKeyPrefix + pending.WxID
+	if prevCode, err := r.rdb.Get(ctx, wxKey).Result(); err == nil && prevCode != "" && prevCode != pending.Code {
+		_ = r.rdb.Del(ctx, wechatBindCodeKeyPrefix+prevCode).Err()
+	}
+	pipe := r.rdb.TxPipeline()
+	pipe.Set(ctx, wechatBindCodeKeyPrefix+pending.Code, raw, ttl)
+	pipe.Set(ctx, wxKey, pending.Code, ttl)
+	if _, err := pipe.Exec(ctx); err != nil {
+		return fmt.Errorf("save wechat bind code: %w", err)
+	}
+	return nil
+}
+
+func (r *weChatBotBindRepository) GetBindCode(ctx context.Context, code string) (*service.WeChatBotPendingCode, error) {
+	if r.rdb == nil {
+		return nil, service.ErrWeChatBotStoreUnavailable
+	}
+	raw, err := r.rdb.Get(ctx, wechatBindCodeKeyPrefix+code).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get wechat bind code: %w", err)
+	}
+	var pending service.WeChatBotPendingCode
+	if err := json.Unmarshal(raw, &pending); err != nil {
+		return nil, fmt.Errorf("unmarshal wechat bind code: %w", err)
+	}
+	return &pending, nil
+}
+
+func (r *weChatBotBindRepository) ConsumeBindCode(ctx context.Context, code string) (*service.WeChatBotPendingCode, error) {
+	if r.rdb == nil {
+		return nil, service.ErrWeChatBotStoreUnavailable
+	}
+	raw, err := r.rdb.GetDel(ctx, wechatBindCodeKeyPrefix+code).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("consume wechat bind code: %w", err)
+	}
+	var pending service.WeChatBotPendingCode
+	if err := json.Unmarshal(raw, &pending); err != nil {
+		return nil, fmt.Errorf("unmarshal wechat bind code: %w", err)
+	}
+	_ = r.rdb.Del(ctx, wechatBindWxIDKeyPrefix+pending.WxID).Err()
+	return &pending, nil
+}

@@ -322,6 +322,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/bind-wechat',
+    name: 'WeChatBotBind',
+    component: () => import('@/views/user/WeChatBindView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Bind WeChat Bot'
+    }
+  },
+  {
     path: '/profile',
     name: 'Profile',
     component: () => import('@/views/user/ProfileView.vue'),

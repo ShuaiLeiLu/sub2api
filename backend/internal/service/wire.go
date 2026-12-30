@@ -1032,6 +1032,7 @@ var ProviderSet = wire.NewSet(
 	ProvideGroupMonitorRunner,
 	ProvideGameEngineRunner,
 	NewGameService,
+	NewWeChatBotBindService,
 	NewChannelMonitorQuotaFetcher,
 	ProvideChannelMonitorV2Service,
 	ProvideChannelMonitorV2Aggregator,

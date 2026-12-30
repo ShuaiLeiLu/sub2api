@@ -70,6 +70,7 @@ type Handlers struct {
 	ModelPlaza       *ModelPlazaHandler
 	IQTest           *IQTestHandler
 	Games            *GameHandler
+	WeChatBotBind    *WeChatBotBindHandler
 	AsyncImage       *AsyncImageHandler
 	BatchImage       *BatchImageHandler
 }

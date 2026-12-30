@@ -208,6 +208,7 @@ func ProvideHandlers(
 	modelPlazaHandler *ModelPlazaHandler,
 	iqTestHandler *IQTestHandler,
 	gameHandler *GameHandler,
+	weChatBotBindHandler *WeChatBotBindHandler,
 	asyncImageHandler *AsyncImageHandler,
 	batchImageHandler *BatchImageHandler,
 	_ *service.IdempotencyCoordinator,
@@ -237,6 +238,7 @@ func ProvideHandlers(
 		ModelPlaza:       modelPlazaHandler,
 		IQTest:           iqTestHandler,
 		Games:            gameHandler,
+		WeChatBotBind:    weChatBotBindHandler,
 		AsyncImage:       asyncImageHandler,
 		BatchImage:       batchImageHandler,
 	}
@@ -266,6 +268,7 @@ var ProviderSet = wire.NewSet(
 	NewModelPlazaHandler,
 	NewIQTestHandler,
 	NewGameHandler,
+	NewWeChatBotBindHandler,
 	NewAsyncImageHandler,
 	ProvideBatchImageHandler,
 
