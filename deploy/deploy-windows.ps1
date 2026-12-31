@@ -215,35 +215,192 @@ foreach ($old in $oldBackups) {
     Remove-Item -Path $old.FullName -Force -ErrorAction SilentlyContinue
 }
 
-# 5. Recreate ONLY the sub2api container (preserves postgres, redis, .env, and dmit_sub2api_data)
-Push-Location $ComposeDir
-try {
-    $env:SUB2API_IMAGE = $Image
-    Write-Log "Updating sub2api container via docker compose up -d --no-deps --pull never sub2api"
-    Invoke-Native -Exe "docker" -ArgsList @("compose", "up", "-d", "--no-deps", "--pull", "never", "sub2api")
-    if ($script:NativeExitCode -ne 0) {
-        throw "docker compose up failed (exit $script:NativeExitCode)"
-    }
+function Start-StandaloneSub2ApiContainer {
+    param(
+        [Parameter(Mandatory = $true)][string]$TargetImage,
+        [Parameter(Mandatory = $true)][string]$WorkDir
+    )
+    Push-Location $WorkDir
+    $tempEnvFile = $null
+    try {
+        $env:SUB2API_IMAGE = $TargetImage
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $configRaw = & docker compose config --format json 2>&1
+        $cfgCode = $LASTEXITCODE
+        $ErrorActionPreference = $prev
+        if ($cfgCode -ne 0) {
+            throw "docker compose config failed (exit $cfgCode): $configRaw"
+        }
 
-    Write-Log "Waiting up to ${HealthTimeoutSec}s for health check at $HealthUrl ..."
-    if (-not (Test-Sub2ApiHealth -Url $HealthUrl -TimeoutSec $HealthTimeoutSec)) {
-        Write-Log "ERROR: Health check failed for $Image. Dumping recent container logs:"
-        Invoke-Native -Exe "docker" -ArgsList @("logs", "--tail", "80", "sub2api")
+        $cfg = ($configRaw | Out-String) | ConvertFrom-Json
+        $svc = $cfg.services.sub2api
+        if (-not $svc) {
+            throw "Service 'sub2api' not found in resolved compose config"
+        }
 
-        if ($previousImage) {
-            Write-Log "Rolling back to previous image: $previousImage"
-            $env:SUB2API_IMAGE = $previousImage
-            Invoke-Native -Exe "docker" -ArgsList @("compose", "up", "-d", "--no-deps", "--pull", "never", "sub2api")
-            if (Test-Sub2ApiHealth -Url $HealthUrl -TimeoutSec 60) {
-                Write-Log "Rollback to $previousImage succeeded and service is healthy."
-            } else {
-                Write-Log "WARNING: Rollback container did not report healthy within 60s!"
+        $containerName = if ($svc.container_name) { [string]$svc.container_name } else { "sub2api" }
+        $runArgs = [System.Collections.Generic.List[string]]::new()
+        $runArgs.Add("run")
+        $runArgs.Add("-d")
+        $runArgs.Add("--name")
+        $runArgs.Add($containerName)
+
+        if ($svc.restart) {
+            $runArgs.Add("--restart")
+            $runArgs.Add([string]$svc.restart)
+        }
+
+        if ($svc.extra_hosts) {
+            foreach ($eh in $svc.extra_hosts) {
+                $ehStr = [string]$eh
+                if ($ehStr -notmatch ":" -and $ehStr -match "^([^=]+)=(.+)$") {
+                    $ehStr = "$($Matches[1]):$($Matches[2])"
+                }
+                $runArgs.Add("--add-host")
+                $runArgs.Add($ehStr)
             }
         }
-        throw "Deployment failed health check for $Image"
+
+        if ($svc.ulimits) {
+            foreach ($prop in $svc.ulimits.PSObject.Properties) {
+                $uName = $prop.Name
+                $uVal = $prop.Value
+                if ($null -ne $uVal.soft -and $null -ne $uVal.hard) {
+                    $runArgs.Add("--ulimit")
+                    $runArgs.Add("${uName}=$($uVal.soft):$($uVal.hard)")
+                } else {
+                    $runArgs.Add("--ulimit")
+                    $runArgs.Add("${uName}=${uVal}")
+                }
+            }
+        }
+
+        if ($svc.ports) {
+            foreach ($p in $svc.ports) {
+                $proto = if ($p.protocol) { [string]$p.protocol } else { "tcp" }
+                $pub = [string]$p.published
+                $tgt = [string]$p.target
+                $spec = if ($p.host_ip) { "$($p.host_ip):${pub}:${tgt}/${proto}" } else { "${pub}:${tgt}/${proto}" }
+                $runArgs.Add("-p")
+                $runArgs.Add($spec)
+            }
+        }
+
+        if ($svc.volumes) {
+            foreach ($v in $svc.volumes) {
+                $src = [string]$v.source
+                if ($v.type -eq "volume" -and $cfg.volumes -and $cfg.volumes.PSObject.Properties[$src]) {
+                    $volDef = $cfg.volumes.PSObject.Properties[$src].Value
+                    if ($volDef.name) { $src = [string]$volDef.name }
+                }
+                $tgt = [string]$v.target
+                $spec = "${src}:${tgt}"
+                if ($v.read_only -eq $true) { $spec += ":ro" }
+                $runArgs.Add("-v")
+                $runArgs.Add($spec)
+            }
+        }
+
+        $extraNetworks = [System.Collections.Generic.List[string]]::new()
+        if ($svc.networks) {
+            $netIndex = 0
+            foreach ($prop in $svc.networks.PSObject.Properties) {
+                $netKey = $prop.Name
+                $netName = $netKey
+                if ($cfg.networks -and $cfg.networks.PSObject.Properties[$netKey]) {
+                    $netDef = $cfg.networks.PSObject.Properties[$netKey].Value
+                    if ($netDef.name) { $netName = [string]$netDef.name }
+                }
+                if ($netIndex -eq 0) {
+                    $runArgs.Add("--network")
+                    $runArgs.Add($netName)
+                } else {
+                    $extraNetworks.Add($netName)
+                }
+                $netIndex++
+            }
+        }
+
+        if ($svc.healthcheck) {
+            $hc = $svc.healthcheck
+            if ($hc.test -and $hc.test.Count -ge 2) {
+                $hcKind = [string]$hc.test[0]
+                if ($hcKind -eq "CMD-SHELL") {
+                    $hcCmd = [string]$hc.test[1]
+                } elseif ($hcKind -eq "CMD") {
+                    $hcCmd = (($hc.test | Select-Object -Skip 1) | ForEach-Object { [string]$_ }) -join " "
+                } else {
+                    $hcCmd = ($hc.test | ForEach-Object { [string]$_ }) -join " "
+                }
+                if ($hcCmd) {
+                    $runArgs.Add("--health-cmd")
+                    $runArgs.Add($hcCmd)
+                }
+            }
+            if ($hc.interval) { $runArgs.Add("--health-interval"); $runArgs.Add([string]$hc.interval) }
+            if ($hc.timeout) { $runArgs.Add("--health-timeout"); $runArgs.Add([string]$hc.timeout) }
+            if ($hc.retries) { $runArgs.Add("--health-retries"); $runArgs.Add([string]$hc.retries) }
+            if ($hc.start_period) { $runArgs.Add("--health-start-period"); $runArgs.Add([string]$hc.start_period) }
+        }
+
+        if ($svc.environment) {
+            $tempEnvFile = Join-Path $env:TEMP ("sub2api-env-" + [System.Guid]::NewGuid().ToString("N") + ".env")
+            $envLines = [System.Collections.Generic.List[string]]::new()
+            foreach ($prop in $svc.environment.PSObject.Properties) {
+                if ($null -eq $prop.Value) { continue }
+                $val = ([string]$prop.Value) -replace "`r?`n", " "
+                $envLines.Add("$($prop.Name)=$val")
+            }
+            [System.IO.File]::WriteAllLines($tempEnvFile, $envLines, [System.Text.UTF8Encoding]::new($false))
+            $runArgs.Add("--env-file")
+            $runArgs.Add($tempEnvFile)
+        }
+
+        $runArgs.Add($TargetImage)
+
+        Write-Log "Removing existing container $containerName (if present)..."
+        Invoke-Native -Exe "docker" -ArgsList @("rm", "-f", $containerName)
+
+        Write-Log "Starting standalone (ungrouped) container $containerName with image $TargetImage..."
+        Invoke-Native -Exe "docker" -ArgsList $runArgs.ToArray()
+        if ($script:NativeExitCode -ne 0) {
+            throw "docker run failed for $containerName (exit $script:NativeExitCode)"
+        }
+
+        foreach ($extraNet in $extraNetworks) {
+            Invoke-Native -Exe "docker" -ArgsList @("network", "connect", $extraNet, $containerName)
+            if ($script:NativeExitCode -ne 0) {
+                throw "docker network connect $extraNet failed (exit $script:NativeExitCode)"
+            }
+        }
+    } finally {
+        if ($tempEnvFile -and (Test-Path $tempEnvFile)) {
+            Remove-Item -Path $tempEnvFile -Force -ErrorAction SilentlyContinue
+        }
+        Pop-Location
     }
-} finally {
-    Pop-Location
+}
+
+# 5. Recreate ONLY the sub2api container as a standalone ungrouped container
+#    (preserves postgres, redis, .env, and dmit_sub2api_data; avoids Docker Desktop Compose grouping)
+Start-StandaloneSub2ApiContainer -TargetImage $Image -WorkDir $ComposeDir
+
+Write-Log "Waiting up to ${HealthTimeoutSec}s for health check at $HealthUrl ..."
+if (-not (Test-Sub2ApiHealth -Url $HealthUrl -TimeoutSec $HealthTimeoutSec)) {
+    Write-Log "ERROR: Health check failed for $Image. Dumping recent container logs:"
+    Invoke-Native -Exe "docker" -ArgsList @("logs", "--tail", "80", "sub2api")
+
+    if ($previousImage) {
+        Write-Log "Rolling back to previous image: $previousImage"
+        Start-StandaloneSub2ApiContainer -TargetImage $previousImage -WorkDir $ComposeDir
+        if (Test-Sub2ApiHealth -Url $HealthUrl -TimeoutSec 60) {
+            Write-Log "Rollback to $previousImage succeeded and service is healthy."
+        } else {
+            Write-Log "WARNING: Rollback container did not report healthy within 60s!"
+        }
+    }
+    throw "Deployment failed health check for $Image"
 }
 
 # 6. Auto-cleanup superseded sub2api images (keep active image and never touch other services)

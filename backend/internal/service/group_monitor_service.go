@@ -607,7 +607,7 @@ func (s *GroupMonitorService) VerifyWeChat(ctx context.Context) (*GroupMonitorWe
 	s.mu.Unlock()
 	token, err := s.decryptWXToken(wx)
 	if err != nil {
-		return nil, gmBadRequest(wxErrConnection)
+		return nil, gmBadRequest(wxErrTokenDecrypt)
 	}
 	res, err := wxVerify(ctx, wx, token)
 	if err != nil {
@@ -630,7 +630,7 @@ func (s *GroupMonitorService) TestWeChat(ctx context.Context, snapshot GroupMoni
 	}
 	token, err := s.decryptWXToken(wx)
 	if err != nil {
-		return gmBadRequest(wxErrConnection)
+		return gmBadRequest(wxErrTokenDecrypt)
 	}
 	msg := fmt.Sprintf("智算糖果题测智\n这是一条微信推送测试消息。\n%s", gmTimeLabel(time.Now().Unix()))
 	if err := wxSend(ctx, wx, token, msg); err != nil {
@@ -984,7 +984,7 @@ func (s *GroupMonitorService) deliverBatch(ctx context.Context, id int64) {
 	if wx.Enabled && gmWeChatPublicEqual(wx.Public(), dest) {
 		token, err := s.decryptWXToken(wx)
 		if err != nil {
-			result = wxErrConnection
+			result = wxErrTokenDecrypt
 		} else if err := wxSend(ctx, wx, token, formatGroupMonitorReport(started, records)); err != nil {
 			result = err.Error()
 		} else {

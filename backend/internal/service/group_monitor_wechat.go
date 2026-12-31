@@ -15,6 +15,7 @@ import (
 
 const (
 	wxErrConnection     = "无法连接 WeChatPadPro 服务，请检查地址与服务运行状态"
+	wxErrTokenDecrypt   = "微信 Access Token 解密失败（可能是 TOTP_ENCRYPTION_KEY 变更），请在设置页重新保存 Token"
 	wxErrNotOnline      = "WeChatPadPro 微信账号未在线，请先完成扫码登录"
 	wxContactMaxPages   = 50
 	wxContactBatchSize  = 20
