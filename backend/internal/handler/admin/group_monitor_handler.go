@@ -11,12 +11,13 @@ import (
 // GroupMonitorHandler handles admin endpoints for group degradation checks,
 // exact Model Plaza sync, and WeChatPadPro push notifications.
 type GroupMonitorHandler struct {
-	svc *service.GroupMonitorService
+	svc       *service.GroupMonitorService
+	adminPush *service.AdminWeChatPushService
 }
 
 // NewGroupMonitorHandler creates a new admin GroupMonitorHandler.
-func NewGroupMonitorHandler(svc *service.GroupMonitorService) *GroupMonitorHandler {
-	return &GroupMonitorHandler{svc: svc}
+func NewGroupMonitorHandler(svc *service.GroupMonitorService, adminPush *service.AdminWeChatPushService) *GroupMonitorHandler {
+	return &GroupMonitorHandler{svc: svc, adminPush: adminPush}
 }
 
 func (h *GroupMonitorHandler) State(c *gin.Context) {
@@ -203,4 +204,57 @@ func (h *GroupMonitorHandler) TestWeChat(c *gin.Context) {
 		return
 	}
 	response.Success(c, true)
+}
+
+func (h *GroupMonitorHandler) AdminWeChatPushStatus(c *gin.Context) {
+	if h.adminPush == nil {
+		response.BadRequest(c, "管理员微信推送服务未初始化")
+		return
+	}
+	status, err := h.adminPush.GetStatus(c.Request.Context())
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	response.Success(c, status)
+}
+
+func (h *GroupMonitorHandler) SaveAdminWeChatPushSettings(c *gin.Context) {
+	if h.adminPush == nil {
+		response.BadRequest(c, "管理员微信推送服务未初始化")
+		return
+	}
+	var input service.AdminWeChatPushSettings
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "请求参数无效")
+		return
+	}
+	status, err := h.adminPush.SaveSettings(c.Request.Context(), input)
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	response.Success(c, status)
+}
+
+func (h *GroupMonitorHandler) TestAdminOrderPush(c *gin.Context) {
+	if h.adminPush == nil {
+		response.BadRequest(c, "管理员微信推送服务未初始化")
+		return
+	}
+	res, err := h.adminPush.SendTestOrderPush(c.Request.Context())
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	response.Success(c, res)
+}
+
+func (h *GroupMonitorHandler) SendAdminDailySummary(c *gin.Context) {
+	if h.adminPush == nil {
+		response.BadRequest(c, "管理员微信推送服务未初始化")
+		return
+	}
+	res, err := h.adminPush.SendDailySummaryNow(c.Request.Context())
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	response.Success(c, res)
 }

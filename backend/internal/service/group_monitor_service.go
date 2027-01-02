@@ -639,6 +639,29 @@ func (s *GroupMonitorService) TestWeChat(ctx context.Context, snapshot GroupMoni
 	return nil
 }
 
+// SendWeChatTextToWxID sends a text message directly to a WeChat ID using the
+// persisted WeChatPadPro connection (independent of Group Monitor push toggle).
+func (s *GroupMonitorService) SendWeChatTextToWxID(ctx context.Context, toWxid, text string) error {
+	if s == nil {
+		return gmBadRequest("微信推送服务未初始化")
+	}
+	if err := s.ensureLoaded(ctx); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	wx := s.cfg.WeChat
+	s.mu.Unlock()
+
+	token, err := s.decryptWXToken(wx)
+	if err != nil {
+		return gmBadRequest(wxErrTokenDecrypt)
+	}
+	if err := wxSendToWxID(ctx, wx.URL, token, toWxid, text); err != nil {
+		return gmBadRequest(err.Error())
+	}
+	return nil
+}
+
 func gmWeChatPublicEqual(a, b GroupMonitorWeChatPublic) bool {
 	if a.URL != b.URL || a.Recipient != b.Recipient ||
 		a.Enabled != b.Enabled || a.HasAccessToken != b.HasAccessToken ||

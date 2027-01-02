@@ -159,6 +159,10 @@ func registerGroupMonitorRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		gm.PUT("/wechat", h.Admin.GroupMonitor.SaveWeChat)
 		gm.POST("/wechat/verify", h.Admin.GroupMonitor.VerifyWeChat)
 		gm.POST("/wechat/test", h.Admin.GroupMonitor.TestWeChat)
+		gm.GET("/wechat/admin-notify", h.Admin.GroupMonitor.AdminWeChatPushStatus)
+		gm.PUT("/wechat/admin-notify", h.Admin.GroupMonitor.SaveAdminWeChatPushSettings)
+		gm.POST("/wechat/admin-notify/test-order", h.Admin.GroupMonitor.TestAdminOrderPush)
+		gm.POST("/wechat/admin-notify/send-daily-summary", h.Admin.GroupMonitor.SendAdminDailySummary)
 	}
 }
 

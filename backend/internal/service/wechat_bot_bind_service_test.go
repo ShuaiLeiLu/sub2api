@@ -108,6 +108,10 @@ func (m *memWeChatBotBindRepo) ListBoundBalances(_ context.Context) ([]WeChatBot
 	return []WeChatBotBoundBalance{}, nil
 }
 
+func (m *memWeChatBotBindRepo) ListAdminBindings(_ context.Context) ([]WeChatBotAdminRecipient, error) {
+	return []WeChatBotAdminRecipient{}, nil
+}
+
 type fakeAdminBalanceService struct {
 	AdminService
 	balance float64

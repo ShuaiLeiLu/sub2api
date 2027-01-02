@@ -1030,9 +1030,10 @@ var ProviderSet = wire.NewSet(
 	ProvideChannelMonitorRunner,
 	ProvideGroupMonitorService,
 	ProvideGroupMonitorRunner,
+	ProvideAdminWeChatPushService,
 	ProvideGameEngineRunner,
 	NewGameService,
-	NewWeChatBotBindService,
+	ProvideWeChatBotBindService,
 	NewChannelMonitorQuotaFetcher,
 	ProvideChannelMonitorV2Service,
 	ProvideChannelMonitorV2Aggregator,
@@ -1067,10 +1068,28 @@ func ProvideBalanceNotifyService(emailService *EmailService, settingRepo Setting
 	return svc
 }
 
-// ProvidePaymentService creates PaymentService and attaches notification email delivery.
-func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService, notificationEmailService *NotificationEmailService) *PaymentService {
+// ProvidePaymentService creates PaymentService and attaches notification email and admin WeChat delivery.
+func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService, notificationEmailService *NotificationEmailService, adminWeChatPushService *AdminWeChatPushService) *PaymentService {
 	svc := NewPaymentService(entClient, registry, loadBalancer, redeemService, subscriptionSvc, configService, userRepo, groupRepo, affiliateService)
 	svc.SetNotificationEmailService(notificationEmailService)
+	svc.SetAdminWeChatPushService(adminWeChatPushService)
+	return svc
+}
+
+// ProvideWeChatBotBindService creates WeChatBotBindService and attaches admin WeChat push delivery.
+func ProvideWeChatBotBindService(
+	repo WeChatBotBindRepository,
+	userRepo UserRepository,
+	subscriptionService *SubscriptionService,
+	usageService *UsageService,
+	redeemService *RedeemService,
+	apiKeyService *APIKeyService,
+	settingService *SettingService,
+	adminService AdminService,
+	adminWeChatPushService *AdminWeChatPushService,
+) *WeChatBotBindService {
+	svc := NewWeChatBotBindService(repo, userRepo, subscriptionService, usageService, redeemService, apiKeyService, settingService, adminService)
+	svc.SetAdminWeChatPushService(adminWeChatPushService)
 	return svc
 }
 

@@ -2,10 +2,24 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import GroupMonitorWeChatTab from '../GroupMonitorWeChatTab.vue'
 
-const { saveWeChat, verifyWeChat, testWeChat, showSuccess, showError } = vi.hoisted(() => ({
+const {
+  saveWeChat,
+  verifyWeChat,
+  testWeChat,
+  getAdminWeChatPushStatus,
+  saveAdminWeChatPushSettings,
+  testAdminOrderPush,
+  sendAdminDailySummary,
+  showSuccess,
+  showError,
+} = vi.hoisted(() => ({
   saveWeChat: vi.fn(),
   verifyWeChat: vi.fn(),
   testWeChat: vi.fn(),
+  getAdminWeChatPushStatus: vi.fn(),
+  saveAdminWeChatPushSettings: vi.fn(),
+  testAdminOrderPush: vi.fn(),
+  sendAdminDailySummary: vi.fn(),
   showSuccess: vi.fn(),
   showError: vi.fn(),
 }))
@@ -15,6 +29,10 @@ vi.mock('@/api/admin/groupMonitor', () => ({
     saveWeChat,
     verifyWeChat,
     testWeChat,
+    getAdminWeChatPushStatus,
+    saveAdminWeChatPushSettings,
+    testAdminOrderPush,
+    sendAdminDailySummary,
   },
 }))
 
@@ -55,6 +73,20 @@ function createState(wechatOverrides: Record<string, unknown> = {}) {
 describe('GroupMonitorWeChatTab (WeChatPadPro)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    getAdminWeChatPushStatus.mockResolvedValue({
+      order_push_enabled: false,
+      daily_summary_enabled: false,
+      schedule_time: '23:59',
+      next_daily_push: 0,
+      recipients: [
+        {
+          user_id: 1,
+          email: 'admin@example.com',
+          wechat_name: '管理员',
+          wxid_masked: 'wxid***001',
+        },
+      ],
+    })
   })
 
   it('saves WeChatPadPro URL, optional token, clear_access_token, recipient, and times', async () => {
@@ -90,7 +122,7 @@ describe('GroupMonitorWeChatTab (WeChatPadPro)', () => {
       props: { state: createState({ has_access_token: true }) },
     })
 
-    const checkboxes = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
+    const checkboxes = wrapper.get('form').findAll<HTMLInputElement>('input[type="checkbox"]')
     expect(checkboxes.length).toBe(2)
     await checkboxes[1].setValue(true)
 
@@ -127,6 +159,58 @@ describe('GroupMonitorWeChatTab (WeChatPadPro)', () => {
     expect(verifyWeChat).toHaveBeenCalledTimes(1)
     expect(showSuccess).toHaveBeenCalledWith(
       'groupMonitor.toasts.wechatVerifiedAccount:{"account":"监控机器人 / wxid_bot01"}',
+    )
+  })
+
+  it('loads admin WeChat recipients, saves order & daily summary toggles, and triggers manual sends', async () => {
+    saveAdminWeChatPushSettings.mockResolvedValue({
+      order_push_enabled: true,
+      daily_summary_enabled: true,
+      schedule_time: '23:59',
+      next_daily_push: 1798819140,
+      recipients: [
+        {
+          user_id: 1,
+          email: 'admin@example.com',
+          wechat_name: '管理员',
+          wxid_masked: 'wxid***001',
+        },
+      ],
+    })
+    testAdminOrderPush.mockResolvedValue({ sent_count: 1, total_recipients: 1 })
+    sendAdminDailySummary.mockResolvedValue({ sent_count: 1, total_recipients: 1 })
+
+    const wrapper = mount(GroupMonitorWeChatTab, {
+      props: { state: createState() },
+    })
+    await flushPromises()
+
+    expect(getAdminWeChatPushStatus).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('admin@example.com')
+
+    await wrapper.get<HTMLInputElement>('[data-testid="admin-order-push-toggle"]').setValue(true)
+    await wrapper.get<HTMLInputElement>('[data-testid="admin-daily-summary-toggle"]').setValue(true)
+    await wrapper.get('[data-testid="admin-save-notify-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(saveAdminWeChatPushSettings).toHaveBeenCalledWith({
+      order_push_enabled: true,
+      daily_summary_enabled: true,
+    })
+    expect(showSuccess).toHaveBeenCalledWith('groupMonitor.toasts.adminNotifySaved')
+
+    await wrapper.get('[data-testid="admin-test-order-btn"]').trigger('click')
+    await flushPromises()
+    expect(testAdminOrderPush).toHaveBeenCalledTimes(1)
+    expect(showSuccess).toHaveBeenCalledWith(
+      'groupMonitor.toasts.adminTestOrderSent:{"sent":1,"total":1}',
+    )
+
+    await wrapper.get('[data-testid="admin-send-daily-summary-btn"]').trigger('click')
+    await flushPromises()
+    expect(sendAdminDailySummary).toHaveBeenCalledTimes(1)
+    expect(showSuccess).toHaveBeenCalledWith(
+      'groupMonitor.toasts.adminDailySummarySent:{"sent":1,"total":1}',
     )
   })
 })

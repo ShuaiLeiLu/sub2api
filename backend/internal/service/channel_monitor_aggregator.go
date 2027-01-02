@@ -428,6 +428,7 @@ func buildStatusSummary(
 			summary.LatestQuota = l.Quota
 		}
 		if a, ok := availByModel[primary]; ok {
+			summary.Availability24h = a.Availability24h
 			summary.Availability7d = a.AvailabilityPct
 		}
 	}
@@ -458,6 +459,7 @@ func buildUserViewFromSummary(
 		PrimaryModel:     m.PrimaryModel,
 		PrimaryStatus:    summary.PrimaryStatus,
 		PrimaryLatencyMs: summary.PrimaryLatencyMs,
+		Availability24h:  summary.Availability24h,
 		Availability7d:   summary.Availability7d,
 		ExtraModels:      summary.ExtraModels,
 		Timeline:         buildTimelinePoints(timelineEntries),

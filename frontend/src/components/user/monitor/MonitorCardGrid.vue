@@ -149,13 +149,16 @@ const PROVIDER_ORDER = [
   'ollama_cloud',
 ]
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   items: UserMonitorView[]
   window: '7d' | '15d' | '30d'
+  sortByAvailability?: boolean
   countdownSeconds: number
   loading: boolean
   detailCache: Record<number, UserMonitorDetail>
-}>()
+}>(), {
+  sortByAvailability: false,
+})
 
 const emit = defineEmits<{
   (e: 'cardClick', item: UserMonitorView): void
@@ -202,7 +205,9 @@ const providerGroups = computed<ProviderGroup[]>(() => {
   return [...map.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([provider, items]) => {
-      const sortedItems = [...items].sort(compareMonitorGroupOrder)
+      const sortedItems = props.sortByAvailability
+        ? items
+        : [...items].sort(compareMonitorGroupOrder)
       return {
         provider,
         items: sortedItems,

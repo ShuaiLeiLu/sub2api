@@ -108,6 +108,7 @@ var ProviderSet = wire.NewSet(
 	NewGroupMonitorRepository,
 	NewGameRepository,
 	NewWeChatBotBindRepository,
+	NewAdminWeChatDailySummaryRepository,
 	NewContentModerationRepository,
 	NewAffiliateRepository,
 	NewUserPlatformQuotaRepository,     // T14: user × platform quota

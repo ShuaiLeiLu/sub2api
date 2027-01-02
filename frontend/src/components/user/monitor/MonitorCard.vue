@@ -85,6 +85,15 @@
           >
             {{ formattedAvailability }}
           </dd>
+          <div
+            v-if="item.availability_24h !== undefined"
+            class="mt-0.5 flex flex-wrap items-baseline gap-1 text-[11px] text-[#536075]"
+          >
+            <span>{{ t('channelStatus.last24h') }}</span>
+            <span class="font-semibold tabular-nums text-[#141C2B]">
+              {{ formatPercent(item.availability_24h) }}
+            </span>
+          </div>
         </div>
 
         <div
@@ -243,6 +252,7 @@ const {
   statusLabel,
   providerLabel,
   formatLatency,
+  formatPercent,
   formatMonitorModel,
 } = useChannelMonitorFormat()
 

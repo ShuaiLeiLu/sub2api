@@ -596,6 +596,9 @@ export default {
     detailV2FormulaExpr: 'Cache Read ÷ (Input + Cache Creation + Cache Read)',
     detailCutoffTime: 'Data through {time}',
     closeDetail: 'Close',
+    last24h: 'Last 24 hours',
+    sortBy24h: 'Sort by 24h availability',
+    defaultOrder: 'Restore default order',
     iq: {
       title: 'IQ Check · Candy Puzzle',
       intervalHours: '{hours}h/run',

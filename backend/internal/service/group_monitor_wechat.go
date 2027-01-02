@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 )
 
 const (
@@ -329,6 +331,52 @@ func wxVerify(ctx context.Context, cfg GroupMonitorWeChatSettings, accessToken s
 		return nil, err
 	}
 	return client.getLoginStatus(ctx)
+}
+
+func validateWeChatPadConnection(rawURL, plainToken string) (string, error) {
+	for _, r := range plainToken {
+		if unicode.IsControl(r) {
+			return "", errors.New("Access Token 不能包含控制字符")
+		}
+	}
+	trimmed := strings.TrimRight(strings.TrimSpace(rawURL), "/")
+	u, err := url.Parse(trimmed)
+	if err != nil {
+		return "", errors.New("WeChatPadPro 地址无效")
+	}
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return "", errors.New("请填写有效的 WeChatPadPro HTTP/HTTPS 根地址（如 http://127.0.0.1:18062）")
+	}
+	return trimmed, nil
+}
+
+func wxSendToWxID(ctx context.Context, rawURL, accessToken, recipient, text string) error {
+	target := strings.TrimSpace(recipient)
+	if target == "" {
+		return errors.New("请先填写微信接收人")
+	}
+	if strings.TrimSpace(text) == "" {
+		return errors.New("推送内容不能为空")
+	}
+	baseURL, err := validateWeChatPadConnection(rawURL, accessToken)
+	if err != nil {
+		return err
+	}
+	client := &wxPadClient{
+		baseURL:     baseURL,
+		accessToken: strings.TrimSpace(accessToken),
+		http:        &http.Client{Timeout: wxHTTPTimeout},
+	}
+	toWxid := target
+	if !wxIsDirectRecipient(target) {
+		resolved, err := client.resolveRecipientByName(ctx, target)
+		if err != nil {
+			return err
+		}
+		toWxid = resolved
+	}
+	return client.sendText(ctx, toWxid, text)
 }
 
 func wxSend(ctx context.Context, cfg GroupMonitorWeChatSettings, accessToken, text string) error {

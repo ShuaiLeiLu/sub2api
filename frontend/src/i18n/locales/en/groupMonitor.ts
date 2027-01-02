@@ -243,6 +243,22 @@ export default {
       accessTokenHint: 'Sent via X-Access-Token header; optional in local Open Mode',
       clearAccessToken: 'Clear token',
       testConfirm: 'Send a test WeChat message to "{recipient}" via WeChatPadPro ({url})?',
+      adminNotifyTitle: 'Admin WeChat Notifications (Orders & Daily Summary)',
+      adminNotifyDescription:
+        'Reuses the WeChatPadPro connection above and automatically pushes to all active admin accounts with a bound WeChat.',
+      adminRecipientsLabel: 'Bound Admin Recipients ({count})',
+      adminRecipientsEmpty:
+        'No active admin account has bound WeChat yet. Bind a WeChat account in User Profile first.',
+      orderPushLabel: 'New Paid Order Push',
+      orderPushDesc:
+        'Immediately pushes order details to bound admins when an online payment completes or a WeChat transfer/red-packet recharge is credited.',
+      dailySummaryLabel: 'Daily System Summary Push (23:59 UTC+8)',
+      dailySummaryDesc:
+        'Automatically pushes today’s total usage amount, cost, net profit, and paid order summary every day at 23:59 Beijing time.',
+      nextDailyPush: 'Next daily summary: {time}',
+      saveAdminNotify: 'Save Notification Settings',
+      sendTestOrder: 'Send Test Order',
+      sendDailySummaryNow: 'Send Today’s Summary Now',
     },
     toasts: {
       operationFailed: 'Operation failed',
@@ -268,6 +284,9 @@ export default {
       wechatVerifiedAccount: 'Connected to WeChatPadPro, online account: {account}',
       wechatRecipientRequired: 'Please save a recipient first',
       wechatTestSent: 'Test WeChat message sent successfully',
+      adminNotifySaved: 'Admin WeChat notification settings saved',
+      adminTestOrderSent: 'Test order message sent to {sent}/{total} admin(s)',
+      adminDailySummarySent: 'Today’s system summary sent to {sent}/{total} admin(s)',
     },
   },
 }

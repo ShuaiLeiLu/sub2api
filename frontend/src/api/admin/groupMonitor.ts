@@ -64,6 +64,42 @@ export interface GroupMonitorWeChatVerifyResult {
   login_state?: string
 }
 
+export interface AdminWeChatRecipientView {
+  user_id: number
+  email: string
+  username?: string
+  wechat_name?: string
+  wxid_masked: string
+}
+
+export interface AdminWeChatPushStatus {
+  order_push_enabled: boolean
+  daily_summary_enabled: boolean
+  schedule_time: string
+  next_daily_push: number
+  recipients: AdminWeChatRecipientView[]
+}
+
+export interface AdminWeChatDailySummaryStats {
+  date: string
+  requests: number
+  total_tokens: number
+  active_users: number
+  actual_cost: number
+  account_cost: number
+  standard_cost: number
+  net_profit: number
+  order_count: number
+  order_amounts: Record<string, number>
+  order_credited_usd: number
+}
+
+export interface AdminWeChatPushSendResult {
+  sent_count: number
+  total_recipients: number
+  summary?: AdminWeChatDailySummaryStats
+}
+
 export interface GroupMonitorLatestBatch {
   started: number
   count: number
@@ -290,6 +326,32 @@ export async function testWeChat(snapshot: GroupMonitorWeChatPublic): Promise<bo
   return data
 }
 
+export async function getAdminWeChatPushStatus(): Promise<AdminWeChatPushStatus> {
+  const { data } = await apiClient.get<AdminWeChatPushStatus>('/admin/group-monitor/wechat/admin-notify')
+  return data
+}
+
+export async function saveAdminWeChatPushSettings(body: {
+  order_push_enabled: boolean
+  daily_summary_enabled: boolean
+}): Promise<AdminWeChatPushStatus> {
+  const { data } = await apiClient.put<AdminWeChatPushStatus>('/admin/group-monitor/wechat/admin-notify', body)
+  return data
+}
+
+export async function testAdminOrderPush(): Promise<AdminWeChatPushSendResult> {
+  const { data } = await apiClient.post<AdminWeChatPushSendResult>('/admin/group-monitor/wechat/admin-notify/test-order', {})
+  return data
+}
+
+export async function sendAdminDailySummary(): Promise<AdminWeChatPushSendResult> {
+  const { data } = await apiClient.post<AdminWeChatPushSendResult>(
+    '/admin/group-monitor/wechat/admin-notify/send-daily-summary',
+    {},
+  )
+  return data
+}
+
 export const groupMonitorAPI = {
   getState,
   provisionKeys,
@@ -306,6 +368,10 @@ export const groupMonitorAPI = {
   saveWeChat,
   verifyWeChat,
   testWeChat,
+  getAdminWeChatPushStatus,
+  saveAdminWeChatPushSettings,
+  testAdminOrderPush,
+  sendAdminDailySummary,
 }
 
 export default groupMonitorAPI

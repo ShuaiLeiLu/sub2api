@@ -491,6 +491,7 @@ func (s *PaymentService) markCompleted(ctx context.Context, o *dbent.PaymentOrde
 			"payAmount":      o.PayAmount,
 		})
 		s.dispatchPaymentFulfillmentNotification(o, auditAction)
+		s.dispatchAdminOrderWeChatNotification(ctx, o, auditAction, now)
 	}
 	return nil
 }
@@ -515,6 +516,47 @@ func (s *PaymentService) dispatchPaymentFulfillmentNotification(o *dbent.Payment
 			slog.Warn("payment fulfillment notification email failed", "order_id", o.ID, "action", auditAction, "err", err.Error())
 		}
 	}()
+}
+
+func (s *PaymentService) dispatchAdminOrderWeChatNotification(ctx context.Context, o *dbent.PaymentOrder, auditAction string, completedAt time.Time) {
+	if s == nil || s.adminWeChatPushService == nil || o == nil {
+		return
+	}
+	orderNo := strings.TrimSpace(o.OutTradeNo)
+	if orderNo == "" {
+		orderNo = "#" + strconv.FormatInt(o.ID, 10)
+	}
+	ev := AdminOrderPushEvent{
+		OrderNo:       orderNo,
+		OrderType:     o.OrderType,
+		PaymentMethod: o.PaymentType,
+		UserID:        o.UserID,
+		UserEmail:     o.UserEmail,
+		UserName:      o.UserName,
+		PayAmount:     o.PayAmount,
+		Currency:      PaymentOrderCurrency(o),
+		CreditedUSD:   o.Amount,
+		BonusUSD:      o.BonusAmount,
+		CompletedAt:   completedAt,
+	}
+	if auditAction == "SUBSCRIPTION_SUCCESS" || o.OrderType == payment.OrderTypeSubscription {
+		ev.OrderType = payment.OrderTypeSubscription
+		groupName := ""
+		if o.SubscriptionGroupID != nil && s.groupRepo != nil {
+			if group, err := s.groupRepo.GetByID(ctx, *o.SubscriptionGroupID); err == nil && group != nil {
+				groupName = strings.TrimSpace(group.Name)
+			}
+		}
+		var parts []string
+		if groupName != "" {
+			parts = append(parts, groupName)
+		}
+		if o.SubscriptionDays != nil && *o.SubscriptionDays > 0 {
+			parts = append(parts, fmt.Sprintf("%d 天", *o.SubscriptionDays))
+		}
+		ev.PlanSummary = strings.Join(parts, " · ")
+	}
+	s.adminWeChatPushService.NotifyOrderCompletedAsync(ev)
 }
 
 func (s *PaymentService) sendBalanceRechargeSuccessNotification(ctx context.Context, o *dbent.PaymentOrder) error {

@@ -74,6 +74,16 @@ type WeChatBotBindRepository interface {
 	DeleteRechargeClaim(ctx context.Context, key string) error
 	RecordPaymentOrder(ctx context.Context, order *WeChatBotPaymentOrderRecord) error
 	ListBoundBalances(ctx context.Context) ([]WeChatBotBoundBalance, error)
+	ListAdminBindings(ctx context.Context) ([]WeChatBotAdminRecipient, error)
+}
+
+// WeChatBotAdminRecipient describes an active admin user who has bound a WeChat account.
+type WeChatBotAdminRecipient struct {
+	WxID       string `json:"wxid"`
+	UserID     int64  `json:"user_id"`
+	Email      string `json:"email"`
+	Username   string `json:"username"`
+	WeChatName string `json:"wechat_name"`
 }
 
 // WeChatBotBoundBalance describes a bound user's current balance for low-balance alerts.
@@ -222,8 +232,9 @@ type WeChatBotBindService struct {
 	usageService        *UsageService
 	redeemService       *RedeemService
 	apiKeyService       *APIKeyService
-	settingService      *SettingService
-	adminService        AdminService
+	settingService         *SettingService
+	adminService           AdminService
+	adminWeChatPushService *AdminWeChatPushService
 }
 
 // NewWeChatBotBindService constructs a WeChatBotBindService.
@@ -247,6 +258,14 @@ func NewWeChatBotBindService(
 		settingService:      settingService,
 		adminService:        adminService,
 	}
+}
+
+// SetAdminWeChatPushService attaches admin WeChat push delivery for completed WeChat recharges.
+func (s *WeChatBotBindService) SetAdminWeChatPushService(svc *AdminWeChatPushService) {
+	if s == nil {
+		return
+	}
+	s.adminWeChatPushService = svc
 }
 
 func validateWeChatWxID(raw string) (string, error) {
@@ -875,6 +894,25 @@ func (s *WeChatBotBindService) RechargeByWxID(ctx context.Context, rawWxID strin
 		CreatedAt:      rec.CreatedAt,
 	}); err != nil {
 		slog.Warn("record payment_orders row for wechat recharge failed", "user_id", binding.UserID, "out_trade_no", outTradeNo, "error", err)
+	}
+
+	if s.adminWeChatPushService != nil {
+		orderType := "wechat_transfer"
+		if sourceType == "red_packet" {
+			orderType = "wechat_red_packet"
+		}
+		s.adminWeChatPushService.NotifyOrderCompletedAsync(AdminOrderPushEvent{
+			OrderNo:       outTradeNo,
+			OrderType:     orderType,
+			PaymentMethod: "wxpay",
+			UserID:        binding.UserID,
+			UserEmail:     userEmail,
+			UserName:      userName,
+			PayAmount:     float64(input.AmountFen) / 100.0,
+			Currency:      "CNY",
+			CreditedUSD:   creditUSD,
+			CompletedAt:   rec.CreatedAt,
+		})
 	}
 
 	return &WeChatBotRechargeResult{

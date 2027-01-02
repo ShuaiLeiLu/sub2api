@@ -242,6 +242,20 @@ export default {
       accessTokenHint: '对应请求头 X-Access-Token，本地开放模式单账号可留空',
       clearAccessToken: '清除 Token',
       testConfirm: '确认通过 WeChatPadPro（{url}）向「{recipient}」发送一条微信测试消息？',
+      adminNotifyTitle: '管理员微信通知（订单 & 每日总结）',
+      adminNotifyDescription:
+        '复用上方 WeChatPadPro 连接，自动推送给所有已绑定微信的管理员账号（无需单独填写接收人）。',
+      adminRecipientsLabel: '已绑定微信的管理员（{count}）',
+      adminRecipientsEmpty: '暂无已绑定微信的管理员账号，请先让管理员前往「个人中心」绑定微信。',
+      orderPushLabel: '新订单到账推送',
+      orderPushDesc: '在线支付订单履约完成、微信转账/红包自动充值到账时，实时向管理员微信推送订单信息。',
+      dailySummaryLabel: '系统每日总结推送（每天 23:59 北京时间）',
+      dailySummaryDesc:
+        '每天北京时间 23:59 自动推送今日总使用金额、今日成本、今日净利润及今日收款订单汇总。',
+      nextDailyPush: '下次每日总结推送：{time}',
+      saveAdminNotify: '保存通知设置',
+      sendTestOrder: '发送测试订单',
+      sendDailySummaryNow: '立即发送今日总结',
     },
     toasts: {
       operationFailed: '操作失败',
@@ -267,6 +281,9 @@ export default {
       wechatVerifiedAccount: '已连接 WeChatPadPro，在线账号：{account}',
       wechatRecipientRequired: '请先保存接收人',
       wechatTestSent: '微信测试消息发送成功',
+      adminNotifySaved: '管理员微信通知设置已保存',
+      adminTestOrderSent: '测试订单消息已发送至 {sent}/{total} 位管理员',
+      adminDailySummarySent: '系统今日总结已发送至 {sent}/{total} 位管理员',
     },
   },
 }

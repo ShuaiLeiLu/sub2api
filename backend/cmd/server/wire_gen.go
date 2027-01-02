@@ -241,7 +241,12 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	paymentConfigService := service.ProvidePaymentConfigService(client, settingRepository, encryptionKey)
 	registry := payment.ProvideRegistry()
 	defaultLoadBalancer := payment.ProvideDefaultLoadBalancer(client, encryptionKey)
-	paymentService := service.ProvidePaymentService(client, registry, defaultLoadBalancer, redeemService, subscriptionService, paymentConfigService, userRepository, groupRepository, affiliateService, notificationEmailService)
+	groupMonitorRepository := repository.NewGroupMonitorRepository(db)
+	groupMonitorService := service.ProvideGroupMonitorService(groupMonitorRepository, configConfig, groupRepository, apiKeyRepository, apiKeyService, userRepository, channelRepository, channelService, accountRepository, accountTestService, secretEncryptor, channelMonitorService)
+	weChatBotBindRepository := repository.NewWeChatBotBindRepository(db, redisClient)
+	adminWeChatDailySummaryRepository := repository.NewAdminWeChatDailySummaryRepository(db)
+	adminWeChatPushService := service.ProvideAdminWeChatPushService(settingRepository, weChatBotBindRepository, adminWeChatDailySummaryRepository, groupMonitorService, redisClient)
+	paymentService := service.ProvidePaymentService(client, registry, defaultLoadBalancer, redeemService, subscriptionService, paymentConfigService, userRepository, groupRepository, affiliateService, notificationEmailService, adminWeChatPushService)
 	userAutoCleanupRepository := repository.NewUserAutoCleanupRepository(db)
 	userAutoCleanupService := service.ProvideUserAutoCleanupService(userAutoCleanupRepository, settingService, redisClient, apiKeyAuthCacheInvalidator, billingCacheService, refreshTokenCache)
 	settingHandler := handler.ProvideAdminSettingHandler(settingService, emailService, turnstileService, aliyunCaptchaService, opsService, paymentConfigService, paymentService, userAttributeService, notificationEmailService, totpService, userService, userAutoCleanupService)
@@ -274,9 +279,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	channelMonitorRequestTemplateRepository := repository.NewChannelMonitorRequestTemplateRepository(client, db)
 	channelMonitorRequestTemplateService := service.NewChannelMonitorRequestTemplateService(channelMonitorRequestTemplateRepository)
 	channelMonitorRequestTemplateHandler := admin.NewChannelMonitorRequestTemplateHandler(channelMonitorRequestTemplateService)
-	groupMonitorRepository := repository.NewGroupMonitorRepository(db)
-	groupMonitorService := service.ProvideGroupMonitorService(groupMonitorRepository, configConfig, groupRepository, apiKeyRepository, apiKeyService, userRepository, channelRepository, channelService, accountRepository, accountTestService, secretEncryptor, channelMonitorService)
-	groupMonitorHandler := admin.NewGroupMonitorHandler(groupMonitorService)
+	groupMonitorHandler := admin.NewGroupMonitorHandler(groupMonitorService, adminWeChatPushService)
 	gameRepository := repository.NewGameRepository(db)
 	gameEngineRunner := service.ProvideGameEngineRunner(gameRepository)
 	gameService := service.NewGameService(gameRepository, userRepository, gameEngineRunner)
@@ -328,8 +331,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	modelPlazaHandler := handler.NewModelPlazaHandler(modelPlazaService, apiKeyService, settingService)
 	iqTestHandler := handler.NewIQTestHandler(groupMonitorService)
 	handlerGameHandler := handler.NewGameHandler(gameService)
-	weChatBotBindRepository := repository.NewWeChatBotBindRepository(db, redisClient)
-	weChatBotBindService := service.NewWeChatBotBindService(weChatBotBindRepository, userRepository, subscriptionService, usageService, redeemService, apiKeyService, settingService, adminService)
+	weChatBotBindService := service.ProvideWeChatBotBindService(weChatBotBindRepository, userRepository, subscriptionService, usageService, redeemService, apiKeyService, settingService, adminService, adminWeChatPushService)
 	weChatBotBindHandler := handler.NewWeChatBotBindHandler(weChatBotBindService)
 	imageTaskStore := repository.NewImageTaskStore(redisClient)
 	imageTaskService := service.ProvideImageTaskService(imageTaskStore, imageStorageSettingService, configConfig)
@@ -373,7 +375,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	channelMonitorV2Aggregator := service.ProvideChannelMonitorV2Aggregator(channelMonitorV2Repository, db, settingService)
 	groupMonitorRunner := service.ProvideGroupMonitorRunner(groupMonitorService, leaderLockCache)
 	userPlatformQuotaUsageFlusher := service.ProvideUserPlatformQuotaUsageFlusher(configConfig, billingCache, serviceUserPlatformQuotaRepository, timingWheelService)
-	appLifecycle := provideAppLifecycle(client, redisClient, opsMetricsCollector, opsAggregationService, opsAlertEvaluatorService, opsCleanupService, opsScheduledReportService, opsSystemLogSink, opsService, opsIngressRejectAggregator, apiKeyService, authCacheInvalidationWorker, schedulerSnapshotService, tokenRefreshService, accountExpiryService, cnProviderBalanceCheckService, openAICodexVersionSyncService, claudeCodeVersionSyncService, proxyExpiryService, subscriptionExpiryService, usageCleanupService, userAutoCleanupService, idempotencyCleanupService, geminiCachedContentService, batchImageCleanupService, batchImageWorkerRuntime, pricingService, emailQueueService, billingCacheService, usageRecordWorkerPool, usageBillingLaneCombiner, balanceNotifyService, digestSessionStore, subscriptionService, oAuthService, openAIOAuthService, geminiOAuthService, antigravityOAuthService, grokOAuthService, openAIGatewayService, scheduledTestRunnerService, backupService, paymentOrderExpiryService, channelMonitorRunner, channelMonitorV2Aggregator, groupMonitorRunner, gameEngineRunner, userPlatformQuotaUsageFlusher, upstreamBillingProbeService, ollamaCloudUsageService, openCodeGoUsageService, auditLogService, openAIQuotaAutoResetService, promptService, pluginManager)
+	appLifecycle := provideAppLifecycle(client, redisClient, opsMetricsCollector, opsAggregationService, opsAlertEvaluatorService, opsCleanupService, opsScheduledReportService, opsSystemLogSink, opsService, opsIngressRejectAggregator, apiKeyService, authCacheInvalidationWorker, schedulerSnapshotService, tokenRefreshService, accountExpiryService, cnProviderBalanceCheckService, openAICodexVersionSyncService, claudeCodeVersionSyncService, proxyExpiryService, subscriptionExpiryService, usageCleanupService, userAutoCleanupService, idempotencyCleanupService, geminiCachedContentService, batchImageCleanupService, batchImageWorkerRuntime, pricingService, emailQueueService, billingCacheService, usageRecordWorkerPool, usageBillingLaneCombiner, balanceNotifyService, digestSessionStore, subscriptionService, oAuthService, openAIOAuthService, geminiOAuthService, antigravityOAuthService, grokOAuthService, openAIGatewayService, scheduledTestRunnerService, backupService, paymentOrderExpiryService, channelMonitorRunner, channelMonitorV2Aggregator, groupMonitorRunner, adminWeChatPushService, gameEngineRunner, userPlatformQuotaUsageFlusher, upstreamBillingProbeService, ollamaCloudUsageService, openCodeGoUsageService, auditLogService, openAIQuotaAutoResetService, promptService, pluginManager)
 	v := provideCleanupFromLifecycle(appLifecycle)
 	application := &Application{
 		Server:        httpServer,
@@ -475,6 +477,7 @@ func provideCleanup(
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
 	groupMonitorRunner *service.GroupMonitorRunner,
+	adminWeChatPush *service.AdminWeChatPushService,
 	gameEngineRunner *service.GameEngineRunner,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
@@ -532,6 +535,7 @@ func provideCleanup(
 		channelMonitorRunner,
 		channelMonitorV2Aggregator,
 		groupMonitorRunner,
+		adminWeChatPush,
 		gameEngineRunner,
 		quotaFlusher,
 		upstreamBillingProbe,
@@ -591,6 +595,7 @@ func provideAppLifecycle(
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
 	groupMonitorRunner *service.GroupMonitorRunner,
+	adminWeChatPush *service.AdminWeChatPushService,
 	gameEngineRunner *service.GameEngineRunner,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
@@ -663,6 +668,12 @@ func provideAppLifecycle(
 		{"UserAutoCleanupService", func() error {
 			if userAutoCleanup != nil {
 				userAutoCleanup.Stop()
+			}
+			return nil
+		}},
+		{"AdminWeChatPushService", func() error {
+			if adminWeChatPush != nil {
+				adminWeChatPush.Stop()
 			}
 			return nil
 		}},

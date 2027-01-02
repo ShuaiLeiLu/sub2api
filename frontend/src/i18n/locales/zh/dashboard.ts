@@ -601,6 +601,9 @@ export default {
     detailV2FormulaExpr: '缓存读取 ÷ (普通输入 + 缓存创建 + 缓存读取)',
     detailCutoffTime: '统计截止时间 {time}',
     closeDetail: '关闭',
+    last24h: '近 24 小时',
+    sortBy24h: '按近 24 小时可用率排序',
+    defaultOrder: '恢复默认顺序',
     iq: {
       title: '智商检测 · 糖果题',
       intervalHours: '{hours}h/次',

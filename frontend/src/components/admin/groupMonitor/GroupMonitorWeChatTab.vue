@@ -1,5 +1,5 @@
 <template>
-  <section class="max-w-2xl">
+  <section class="max-w-2xl space-y-5">
     <form
       class="card space-y-5 p-6"
       @submit.prevent="handleSave"
@@ -128,14 +128,127 @@
         </button>
       </div>
     </form>
+
+    <div class="card space-y-5 p-6" data-testid="admin-wechat-notify-card">
+      <div>
+        <h2 class="text-base font-bold text-[#1D1D1F] dark:text-white">
+          {{ t('groupMonitor.wechat.adminNotifyTitle') }}
+        </h2>
+        <p class="mt-0.5 text-xs text-[#6E6E73] dark:text-gray-400">
+          {{ t('groupMonitor.wechat.adminNotifyDescription') }}
+        </p>
+      </div>
+
+      <div
+        v-if="adminNotify.recipients.length > 0"
+        class="rounded-xl border border-gray-200/80 bg-gray-50/70 p-3 dark:border-dark-700 dark:bg-dark-900/50"
+      >
+        <div class="text-xs font-medium text-gray-700 dark:text-gray-300">
+          {{ t('groupMonitor.wechat.adminRecipientsLabel', { count: adminNotify.recipients.length }) }}
+        </div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <span
+            v-for="r in adminNotify.recipients"
+            :key="r.user_id"
+            class="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs text-gray-700 shadow-sm ring-1 ring-gray-200 dark:bg-dark-800 dark:text-gray-200 dark:ring-dark-600"
+          >
+            <span class="font-medium">{{ r.email }}</span>
+            <span v-if="r.wechat_name" class="text-gray-500 dark:text-gray-400">· {{ r.wechat_name }}</span>
+            <span class="font-mono text-[11px] text-gray-400">({{ r.wxid_masked }})</span>
+          </span>
+        </div>
+      </div>
+      <div
+        v-else-if="adminNotifyLoaded"
+        class="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-300"
+      >
+        {{ t('groupMonitor.wechat.adminRecipientsEmpty') }}
+      </div>
+
+      <div class="space-y-3">
+        <label class="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-gray-200/80 p-3.5 dark:border-dark-700">
+          <div>
+            <div class="text-sm font-medium text-[#1D1D1F] dark:text-white">
+              {{ t('groupMonitor.wechat.orderPushLabel') }}
+            </div>
+            <p class="mt-0.5 text-xs text-[#6E6E73] dark:text-gray-400">
+              {{ t('groupMonitor.wechat.orderPushDesc') }}
+            </p>
+          </div>
+          <input
+            v-model="adminNotifyForm.orderPushEnabled"
+            data-testid="admin-order-push-toggle"
+            type="checkbox"
+            class="mt-0.5 h-5 w-5 shrink-0 accent-primary-600"
+          />
+        </label>
+
+        <label class="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-gray-200/80 p-3.5 dark:border-dark-700">
+          <div>
+            <div class="text-sm font-medium text-[#1D1D1F] dark:text-white">
+              {{ t('groupMonitor.wechat.dailySummaryLabel') }}
+            </div>
+            <p class="mt-0.5 text-xs text-[#6E6E73] dark:text-gray-400">
+              {{ t('groupMonitor.wechat.dailySummaryDesc') }}
+            </p>
+            <p
+              v-if="adminNotify.daily_summary_enabled && adminNotify.next_daily_push"
+              class="mt-1 text-[11px] text-primary-600 dark:text-primary-400"
+            >
+              {{ t('groupMonitor.wechat.nextDailyPush', { time: formatBeijingTime(adminNotify.next_daily_push, true) }) }}
+            </p>
+          </div>
+          <input
+            v-model="adminNotifyForm.dailySummaryEnabled"
+            data-testid="admin-daily-summary-toggle"
+            type="checkbox"
+            class="mt-0.5 h-5 w-5 shrink-0 accent-primary-600"
+          />
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          data-testid="admin-test-order-btn"
+          :disabled="adminBusy.testOrder"
+          @click="handleTestAdminOrder"
+        >
+          {{ t('groupMonitor.wechat.sendTestOrder') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          data-testid="admin-send-daily-summary-btn"
+          :disabled="adminBusy.sendDaily"
+          @click="handleSendAdminDailySummary"
+        >
+          {{ t('groupMonitor.wechat.sendDailySummaryNow') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          data-testid="admin-save-notify-btn"
+          :disabled="adminBusy.save"
+          @click="handleSaveAdminNotify"
+        >
+          {{ t('groupMonitor.wechat.saveAdminNotify') }}
+        </button>
+      </div>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
-import { groupMonitorAPI, type GroupMonitorState } from '@/api/admin/groupMonitor'
+import {
+  groupMonitorAPI,
+  type AdminWeChatPushStatus,
+  type GroupMonitorState,
+} from '@/api/admin/groupMonitor'
 import { extractErrMessage, formatBeijingTime } from './utils'
 
 const DEFAULT_WECHATPAD_URL = 'http://127.0.0.1:18062'
@@ -166,6 +279,98 @@ const busy = reactive({
   verify: false,
   test: false,
 })
+
+const adminNotifyLoaded = ref(false)
+const adminNotify = reactive<AdminWeChatPushStatus>({
+  order_push_enabled: false,
+  daily_summary_enabled: false,
+  schedule_time: '23:59',
+  next_daily_push: 0,
+  recipients: [],
+})
+const adminNotifyForm = reactive({
+  orderPushEnabled: false,
+  dailySummaryEnabled: false,
+})
+const adminBusy = reactive({
+  save: false,
+  testOrder: false,
+  sendDaily: false,
+})
+
+function applyAdminNotifyStatus(res: AdminWeChatPushStatus) {
+  adminNotify.order_push_enabled = res.order_push_enabled
+  adminNotify.daily_summary_enabled = res.daily_summary_enabled
+  adminNotify.schedule_time = res.schedule_time || '23:59'
+  adminNotify.next_daily_push = res.next_daily_push || 0
+  adminNotify.recipients = res.recipients || []
+  adminNotifyForm.orderPushEnabled = res.order_push_enabled
+  adminNotifyForm.dailySummaryEnabled = res.daily_summary_enabled
+  adminNotifyLoaded.value = true
+}
+
+async function loadAdminNotifyStatus() {
+  try {
+    const res = await groupMonitorAPI.getAdminWeChatPushStatus()
+    applyAdminNotifyStatus(res)
+  } catch {
+    adminNotifyLoaded.value = true
+  }
+}
+
+onMounted(() => {
+  void loadAdminNotifyStatus()
+})
+
+async function handleSaveAdminNotify() {
+  adminBusy.save = true
+  try {
+    const res = await groupMonitorAPI.saveAdminWeChatPushSettings({
+      order_push_enabled: adminNotifyForm.orderPushEnabled,
+      daily_summary_enabled: adminNotifyForm.dailySummaryEnabled,
+    })
+    applyAdminNotifyStatus(res)
+    appStore.showSuccess(t('groupMonitor.toasts.adminNotifySaved'))
+  } catch (e: any) {
+    appStore.showError(extractErrMessage(e, t('groupMonitor.toasts.operationFailed')))
+  } finally {
+    adminBusy.save = false
+  }
+}
+
+async function handleTestAdminOrder() {
+  adminBusy.testOrder = true
+  try {
+    const res = await groupMonitorAPI.testAdminOrderPush()
+    appStore.showSuccess(
+      t('groupMonitor.toasts.adminTestOrderSent', {
+        sent: res.sent_count,
+        total: res.total_recipients,
+      }),
+    )
+  } catch (e: any) {
+    appStore.showError(extractErrMessage(e, t('groupMonitor.toasts.operationFailed')))
+  } finally {
+    adminBusy.testOrder = false
+  }
+}
+
+async function handleSendAdminDailySummary() {
+  adminBusy.sendDaily = true
+  try {
+    const res = await groupMonitorAPI.sendAdminDailySummary()
+    appStore.showSuccess(
+      t('groupMonitor.toasts.adminDailySummarySent', {
+        sent: res.sent_count,
+        total: res.total_recipients,
+      }),
+    )
+  } catch (e: any) {
+    appStore.showError(extractErrMessage(e, t('groupMonitor.toasts.operationFailed')))
+  } finally {
+    adminBusy.sendDaily = false
+  }
+}
 
 function syncFromState(force = false) {
   if (initialized && !force) return

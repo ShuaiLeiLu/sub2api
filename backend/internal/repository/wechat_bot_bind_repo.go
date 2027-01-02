@@ -323,3 +323,38 @@ func (r *weChatBotBindRepository) ListBoundBalances(ctx context.Context) ([]serv
 	}
 	return items, nil
 }
+
+func (r *weChatBotBindRepository) ListAdminBindings(ctx context.Context) ([]service.WeChatBotAdminRecipient, error) {
+	if r.db == nil {
+		return nil, service.ErrWeChatBotStoreUnavailable
+	}
+	rows, err := r.db.QueryContext(
+		ctx,
+		`SELECT b.wxid, b.user_id, u.email, COALESCE(u.username, ''), COALESCE(b.wechat_name, '')
+		 FROM wechat_bot_bindings b
+		 JOIN users u ON u.id = b.user_id
+		 WHERE u.deleted_at IS NULL
+		   AND u.role = $1
+		   AND u.status = $2
+		 ORDER BY b.bound_at ASC`,
+		service.RoleAdmin,
+		service.StatusActive,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query bound admin wechat recipients: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	items := make([]service.WeChatBotAdminRecipient, 0)
+	for rows.Next() {
+		var item service.WeChatBotAdminRecipient
+		if err := rows.Scan(&item.WxID, &item.UserID, &item.Email, &item.Username, &item.WeChatName); err != nil {
+			return nil, fmt.Errorf("scan bound admin wechat recipient: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate bound admin wechat recipients: %w", err)
+	}
+	return items, nil
+}

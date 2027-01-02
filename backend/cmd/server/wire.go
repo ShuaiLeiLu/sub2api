@@ -145,6 +145,7 @@ func provideCleanup(
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
 	groupMonitorRunner *service.GroupMonitorRunner,
+	adminWeChatPush *service.AdminWeChatPushService,
 	gameEngineRunner *service.GameEngineRunner,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
@@ -202,6 +203,7 @@ func provideCleanup(
 		channelMonitorRunner,
 		channelMonitorV2Aggregator,
 		groupMonitorRunner,
+		adminWeChatPush,
 		gameEngineRunner,
 		quotaFlusher,
 		upstreamBillingProbe,
@@ -261,6 +263,7 @@ func provideAppLifecycle(
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
 	groupMonitorRunner *service.GroupMonitorRunner,
+	adminWeChatPush *service.AdminWeChatPushService,
 	gameEngineRunner *service.GameEngineRunner,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
@@ -335,6 +338,12 @@ func provideAppLifecycle(
 		{"UserAutoCleanupService", func() error {
 			if userAutoCleanup != nil {
 				userAutoCleanup.Stop()
+			}
+			return nil
+		}},
+		{"AdminWeChatPushService", func() error {
+			if adminWeChatPush != nil {
+				adminWeChatPush.Stop()
 			}
 			return nil
 		}},
